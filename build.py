@@ -1449,8 +1449,8 @@ def _mark_text(doc, lang):
 # the very bottom. Filled in by build() before anything is written.
 SITE_NAV = {}
 NAV_TEXT = {
-    "uk": {"problems": "Задачі", "courses": "Курси", "glossary": "Словник", "blog": "Парадокси в житті", "continue": "Продовжити", "course": "Продовжити курс", "menu": "Меню", "nav": "Розділи"},
-    "en": {"problems": "Puzzles", "courses": "Courses", "glossary": "Glossary", "blog": "Paradoxes in real life", "continue": "Continue", "course": "Continue the course", "menu": "Menu", "nav": "Sections"},
+    "uk": {"problems": "Задачі", "courses": "Курси", "glossary": "Словник", "blog": "Парадокси в житті", "blogmenu": "Блог", "continue": "Продовжити", "course": "Продовжити курс", "menu": "Меню", "nav": "Розділи"},
+    "en": {"problems": "Puzzles", "courses": "Courses", "glossary": "Glossary", "blog": "Paradoxes in real life", "blogmenu": "Blog", "continue": "Continue", "course": "Continue the course", "menu": "Menu", "nav": "Sections"},
 }
 NAV_SCRIPT = """<script>
 (function () {
@@ -1817,9 +1817,9 @@ def with_site_nav(doc, lang, path):
     me = SITE_NAV["problems"].get(rel[0]) if page else None
     if rel[0] == "courses" and rel[2:] == ("index.html",):
         me = SITE_NAV["courses"].get(rel[1])  # a course's own page, not its subpages
-    here = "courses" if rel[0] == "courses" else "glossary" if rel[0] == "glossary" else "problems" if home or me else ""
+    here = "blogmenu" if rel[0] == "blog" else rel[0] if rel[0] in ("courses", "glossary") else "problems" if home or me else ""
     words = e(json.dumps({"cont": t["continue"], "course": t["course"]}, ensure_ascii=False))
-    links = [("problems", base + LANG_PATH[lang] + "#all"), ("courses", course_url(base, lang)), ("glossary", glossary_url(base, lang))]
+    links = [("problems", base + LANG_PATH[lang] + "#all"), ("courses", course_url(base, lang)), ("glossary", glossary_url(base, lang)), ("blogmenu", base + LANG_PATH[lang] + "blog/")]
     items = "".join(f'<a href="{u}"{" aria-current=\"page\"" if k == here else ""}>{t[k]}</a>' for k, u in links)
     data = f' data-slug="{me["s"]}" data-me="{e(json.dumps(me, ensure_ascii=False))}"' if me else ""
     nav = (f'<nav class="mp-nav" aria-label="{t["nav"]}" data-t="{words}"{data}>'
@@ -1830,8 +1830,7 @@ def with_site_nav(doc, lang, path):
     if not n:
         return doc
     social = "".join(f'<a href="{u}" rel="me noopener">{n}</a>' for n, u in SOCIAL[lang])
-    blog = f'<a href="{base + LANG_PATH[lang]}blog/"{" aria-current=\"page\"" if rel[0] == "blog" else ""}>{t["blog"]}</a>'
-    foot = (f'<nav class="mp-fnav" aria-label="{t["nav"]}">{items}{blog}<span class="mp-social">{social}</span></nav>\n'
+    foot = (f'<nav class="mp-fnav" aria-label="{t["nav"]}">{items}<span class="mp-social">{social}</span></nav>\n'
             f'{NAV_SCRIPT}\n{SEARCH_SCRIPT}\n')
     i = doc.rindex("</body>")
     return doc[:i] + foot + doc[i:]
