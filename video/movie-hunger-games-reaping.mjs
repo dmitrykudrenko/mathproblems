@@ -20,7 +20,7 @@ export default makeShort({
   format: 'movie',
   intro: 'The Hunger Games: the maths of the reaping',
   url: 'mathparadoxes.com/blog/hunger-games-game-theory',
-  cover: { beat: 3, at: .85, hook: 'Why is the mayor’s daughter *safe*?' },
+  cover: { beat: 1, at: .9, crop: [735, 1540], hook: 'Why is the mayor’s daughter *safe*?' },
   beats: [
     { say: 'One girl a year is reaped. Katniss has twenty slips in the bowl… her sister Prim has one.',
       show: { clip: CROWD, title: 'Katniss: 20 slips. Prim: 1.' } },
