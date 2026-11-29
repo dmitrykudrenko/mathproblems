@@ -93,7 +93,7 @@ async function whole(dir, name, lang, lines, key, voiceId) {
 export async function clips(dir, name, lang, lines) {
   fs.mkdirSync(`${dir}/out/tts`, { recursive: true });
   const E = env(dir), key = E.ELEVENLABS_API_KEY, voiceId = E[`ELEVENLABS_VOICE_${lang.toUpperCase()}`];
-  if (key && voiceId && E.VOICE !== 'lines' && !lines.some((_, i) => ['wav', 'm4a', 'mp3', 'aiff'].some(e => fs.existsSync(`${dir}/voice/${name}-${lang}-${i}.${e}`))))
+  if (key && voiceId && E.VOICE !== 'lines' && E.VOICE !== 'draft' && !lines.some((_, i) => ['wav', 'm4a', 'mp3', 'aiff'].some(e => fs.existsSync(`${dir}/voice/${name}-${lang}-${i}.${e}`))))
     return whole(dir, name, lang, lines, key, voiceId);
   const out = [];
   for (const [i, line] of lines.entries()) {
