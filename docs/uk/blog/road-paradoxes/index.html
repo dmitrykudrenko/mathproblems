@@ -1,0 +1,894 @@
+<!doctype html>
+<html lang="uk" data-lang="uk" data-static>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+(function () {
+  var COOKIE = "mp_lang", PATH = "/", HERE = "uk", ALT = {"uk": "/uk/blog/road-paradoxes/", "en": "/blog/road-paradoxes/"};
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[hreflang]");
+    if (a && ALT[a.hreflang]) document.cookie = COOKIE + "=" + a.hreflang + "; path=" + PATH + "; max-age=31536000; SameSite=Lax";
+  });
+  if (/bot|crawl|spider|slurp|lighthouse|facebookexternalhit|embedly|preview|telegram|whatsapp|discord|vkshare/i.test(navigator.userAgent)) return;
+  var m = document.cookie.match(/(?:^|; )mp_lang=(uk|en)/), want = m && m[1];
+  if (!want && HERE === "uk") return;
+  if (!want) {
+    // the first uk/ru/be or en entry in the browser's preference order decides
+    var langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""];
+    for (var i = 0; i < langs.length && !want; i++) {
+      var p = String(langs[i]).toLowerCase().split("-")[0];
+      if (p === "uk" || p === "ru" || p === "be") want = "uk";
+      else if (p === "en") want = "en";
+    }
+    if (!want) {
+      var tz = ""; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (err) {}
+      want = /Kyiv|Kiev|Zaporozhye|Uzhgorod|Simferopol|Moscow|Minsk/.test(tz) ? "uk" : "en";
+    }
+  }
+  if (want !== HERE) location.replace(ALT[want] + location.search + location.hash);
+})();
+</script>
+<script>
+(function () {
+  var d = document.documentElement, SLUG = null;
+  function key(s) { return "mp-solved:" + s; }
+  function seen(s) { try { return !!localStorage.getItem(key(s)); } catch (e) { return false; } }
+  function mark(s) { try { localStorage.setItem(key(s), "1"); } catch (e) {} }
+  function forget(s) { try { localStorage.removeItem(key(s)); localStorage.removeItem("mp-hints:" + s); } catch (e) {} }
+  function cards() { return [].slice.call(document.querySelectorAll("[data-spoil][id]")); }
+  function some() { d.classList.toggle("some-solved", cards().some(function (c) { return c.classList.contains("solved"); })); }
+  function hideBtn(cls) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "sp-skip sp-after " + cls; b.setAttribute("data-unsolve", "");
+    b.textContent = d.dataset.lang === "en" ? "Hide the answer" : "Сховати відповідь";
+    return b;
+  }
+  if (SLUG && seen(SLUG)) d.classList.add("solved");
+  // "always show all rounds": a visitor who doesn't mind spoilers sees every round on every page (.sp-rounds), the
+  // round-1 guess still works; data-rounds="open" turns it on, "gate" off. Such a browser no longer votes in the stats.
+  try { if (localStorage.getItem("mp-rounds") === "open") d.classList.add("rounds-open"); } catch (e) {}
+  // the gate card sits after round 1; once it hides, the browser would keep the bottom of the page in view, so jump to round 2
+  function toRounds(b) {
+    var r = b.closest(".sp-gate") && document.querySelector(".sp-rounds");
+    if (r) requestAnimationFrame(function () { r.scrollIntoView({ block: "start" }); });
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-rounds]");
+    if (!b) return;
+    var on = b.getAttribute("data-rounds") === "open";
+    d.classList.toggle("rounds-open", on);
+    try { if (on) localStorage.setItem("mp-rounds", "open"); else localStorage.removeItem("mp-rounds"); } catch (e2) {}
+    document.dispatchEvent(new Event("rounds"));
+    if (on) toRounds(b);
+  });
+  window.mpSolved = function () { return d.classList.contains("solved"); };
+  // a page passes the visitor's round-1 guess, if any; the answer-stats script reads it from the event
+  window.mpSolve = function (guess) {
+    if (!SLUG || window.mpSolved()) return;
+    d.classList.add("solved"); mark(SLUG);
+    document.dispatchEvent(new CustomEvent("solved", { detail: { guess: guess } }));
+  };
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-solve], [data-unsolve]");
+    if (!b) return;
+    var card = b.closest("[data-spoil][id]"), hide = b.hasAttribute("data-unsolve");
+    if (hide && b.getAttribute("data-unsolve") === "all") {
+      cards().forEach(function (c) { c.classList.remove("solved"); forget(c.id); });
+    } else if (card && card !== d) {
+      card.classList.toggle("solved", !hide);
+      if (hide) forget(card.id); else mark(card.id);
+    } else if (hide) {
+      // the page may already show a guess result or a played game, so start it over
+      forget(SLUG); scrollTo(0, 0); location.replace(location.pathname);
+      return;
+    } else { window.mpSolve(); toRounds(b); }
+    some();
+  });
+  document.addEventListener("DOMContentLoaded", function () {
+    if (SLUG) {
+      var go = document.querySelector(".hero .hero-go");
+      if (go) { var w = document.createElement("div"); w.className = "hero-go sp-after"; w.appendChild(hideBtn("")); go.parentNode.insertBefore(w, go.nextSibling); }
+      return;
+    }
+    cards().forEach(function (c) {
+      if (seen(c.id)) c.classList.add("solved");
+      var a = c.querySelector(".tz-ans");
+      if (a) a.parentNode.insertBefore(hideBtn("tz-hide"), a.nextSibling);
+    });
+    some();
+  });
+})();
+</script>
+
+<title>Чому сусідня смуга швидша: математика доріг для водія й інженера</title>
+<meta name="description" content="Затор, смуги, зелена хвиля і світлофори: що математика радить водієві і тим, хто будує дороги. Моделі, експерименти і прості правила.">
+<meta name="robots" content="noindex">
+<meta name="author" content="Дмитро Кудренко">
+<link rel="canonical" href="https://mathparadoxes.com/uk/blog/road-paradoxes/">
+<link rel="alternate" hreflang="uk" href="https://mathparadoxes.com/uk/blog/road-paradoxes/">
+<link rel="alternate" hreflang="en" href="https://mathparadoxes.com/blog/road-paradoxes/">
+<link rel="alternate" hreflang="x-default" href="https://mathparadoxes.com/blog/road-paradoxes/">
+<meta name="theme-color" content="#2A3DD1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="https://mathparadoxes.com/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="Математичні парадокси" href="https://mathparadoxes.com/uk/feed.xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Математичні парадокси">
+<meta property="og:title" content="Чому сусідня смуга швидша: математика доріг для водія й інженера">
+<meta property="og:description" content="Затор, смуги, зелена хвиля і світлофори: що математика радить водієві і тим, хто будує дороги. Моделі, експерименти і прості правила.">
+<meta property="og:url" content="https://mathparadoxes.com/uk/blog/road-paradoxes/">
+<meta property="og:locale" content="uk_UA">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:image" content="https://mathparadoxes.com/blog/road-paradoxes/assets/og-uk.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Чому сусідня смуга швидша: математика доріг для водія й інженера">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Чому сусідня смуга швидша: математика доріг для водія й інженера">
+<meta name="twitter:description" content="Затор, смуги, зелена хвиля і світлофори: що математика радить водієві і тим, хто будує дороги. Моделі, експерименти і прості правила.">
+<meta name="twitter:image" content="https://mathparadoxes.com/blog/road-paradoxes/assets/og-uk.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BlogPosting", "@id": "https://mathparadoxes.com/uk/blog/road-paradoxes/#post", "url": "https://mathparadoxes.com/uk/blog/road-paradoxes/", "headline": "Чому сусідня смуга швидша: математика доріг для водія й інженера", "description": "Затор, смуги, зелена хвиля і світлофори: що математика радить водієві і тим, хто будує дороги. Моделі, експерименти і прості правила.", "inLanguage": "uk", "datePublished": "2026-12-03", "dateModified": "2026-12-03", "author": {"@id": "https://mathparadoxes.com/#author"}, "image": "https://mathparadoxes.com/blog/road-paradoxes/assets/og-uk.png"}, {"@type": "Person", "@id": "https://mathparadoxes.com/#author", "name": "Дмитро Кудренко", "alternateName": "Dmytro Kudrenko", "jobTitle": "Co-founder", "url": "https://mathparadoxes.com/uk/#author", "image": "https://mathparadoxes.com/author.jpg", "worksFor": [{"@type": "Organization", "name": "Stripo", "url": "https://stripo.email/"}, {"@type": "Organization", "name": "Claspo", "url": "https://claspo.io/"}, {"@type": "Organization", "name": "Yespo", "url": "https://yespo.io/"}, {"@type": "Organization", "name": "Reteno", "url": "https://reteno.com/"}, {"@type": "Organization", "name": "eSputnik", "url": "https://esputnik.com/"}]}]}</script>
+<style>
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; }
+img { max-width: 100%; }
+[hidden] { display: none !important; }
+</style>
+<link rel="stylesheet" href="https://mathparadoxes.com/site.css?v=51cd6cad">
+<style>
+/* Layout: one blog article about road maths. Each section opens with a guess (.hq); the answer and a small widget appear
+   after it (.hq-after). Widgets are SVG so they size correctly while hidden. Shared tokens come from site.css. */
+:root { --tint: #EDE8D5; --slow: #F2C9C4; --fast: #CFE8D6; --you: #2A6FD1; --red: #D64545; --green: #2E9E6B; }
+:root:not([data-lang="en"]) .en, :root[data-lang="en"] .uk { display: none !important; }
+* { box-sizing: border-box; }
+body { margin: 0; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 1200px; margin: 0 auto; }
+h1, h2, h3, p, ul, ol, figure { margin: 0; }
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.lang { display: inline-flex; }
+.lang a { text-decoration: none; }
+.hero { padding-block: 32px 24px; display: grid; grid-template-columns: 1.15fr 1fr; gap: 40px; align-items: center; }
+.hero > div { min-width: 0; }
+.hero .lead { margin-top: 20px; max-width: 62ch; }
+.crumbs { font-size: .9rem; color: var(--muted); margin-bottom: 18px; }
+.hero-art { border-radius: 32px; background: var(--dots), var(--tint); padding: 24px; display: grid; place-items: center; }
+.hero-art svg { width: 100%; max-width: 380px; height: auto; display: block; }
+article { display: grid; gap: 18px; padding-top: 32px; font-size: 1.06rem; }
+article > p, article > ul, .hq-after > p, .tip p { max-width: 70ch; }
+article h2 { font-size: clamp(1.3rem, 3.2vw, 1.9rem); margin-top: 28px; }
+article h3 { font-size: 1.2rem; margin-top: 14px; }
+article ul { padding-left: 1.3em; display: grid; gap: 8px; }
+.toc { display: grid; gap: 6px; padding-left: 1.3em; }
+.story { max-width: 70ch; display: grid; gap: 12px; padding: 18px 22px; background: var(--soft); border-radius: var(--r); }
+/* guess first */
+.hq { border: 2px solid var(--ink); border-radius: var(--r); padding: 22px 24px; display: grid; gap: 14px; max-width: 820px; }
+.hq .q { font-weight: 700; font-size: 1.08rem; }
+.hq .opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.hq .opts button { font: inherit; font-size: .95rem; text-align: left; border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 14px; padding: 10px 16px; cursor: pointer; }
+.hq .opts button:hover { border-color: var(--ink); }
+.hq .opts button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.hq .opts button.right { background: var(--signal); color: #fff; border-color: var(--signal); }
+.hq .verdict { font-weight: 600; }
+.hq-after { display: grid; gap: 16px; }
+.hq-after[hidden] { display: none; }
+.hq-skip { justify-self: start; border: 0; background: none; padding: 0; color: var(--muted); font: inherit; font-size: .9rem; text-decoration: underline; cursor: pointer; }
+/* widgets */
+figure.w { border: 1px solid var(--line); border-radius: var(--r); padding: 20px; display: grid; gap: 14px; max-width: 900px; min-width: 0; }
+figure.w svg { width: 100%; height: auto; display: block; }
+figcaption { color: var(--muted); font-size: .9rem; }
+.ctl { display: grid; gap: 14px; min-width: 0; }
+.ctl label { display: grid; gap: 8px; font-weight: 600; }
+.ctl input[type=range] { width: 100%; accent-color: var(--ink); }
+.val { font-variant-numeric: tabular-nums; }
+.readout { display: grid; gap: 4px; }
+.readout b { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.readout span { color: var(--muted); font-size: .92rem; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn { border: 1px solid var(--ink); background: var(--paper); color: var(--ink); border-radius: 22px; padding: 7px 16px; cursor: pointer; font: inherit; font-size: .95rem; }
+.btn.primary { background: var(--ink); color: #fff; }
+.chart text { font-size: 12px; fill: #6B6B6B; font-family: inherit; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .88rem; color: var(--muted); }
+.legend i { display: inline-block; width: 14px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.tip { display: grid; gap: 8px; max-width: 900px; padding: 16px 20px; border-left: 4px solid var(--ink); background: var(--soft); border-radius: 0 16px 16px 0; }
+.tip-tag { font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.tip ul { padding-left: 1.2em; display: grid; gap: 6px; max-width: 70ch; }
+.check { list-style: none; padding: 0 !important; }
+.check li { padding-left: 30px; position: relative; }
+.check a { white-space: nowrap; }
+.check li::before { content: ""; position: absolute; left: 0; top: .3em; width: 16px; height: 16px; border: 2px solid var(--ink); border-radius: 4px; }
+footer { margin-top: 56px; padding-block: 24px 48px; color: var(--muted); font-size: .88rem; }
+@media (max-width: 860px) { .hero { grid-template-columns: 1fr; gap: 24px; } .hero-art svg { max-width: 280px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a class="brand" href="https://mathparadoxes.com/uk/"><svg class="brand-mark" viewBox="0 0 114 90" aria-hidden="true"><path d="M3 84V31A14 14 0 0 1 31 31V84" fill="none" stroke="currentColor" stroke-width="8"/><path d="M43 84V31A14 14 0 0 1 71 31V84" fill="none" stroke="currentColor" stroke-width="8"/><path d="M83 84V31A14 14 0 0 1 111 31V84Z" fill="var(--signal)" stroke="var(--signal)" stroke-width="8" stroke-linejoin="round"/><path d="M0 87H114" stroke="currentColor" stroke-width="8"/></svg>Математичні парадокси</a>
+    <nav class="mp-nav" aria-label="Розділи" data-t="{&quot;cont&quot;: &quot;Продовжити&quot;, &quot;course&quot;: &quot;Продовжити курс&quot;}"><button type="button" class="mp-burger" aria-expanded="false" aria-label="Меню"><i></i><i></i><i></i></button><div class="mp-nav-list"><a class="mp-cont" href="#" hidden>Продовжити: <b></b></a><a href="https://mathparadoxes.com/uk/#all">Задачі</a><a href="https://mathparadoxes.com/uk/courses/">Курси</a><a href="https://mathparadoxes.com/uk/glossary/">Словник</a><a href="https://mathparadoxes.com/uk/blog/" aria-current="page">Блог</a></div><button type="button" class="mp-sx-btn" aria-haspopup="dialog" aria-label="Пошук" data-src="https://mathparadoxes.com/uk/search.json" data-t="{&quot;btn&quot;: &quot;Пошук&quot;, &quot;ph&quot;: &quot;Задача, курс або термін&quot;, &quot;all&quot;: &quot;Усе&quot;, &quot;p&quot;: &quot;Задачі&quot;, &quot;c&quot;: &quot;Курси&quot;, &quot;g&quot;: &quot;Словник&quot;, &quot;recent&quot;: &quot;Нещодавно відкриті&quot;, &quot;try&quot;: &quot;Спробуйте&quot;, &quot;none&quot;: &quot;Нічого не знайшлося. Спробуйте інше слово або&quot;, &quot;every&quot;: &quot;подивіться всі задачі&quot;, &quot;keys&quot;: &quot;↑↓ вибрати · Enter відкрити · Esc закрити&quot;, &quot;solved&quot;: &quot;розв&#x27;язано&quot;, &quot;load&quot;: &quot;Завантаження…&quot;, &quot;fail&quot;: &quot;Не вдалося завантажити пошук. Перевірте з&#x27;єднання.&quot;, &quot;close&quot;: &quot;Закрити&quot;, &quot;course&quot;: &quot;Курс&quot;, &quot;chapter&quot;: &quot;розділ %d з %d&quot;, &quot;glossary&quot;: &quot;Словник&quot;, &quot;ideas&quot;: [&quot;ймовірність&quot;, &quot;A/B-тест&quot;, &quot;Монті Голл&quot;, &quot;медіана&quot;, &quot;співбесіда&quot;, &quot;аукціон&quot;]}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="mp-sx-lbl">Пошук</span><kbd>/</kbd></button></nav>
+  <nav class="lang" id="lang" aria-label="Мова / Language">
+      <a href="https://mathparadoxes.com/uk/blog/road-paradoxes/" hreflang="uk" lang="uk" data-l="uk">UA</a>
+      <a href="https://mathparadoxes.com/blog/road-paradoxes/" hreflang="en" lang="en" data-l="en">EN</a>
+    </nav>
+  </div>
+
+  <header class="hero">
+    <div>
+      <p class="crumbs"><a href="https://mathparadoxes.com/uk/blog/"><span class="uk">Парадокси в житті</span></a> · <span class="uk">Дмитро Кудренко · 3 грудня 2026</span></p>
+      <h1 class="uk"><span class="kw">Повсякдення</span> Чому сусідня смуга швидша? <span class="q">Математика доріг для водія й інженера</span></h1>
+      
+      <p class="lead uk">Затори, смуги, зелена хвиля і світлофори. Що з цього можна змінити за кермом, а що лише тим, хто будує дороги й налаштовує світлофори. У кожному розділі спершу вгадайте, а потім перевірте себе на моделі.</p>
+      
+    </div>
+    <div class="hero-art">
+      <svg id="hero-art" viewBox="0 0 320 220" role="img" aria-label="Two lanes of a road with stop-and-go waves offset from each other, and a traffic light"></svg>
+    </div>
+  </header>
+
+  <article>
+    <div class="story">
+      <p class="uk">Сьогодні я їхав у таксі в аеропорт. Зазвичай ця дорога займає 15 хвилин, але я запізнювався і сказав про це водієві. На трасі було багато смуг, і нас весь час обганяла то одна смуга, то інша. Дуже-дуже хотілося крикнути водієві: «Перебудовуйся!», бо він стояв там, де ми були.</p>
+      
+      <p class="uk">Потім я вирішив розібратися: чи справді ми програвали, коли стояли в своїй смузі? І ширше: що математика радить водієві в заторі і що&nbsp;— тим, хто будує дороги й керує рухом? Так з'явилася ця стаття.</p>
+      
+    </div>
+
+    <ul class="toc uk">
+      <li><a href="#lanes">Сусідня смуга завжди швидша?</a></li>
+      <li><a href="#chain">Затор без причини: що робити, коли попереду гальмують</a></li>
+      <li><a href="#lights">Світлофори і зелена хвиля: прискорюватися чи ні</a></li>
+      <li><a href="#builders">Тим, хто будує дороги й керує рухом</a></li>
+      <li><a href="#takeaways">Короткі правила</a></li>
+    </ul>
+    
+
+    <!-- ================= 1. Lanes ================= -->
+    <h2 id="lanes"><span class="uk">1. Сусідня смуга завжди швидша?</span></h2>
+    <p class="uk">У щільному потоці машини їдуть хвилями: то стоять, то розганяються. Хвилі є в кожній смузі, але в сусідніх смугах вони зсунуті: поки стоїть одна, інша їде. Саме це я й бачив із таксі.</p>
+    
+    <div class="hq" data-right="b" data-after="a-lanes">
+      <p class="q"><span class="uk">Дві смуги в середньому їдуть однаково швидко, просто хвилі в них зсунуті. Скільки часу сусідня смуга їде швидше за вашу?</span></p>
+      <div class="opts"><button type="button" data-v="a"><span class="uk">Половину часу</span></button><button type="button" data-v="b"><span class="uk">Більше половини</span></button><button type="button" data-v="c"><span class="uk">Менше половини</span></button></div>
+      <p class="verdict" hidden></p>
+    </div>
+    <div class="hq-after" id="a-lanes" hidden>
+      <p class="uk">Більше половини. У моделі нижче смуга в «пробці» повзе 10&nbsp;км/год, а між пробками їде 50. Сусідня смуга швидша за вашу 72% часу, хоча середня швидкість у них однакова. Справа в тому, що повільний відрізок ви проїжджаєте довго, а швидкий проскакуєте за кілька секунд. Поки ви стоїте, сусіди обганяють вас довго і повільно; поки їдете ви, ви обганяєте їх швидко. Машин, які обігнали вас, і машин, які обігнали ви, виходить порівну, але часу «нас обганяють» набагато більше.</p>
+      
+      <figure class="w">
+        <svg id="ln-svg" class="chart" viewBox="0 0 400 150" role="img" aria-label="Two lanes seen from your car: red stretches are jams, green ones are free flow; both patterns move backwards"></svg>
+        <div class="legend"><span><i style="background:var(--slow)"></i><span class="uk">«пробка»</span></span><span><i style="background:var(--fast)"></i><span class="uk">вільніше</span></span><span><i style="background:var(--you)"></i><span class="uk">ви</span></span></div>
+        <div class="ctl">
+          <label><span><span class="uk">Швидкість у «пробці»: </span><span class="val" id="ln-v">10&nbsp;км/год</span></span><input type="range" id="ln-r" min="5" max="45" step="5" value="10"></label>
+        </div>
+        <div class="btns"><button type="button" class="btn primary" id="ln-go"><span class="uk">Їхати</span></button><button type="button" class="btn" id="ln-30"><span class="uk">Проїхати 30 хвилин одразу</span></button></div>
+        <div class="readout"><b id="ln-out"></b><span id="ln-say"></span></div>
+        <figcaption><span class="uk">Модель: у кожній смузі відрізки по 300&nbsp;м&nbsp;— «пробка» і вільніший рух (50&nbsp;км/год)&nbsp;— по черзі, і весь візерунок повзе назад на 15&nbsp;км/год, як справжні хвилі затору. У сусідній смузі візерунок зсунутий на пів періоду. Машини лише переходять із відрізка у відрізок; ніхто не перестроюється.</span></figcaption>
+      </figure>
+      <p class="uk">Цей ефект описали Дональд Редельмаєр і Роберт Тібширані в Nature 1999 року: на моделі, де смуги в середньому однаково швидкі, водія частіше обганяють, ніж обганяє він. Потім 120 студентам автошколи показали відео, зняте з машини в щільному потоці: 70% вирішили, що сусідня смуга швидша, хоча насправді вона була трохи повільнішою, а 65% сказали, що перестроїлися б. До цього додається психологія: коли обганяють вас, це помічаєш і дратуєшся, а коли обганяєте ви, майже не зауважуєте. Та сама ілюзія є з чергою на касі, про неї&nbsp;— у <a href="https://mathparadoxes.com/uk/blog/holiday-paradoxes/#shops">святкових парадоксах</a>.</p>
+      
+      <p class="uk">А чи варто все ж перестроюватися? У моделі з нерухомими хвилями здається, що так: стрибай у зелене і виграєш. Але на справжній дорозі смуги пов'язані: так само думають сотні водіїв, швидша смуга заповнюється, і переваги зникають. До того ж перестроювання у щільному потоці змушує когось позаду гальмувати, а це саме те, з чого починаються хвилі затору. Дослідження на американських автострадах показують, що перестроювання справді запускають і підсилюють такі хвилі. Водії, які перестроюються частіше, загалом доїжджають трохи швидше, тож це не зовсім марно. Але виграш менший, ніж підказує відчуття, бо саме відчуття «нас обганяють» перебільшене.</p>
+      
+      <div class="tip"><span class="tip-tag"><span class="uk">Що робити водієві</span></span>
+        <ul class="uk">
+          <li>Займіть заздалегідь смугу, яка веде до вашого з'їзду, і тримайтеся її.</li>
+          <li>Перестроюйтеся, коли смуга справді заблокована: вона закінчується, попереду аварія чи черга на чужий з'їзд. І тоді раніше, а не в останню мить.</li>
+          <li>Якщо поспішаєте, шукайте інший маршрут, а не іншу смугу: об'їзд затору дає більше, ніж будь-яка смуга в ньому.</li>
+        </ul>
+        
+      </div>
+    </div>
+
+    <!-- ================= 2. Chain ================= -->
+    <h2 id="chain"><span class="uk">2. Затор без причини</span></h2>
+    <p class="uk">Частина заторів не має причини: ні аварії, ні звуження, ні світлофора. 2008 року японські фізики пустили 22 машини колом 230 метрів і попросили водіїв їхати рівно, близько 30&nbsp;км/год. За кілька хвилин на кільці з'явився затор, який повз назад. Як це виходить і що може змінити один водій,&nbsp;— у задачі <a href="https://mathparadoxes.com/uk/phantom-traffic-jam/">«Фантомна пробка»</a>; спробуйте спершу вгадати там. Тут&nbsp;— те, що з цього випливає для кожного за кермом.</p>
+    
+    <div class="hq" data-right="c" data-after="a-chain">
+      <p class="q"><span class="uk">Машина попереду різко пригальмувала і знову розганяється. Що краще для тих, хто їде за вами?</span></p>
+      <div class="opts"><button type="button" data-v="a"><span class="uk">Повторити її рух точно</span></button><button type="button" data-v="b"><span class="uk">Гальмувати трохи сильніше, про запас</span></button><button type="button" data-v="c"><span class="uk">Гальмувати м'якше, дозволивши проміжку скоротитися</span></button></div>
+      <p class="verdict" hidden></p>
+    </div>
+    <div class="hq-after" id="a-chain" hidden>
+      <p class="uk">М'якше. «Трохи сильніше, про запас» здається безпечним, але кожен наступний водій бачить гальмування із запізненням і теж додає трохи запасу. У моделі з задачі перший водій на дві секунди скидає з 29 до 22&nbsp;км/год. Машина через 20 позицій позаду вже скидає до 20&nbsp;км/год, через 40&nbsp;— до 16, через 60&nbsp;— до 10, а через 80 стоїть. Якщо ж ви гальмуєте м'якше, ніж машина попереду, і дозволяєте проміжку скоротитися, ривок далі не передається. Для цього потрібен проміжок, який є чим «з'їсти».</p>
+      
+      <div class="tip"><span class="tip-tag"><span class="uk">Що робити водієві</span></span>
+        <ul class="uk">
+          <li>Тримайте проміжок, який можна «з'їсти»: тоді гальмування попереду гасне на вас, а не підсилюється.</li>
+          <li>Дивіться не лише на бампер попереду, а на кілька машин далі: ви раніше побачите хвилю і загальмуєте м'якше.</li>
+          <li>Не кидайтеся закривати проміжок, коли попереду рушили: однаково наздоженете затор, тільки з гальмуванням.</li>
+          <li>На підйомі й у низині тримайте швидкість: там водії непомітно скидають її, і саме там у Японії з'являється більшість таких заторів.</li>
+        </ul>
+        
+      </div>
+    </div>
+
+    <!-- ================= 3. Lights ================= -->
+    <h2 id="lights"><span class="uk">3. Світлофори і зелена хвиля</span></h2>
+    <div class="story">
+      <p class="uk">Ще одне моє спостереження&nbsp;— про світлофори. У Нідерландах майже всі світлофори адаптивні: вони «бачать» машини і підлаштовуються під них. А в багатьох інших країнах світлофори працюють за таймінгом, за сталим розкладом. І не завжди зрозуміло, як працює зелена хвиля, чи вона взагалі існує і як поводитися: прискорюватися, намагатися проскочити до червоного чи інакше.</p>
+      
+    </div>
+    <p class="uk">Почнемо з простішого випадку: світлофори за розкладом. Зелена хвиля&nbsp;— це коли сусідні світлофори вмикають зелене зі зсувом, рівним часу дороги між ними на певній швидкості. Якщо світлофори стоять через 400&nbsp;м і хвилю налаштовано на 50&nbsp;км/год, наступний вмикає зелене приблизно на 29 секунд пізніше за попередній. Хто їде з цією швидкістю, проїжджає всю вулицю на зелене.</p>
+    
+    <div class="hq" data-right="c" data-after="a-wave">
+      <p class="q"><span class="uk">На вулиці 2,8&nbsp;км вісім світлофорів налаштовано на зелену хвилю 50&nbsp;км/год. Ви рушаєте на зелене першого і їдете 70&nbsp;км/год, а не 50. На скільки раніше ви доїдете до кінця?</span></p>
+      <div class="opts"><button type="button" data-v="a"><span class="uk">Майже на хвилину</span></button><button type="button" data-v="b"><span class="uk">Секунд на 20</span></button><button type="button" data-v="c"><span class="uk">Майже одночасно, але із зупинками</span></button></div>
+      <p class="verdict" hidden></p>
+    </div>
+    <div class="hq-after" id="a-wave" hidden>
+      <p class="uk">Майже одночасно. Їдучи 70, ви приїжджаєте до кожного світлофора раніше, ніж до нього дійде зелена хвиля, і стоїте на червоному, поки вона вас не наздожене. Останній світлофор вмикає зелене в той самий момент для всіх, тож до кінця вулиці ви доїжджаєте на 2–3 секунди раніше, ніж водій, що їде 50, але з чотирма зупинками замість жодної. Повільніше за хвилю теж погано: на 40&nbsp;км/год ви поступово відстаєте від зеленого і одного разу стаєте на повний цикл.</p>
+      
+      <figure class="w">
+        <svg id="wave" class="chart" viewBox="0 0 400 260" role="img" aria-label="Distance along the street against time: red bars are red lights, the blue line is your car, the dashed line is a car at 50 km/h"></svg>
+        <div class="legend"><span><i style="background:var(--red)"></i><span class="uk">червоне</span></span><span><i style="background:var(--you)"></i><span class="uk">ваша машина</span></span><span><i style="background:#9A9A9A"></i><span class="uk">машина на 50&nbsp;км/год</span></span></div>
+        <div class="ctl">
+          <label><span><span class="uk">Ваша швидкість: </span><span class="val" id="wv-v">70&nbsp;км/год</span></span><input type="range" id="wv-r" min="30" max="80" step="5" value="70"></label>
+        </div>
+        <div class="readout"><b id="wv-out"></b><span id="wv-say"></span></div>
+        <figcaption><span class="uk">Модель: вісім світлофорів через 350–450&nbsp;м, цикл 70&nbsp;с, з них 35&nbsp;с зелене. Машина розганяється з прискоренням 2&nbsp;м/с², гальмує перед червоним і стоїть до зеленого. Вісь угору&nbsp;— відстань, вправо&nbsp;— час: що крутіша лінія, то швидше їде машина, горизонтальний відрізок&nbsp;— стоянка.</span></figcaption>
+      </figure>
+      <p class="uk">Хвиля працює в один бік. У зворотному напрямку зсуви між світлофорами йдуть «не туди», і зелена хвиля в обидва боки вдається лише за певних відстаней між перехрестями й тривалості циклу. Тому на одній вулиці хвиля є, а на іншій її немає, і водій цього не бачить. У Німеччині на таких вулицях ставлять табличку «Grüne Welle bei 50&nbsp;km/h» зі швидкістю, на яку налаштовано хвилю. А в Копенгагені з 2007 року на вулиці Нерреброгаде зелену хвилю налаштували для велосипедистів, на 20&nbsp;км/год: середня швидкість велосипедистів там зросла приблизно з 15 до 20&nbsp;км/год, а зупинок на світлофорах стало майже нуль.</p>
+      
+      <h3><span class="uk">А якщо світлофори адаптивні</span></h3>
+      <p class="uk">Адаптивний світлофор не має сталого розкладу. Перед перехрестям в асфальті лежать петлі-детектори (або стоїть камера), і контролер вирішує на ходу: подовжити зелене, бо підʼїжджає ще машина, чи перемкнути, бо з бокової вулиці ніхто не їде. Тут «зелена хвиля» виникає не за розкладом, а тому, що світлофор бачить колону і пропускає її. Ганяти між такими світлофорами ще безглуздіше: контролер реагує на вашу машину, коли вона наїжджає на детектор, і раннім приїздом ви лише встигнете постояти. Рівний рух у колоні дає контролеру найпростішу задачу: одна щільна група замість розтягнутої вервечки. У Нідерландах пішли ще далі: близько 1450 «розумних» світлофорів (iVRI) отримують дані просто з машин і навігаторів і можуть підказати водієві, з якою швидкістю він устигне на зелене. Наскільки це економить пальне, поки що відомо переважно з обіцянок виробників і з моделей, а не з незалежних вимірювань.</p>
+      
+      <h3><span class="uk">Жовте: гальмувати чи проскочити</span></h3>
+      <p class="uk">Коли вмикається жовте, є відстань, з якої ви вже не встигнете м'яко зупинитися, і відстань, з якої ще не встигнете проїхати до червоного. Інженери розраховують тривалість жовтого так, щоб ці зони не перекривалися для машини, яка їде з дозволеною швидкістю: секунда на реакцію плюс швидкість, поділена на подвоєне комфортне гальмування (близько 3&nbsp;м/с²). Для 50&nbsp;км/год це 1 + 13,9 / 6 ≈ 3,3 секунди. Якщо ж ви їдете швидше за дозволене, з'являється «зона дилеми»: ні зупинитися, ні проїхати вчасно. Тож прискорюватися на жовте&nbsp;— саме той випадок, для якого розрахунок не працює.</p>
+      
+      <div class="tip"><span class="tip-tag"><span class="uk">Що робити водієві</span></span>
+        <ul class="uk">
+          <li>Якщо на вулиці є зелена хвиля, їдьте з її швидкістю: швидше&nbsp;— приїдете до червоного, повільніше&nbsp;— відстанете від зеленого.</li>
+          <li>Бачите далеко попереду червоне&nbsp;— відпустіть газ, а не гальмуйте в останню мить: доїдете, коли ввімкнеться зелене, і не доведеться рушати з місця.</li>
+          <li>Не прискорюйтеся на жовте: при перевищенні швидкості розрахунок жовтого вас уже не захищає.</li>
+        </ul>
+        
+      </div>
+    </div>
+
+    <!-- ================= 4. Builders ================= -->
+    <h2 id="builders"><span class="uk">4. Тим, хто будує дороги й керує рухом</span></h2>
+    <p class="uk">Водій може не підсилювати хвилі. Але найсильніші важелі&nbsp;— в руках тих, хто будує дороги, ставить знаки й налаштовує світлофори. І тут інтуїція теж часто помиляється.</p>
+    
+    <div class="hq" data-right="c" data-after="a-ramp">
+      <p class="q"><span class="uk">На в'їздах на автостради Міннеаполіса стоять світлофори, які пускають машини по одній. Восени 2000 року їх на кілька тижнів вимкнули: машини з в'їздів більше не чекали. Що сталося на самих автострадах?</span></p>
+      <div class="opts"><button type="button" data-v="a"><span class="uk">Стало швидше: ніхто не стоїть</span></button><button type="button" data-v="b"><span class="uk">Нічого не змінилося</span></button><button type="button" data-v="c"><span class="uk">Стало повільніше, і аварій більше</span></button></div>
+      <p class="verdict" hidden></p>
+    </div>
+    <div class="hq-after" id="a-ramp" hidden>
+      <p class="uk" id="ramp-uk">Стало повільніше. Усі 430 світлофорів на в'їздах вимкнули за рішенням законодавців штату. Машини з в'їздів вливалися в потік як завгодно, він частіше «ламався», і автостради пропускали на 9% менше машин. Час у дорозі на автостраді зріс на 22%, і це з'їло всі хвилини, які раніше витрачали на очікування біля світлофорів на в'їздах. Передбачуваність поїздки погіршилася на 91%, аварій у години пік стало на 26% більше. Краще стало лише з витратою пального. Світлофори повернули, але змінили налаштування: коротші години роботи і менше очікування на в'їзді. Пізніше штат обмежив очікування на в'їзді чотирма хвилинами. Пускати машини по одній&nbsp;— це спосіб не дати потоку перейти в режим «стоп&nbsp;— їдемо», де дорога пропускає менше.</p>
+      
+    </div>
+    <h3><span class="uk">Нова смуга не лікує затор</span></h3>
+    <p class="uk">Економісти Жиль Дюрантон і Метью Тернер (2011) порівняли міста США за кілька десятиліть. Пробіг машин на міських автострадах ріс майже рівно пропорційно до довжини смуг: на 10% більше смуг&nbsp;— на 10% більше їзди. Нові смуги заповнюють ті, хто раніше їхав рідше, вантажівки і люди, що переїхали. Громадський транспорт, за їхніми даними, пробіг машин теж не зменшував. Інколи нова дорога робить гірше навіть без нових водіїв: це <a href="https://mathparadoxes.com/uk/braess-paradox/">парадокс Брайса</a>.</p>
+    
+    <h3><span class="uk">Блискавка там, де смуга закінчується</span></h3>
+    <p class="uk">Міністерство транспорту Міннесоти радить водіям їхати смугою, що закінчується, до самого звуження і там перестроюватися по черзі, і пише, що черга так стає коротшою до 40%: машини стоять у двох смугах замість однієї. Більше машин через звуження так не проходить: у польовому досліді у Вірджинії зростання пропускної здатності було статистично незначущим. Виграш у тому, що черга коротша, не перекриває з'їзди позаду, і ніхто не «вклинюється»: по черзі&nbsp;— це правило, а не нахабство. У Німеччині це прямо записано в правилах дорожнього руху.</p>
+    
+    <h3><span class="uk">Змінні обмеження швидкості</span></h3>
+    <p class="uk">1995 року на лондонській кільцевій M25 увімкнули табло зі змінним обмеженням швидкості: коли потік щільнішає, дозволену швидкість знижують заздалегідь, щоб машини не впиралися в хвилю на повній швидкості. За перший рік аварій із потерпілими стало на 30% менше. А от чи стало швидше, перші оцінки показати не змогли: природні коливання перекривали ефект. Пізніші проєкти на M25 поєднували обмеження з розширенням чи рухом узбіччям, тож окремо виміряти виграш від самих обмежень не вийшло.</p>
+    
+    <h3><span class="uk">Автоматика: не кожна допомагає</span></h3>
+    <p class="uk">Здавалося б, адаптивний круїз-контроль мав би їхати рівніше за людину. Але 2021 року дослідники перевірили сім серійних машин 2018 модельного року від двох виробників, і всі системи на всіх налаштуваннях дистанції підсилювали коливання швидкості вздовж колони, як і люди. Річ у налаштуваннях: системи тримають короткий проміжок і реагують на машину попереду, а не на потік. Тому дослідники пробують інші правила: Бертолд Горн із MIT пропонує дивитися і на машину позаду (поки що лише в розрахунках і симуляціях), а 2022 року на автостраді I-24 у Теннессі сто машин зі спеціальним круїз-контролем перевіряли, чи можуть вони гасити хвилі в справжньому потоці. Як один такий водій змінює затор,&nbsp;— у <a href="https://mathparadoxes.com/uk/phantom-traffic-jam/">«Фантомній пробці»</a>.</p>
+    
+    
+    <h2 id="takeaways"><span class="uk">Короткі правила</span></h2>
+    <h3><span class="uk">Водієві</span></h3>
+    <ul class="check uk">
+      <li>Сусідня смуга здається швидшою, навіть коли вона така сама: повільні відрізки тривають довше. Оберіть смугу заздалегідь і тримайтеся її. <a href="#lanes">Розділ 1 ↑</a></li>
+      <li>Поспішаєте&nbsp;— міняйте маршрут, а не смугу. <a href="#lanes">Розділ 1 ↑</a></li>
+      <li>Тримайте проміжок, який можна «з'їсти», і гальмуйте м'якше, ніж машина попереду. <a href="#chain">Розділ 2 ↑</a></li>
+      <li>Їдьте зі швидкістю зеленої хвилі, а не швидше: раніше не доїдете, тільки частіше зупинятиметеся. <a href="#lights">Розділ 3 ↑</a></li>
+      <li>Не прискорюйтеся на жовте. <a href="#lights">Розділ 3 ↑</a></li>
+    </ul>
+    
+    <h3><span class="uk">Тим, хто керує рухом</span></h3>
+    <ul class="check uk">
+      <li>Регулювання в'їздів утримує потік від режиму «стоп&nbsp;— їдемо»: без нього в Міннеаполісі стало повільніше і небезпечніше. <a href="#builders">Розділ 4 ↑</a></li>
+      <li>Нові смуги заповнюються новою їздою: пробіг росте приблизно так само, як довжина смуг. <a href="#builders">Розділ 4 ↑</a></li>
+      <li>Блискавка біля звуження вкорочує чергу до 40% і прибирає конфлікти, хоча машин через звуження не додає. <a href="#builders">Розділ 4 ↑</a></li>
+      <li>Зелена хвиля працює на одній швидкості й переважно в один бік: покажіть водіям цю швидкість. <a href="#lights">Розділ 3 ↑</a></li>
+      <li>Автоматика допомагає, лише якщо її налаштовано гасити хвилі, а не триматися якомога ближче. <a href="#builders">Розділ 4 ↑</a></li>
+    </ul>
+    
+
+    <section class="sources uk">
+      <h2>Джерела</h2>
+      <h3>Дослідження</h3>
+      <ol>
+        <li>D. Redelmeier, R. Tibshirani. <a href="https://doi.org/10.1038/43360">«Why cars in the next lane seem to go faster»</a>. <span class="src-meta">Nature 401, 1999</span></li>
+        <li>Y. Sugiyama et al. <a href="https://doi.org/10.1088/1367-2630/10/3/033001">«Traffic jams without bottlenecks»</a>. <span class="src-meta">New Journal of Physics 10, 2008</span></li>
+        <li>S. Ahn, M. Cassidy. <a href="https://trid.trb.org/view/820158">«Freeway traffic oscillations and vehicle lane-change maneuvers»</a>. <span class="src-meta">ISTTT 17, 2007</span></li>
+        <li>Z. Zheng, S. Ahn, D. Chen, J. Laval. <a href="https://ideas.repec.org/a/eee/transb/v45y2011i9p1378-1388.html">«Freeway traffic oscillations: Microscopic analysis of formations and propagations using Wavelet Transform»</a>. <span class="src-meta">Transportation Research Part <span class="vl">B</span> 45, 2011</span></li>
+        <li>Cambridge Systematics. <a href="https://www.dot.state.mn.us/rampmeter/pdf/finalreport/execsumm.pdf">«Twin Cities Ramp Meter Evaluation»</a>. <span class="src-meta">Mn/DOT, 2001</span></li>
+        <li>G. Duranton, M. Turner. <a href="https://doi.org/10.1257/aer.101.6.2616">«The Fundamental Law of Road Congestion»</a>. <span class="src-meta">American Economic Review 101, 2011</span></li>
+        <li>A. Beacher, M. Fontaine, N. Garber. <a href="https://vtrc.virginia.gov/reports/all-reports/05-r6/">«Evaluation of the Late Merge Work Zone Traffic Control Strategy»</a>. <span class="src-meta">VTRC 05-R6, 2004</span></li>
+        <li>G. Gunter et al. <a href="https://arxiv.org/abs/1905.02108">«Are commercially implemented adaptive cruise control systems string stable?»</a>. <span class="src-meta">IEEE T-ITS 22, 2021</span></li>
+        <li>B. Horn. <a href="https://people.csail.mit.edu/bkph/Traffic_Flow_Instabilities">«Suppressing Traffic Flow Instabilities»</a>. <span class="src-meta">IEEE ITSC, 2013</span></li>
+        <li>FHWA. <a href="https://ops.fhwa.dot.gov/publications/fhwahop08024/chapter6.htm">«Traffic Signal Timing Manual», розділ 6</a>. <span class="src-meta">2008</span></li>
+      </ol>
+      <h3>Агенції й міста</h3>
+      <ol>
+        <li>MnDOT. <a href="https://www.dot.state.mn.us/zippermerge/">Zipper merge</a></li>
+        <li>Rijkswaterstaat. <a href="https://www.rijkswaterstaat.nl/nieuws/archief/2024/05/slimme-verkeerslichten-hoe-werken-ze">Slimme verkeerslichten</a>. <span class="src-meta">2024</span></li>
+        <li><a href="https://www.centreforpublicimpact.org/case-study/green-waves-bicycles-copenhagen">Green waves for bicycles in Copenhagen</a>. <span class="src-meta">Centre for Public Impact</span></li>
+        <li><a href="https://api.parliament.uk/historic-hansard/written-answers/1998/jan/21/road-safety-variable-speed-limits">Road Safety: Variable Speed Limits</a>. <span class="src-meta">Hansard, 21.01.1998</span></li>
+      </ol>
+      <p class="src-note">Моделі смуг і світлофорів&nbsp;— навчальне спрощення: вони показують логіку, а не передбачають конкретну дорогу.</p>
+    </section>
+    
+  </article>
+
+  <footer>
+    <span class="uk">Математичні парадокси · автор <a href="https://mathparadoxes.com/uk/#author">Дмитро Кудренко</a> · <a href="https://mathparadoxes.com/uk/blog/">Парадокси в житті</a></span>
+  </footer>
+</div>
+
+<script>
+document.querySelectorAll('#lang a').forEach(a => a.setAttribute('aria-current', a.dataset.l === document.documentElement.dataset.lang));
+(function () {
+  const EN = document.documentElement.dataset.lang === 'en';
+  const T = (uk, en) => EN ? en : uk;
+  const num = (x, d) => x.toFixed(d).replace('.', EN ? '.' : ',');
+  const kmh = v => v + T(' км/год', ' km/h');
+  const $ = id => document.getElementById(id);
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+  const INK = '#151515', MUTED = '#6B6B6B', LINE = '#D9D9D9', SLOW = '#F2C9C4', FAST = '#CFE8D6', YOU = '#2A6FD1', RED = '#D64545', GREEN = '#2E9E6B';
+
+  // ---------- guess first: a click on any option shows the answer and the block after it ----------
+  document.querySelectorAll('.hq').forEach(box => {
+    const right = box.dataset.right, after = $(box.dataset.after), verdict = box.querySelector('.verdict');
+    const skip = document.createElement('button');
+    skip.type = 'button'; skip.className = 'hq-skip'; skip.textContent = T('Показати відповідь без вгадування', 'Show the answer without guessing');
+    box.appendChild(skip);
+    function open(v) {
+      box.querySelectorAll('.opts button').forEach(b => {
+        b.disabled = true;
+        if (b.dataset.v === v) b.setAttribute('aria-pressed', 'true');
+        if (b.dataset.v === right) b.classList.add('right');
+      });
+      if (v) { verdict.hidden = false; verdict.textContent = v === right ? T('Так, правильно.', 'Yes, that\'s right.') : T('Ні. Правильна відповідь виділена.', 'No. The right answer is highlighted.'); }
+      skip.remove(); after.hidden = false;
+      after.dispatchEvent(new Event('mp-open'));
+    }
+    box.querySelectorAll('.opts button').forEach(b => b.addEventListener('click', () => open(b.dataset.v)));
+    skip.addEventListener('click', () => open(null));
+  });
+
+  // ---------- hero: two lanes with shifted waves and a traffic light ----------
+  (function () {
+    const svg = $('hero-art');
+    el('rect', { x: 10, y: 40, width: 300, height: 120, rx: 14, fill: '#fff', stroke: LINE }, svg);
+    for (let k = 0; k < 2; k++) for (let i = 0; i < 5; i++) {
+      const slow = (i + k) % 2 === 0;
+      el('rect', { x: 20 + i * 58, y: 52 + k * 56, width: 54, height: 40, rx: 8, fill: slow ? SLOW : FAST }, svg);
+    }
+    el('line', { x1: 20, y1: 100, x2: 300, y2: 100, stroke: LINE, 'stroke-width': 2, 'stroke-dasharray': '10 8' }, svg);
+    const car = (x, y, c) => el('rect', { x, y, width: 18, height: 11, rx: 3, fill: c }, svg);
+    [[30, 60], [44, 74], [96, 64], [164, 62], [180, 76], [270, 66]].forEach(([x, y]) => car(x, y, INK));
+    [[60, 118], [118, 122], [134, 116], [210, 118], [226, 130], [250, 114]].forEach(([x, y]) => car(x, y, INK));
+    car(140, 132, YOU);
+    el('rect', { x: 262, y: 168, width: 34, height: 44, rx: 8, fill: INK }, svg);
+    el('circle', { cx: 279, cy: 180, r: 6, fill: RED }, svg);
+    el('circle', { cx: 279, cy: 199, r: 6, fill: '#3a3a3a' }, svg);
+    el('rect', { x: 276, y: 212, width: 6, height: 8, fill: INK }, svg);
+    const t = el('text', { x: 20, y: 28, 'font-size': 13, 'font-weight': 700, fill: INK }, svg); t.textContent = T('Хто швидший?', 'Who is faster?');
+  })();
+
+  // ---------- 1. two lanes with shifted waves ----------
+  (function () {
+    const svg = $('ln-svg'), L = 300, P = 2 * L, D = 10 * P, C = 15 / 3.6, VF = 50 / 3.6;
+    let VS, cars, me, t, tFaster, passedMe, iPassed, rel, timer = null, running = false;
+    // lane k pattern: position p=(x + c t + shift) mod P; first half is a jam
+    const sp = (x, k) => { const p = (((x + C * t + k * L) % P) + P) % P; return p < L ? VS : VF; };
+    const wrap = x => ((x % D) + D) % D;
+    function reset() {
+      VS = +$('ln-r').value / 3.6; t = 0; tFaster = 0; passedMe = 0; iPassed = 0;
+      const rf = 1 / 30, rs = rf * (VF + C) / (VS + C);   // densities keep the flow through a moving boundary equal
+      cars = [[], []];
+      for (let k = 0; k < 2; k++) for (let x = 0; x < D;) { cars[k].push(x); x += 1 / (sp(x, k) === VS ? rs : rf); }
+      me = 0; cars[0][0] = 0;
+      rel = cars[1].map(x => Math.sign(wrap(x - cars[0][0] + D / 2) - D / 2) || 1);
+      $('ln-v').textContent = kmh(+$('ln-r').value);
+    }
+    function step(dt) {
+      const vMe = sp(cars[0][0], 0);
+      if (sp(cars[0][0], 1) > vMe) tFaster += dt;
+      for (let k = 0; k < 2; k++) cars[k] = cars[k].map(x => wrap(x + sp(x, k) * dt));
+      t += dt;
+      const m = cars[0][0];
+      cars[1].forEach((x, i) => {
+        const s = Math.sign(wrap(x - m + D / 2) - D / 2) || 1;
+        if (s !== rel[i]) { if (Math.abs(wrap(x - m + D / 2) - D / 2) < 100) { if (s > 0) passedMe++; else iPassed++; } rel[i] = s; }
+      });
+    }
+    function draw() {
+      svg.textContent = '';
+      const m = cars[0][0], sx = x => 200 + x * 0.45;   // 800 m window around you
+      for (let k = 0; k < 2; k++) {
+        const y = k === 1 ? 22 : 82;
+        el('rect', { x: 20, y, width: 360, height: 40, fill: '#fff' }, svg);
+        // bands in the window
+        for (let d = -400; d < 400; d += 5) {
+          const v = sp(m + d, k);
+          el('rect', { x: sx(d), y, width: 2.4, height: 40, fill: v === VS ? SLOW : FAST }, svg);
+        }
+        cars[k].forEach((x, i) => {
+          const d = wrap(x - m + D / 2) - D / 2;
+          if (Math.abs(d) < 395 && !(k === 0 && i === 0)) el('rect', { x: sx(d) - 1.8, y: y + 14, width: 3.6, height: 12, rx: 1, fill: INK }, svg);   // a 4.5 m car is ~2 px; drawn a bit wider
+        });
+      }
+      el('rect', { x: 196.5, y: 94, width: 7, height: 16, rx: 2, fill: YOU }, svg);
+      const lab = (x, y, s) => { const e = el('text', { x, y, 'font-size': 11, fill: MUTED }, svg); e.textContent = s; };
+      lab(20, 16, T('сусідня смуга', 'next lane')); lab(20, 140, T('ваша смуга · рух →', 'your lane · traffic →'));
+      say();
+    }
+    function say() {
+      const vs = VS * 3.6;
+      const share = t > 0 ? tFaster / t : (L / (VS + C)) / (L / (VS + C) + L / (VF + C));
+      $('ln-out').textContent = T('Сусідня смуга швидша ' + Math.round(100 * share) + '% часу', 'The next lane is faster ' + Math.round(100 * share) + '% of the time');
+      const avg = (L + L) / (L / (VS + C) + L / (VF + C)) - C;   // average speed of a car: distance per period / time per period
+      $('ln-say').textContent = (t > 0 ? T('Проїхали ' + Math.round(t / 60) + ' хв. Обігнали вас: ' + passedMe + ', обігнали ви: ' + iPassed + '. ', 'Driven ' + Math.round(t / 60) + ' min. ' + passedMe + ' cars passed you, you passed ' + iPassed + '. ') : '')
+        + T('Середня швидкість обох смуг однакова: ' + num(avg * 3.6, 0) + ' км/год.', 'Both lanes have the same average speed: ' + num(avg * 3.6, 0) + ' km/h.');
+    }
+    function loop() {
+      if (!running) return;
+      for (let k = 0; k < 10; k++) step(0.05);
+      draw();
+      timer = requestAnimationFrame(loop);
+    }
+    function stop() { running = false; cancelAnimationFrame(timer); $('ln-go').innerHTML = T('Їхати', 'Drive'); }
+    $('ln-go').addEventListener('click', () => {
+      if (running) { stop(); return; }
+      running = true; $('ln-go').textContent = T('Пауза', 'Pause'); loop();
+    });
+    $('ln-30').addEventListener('click', () => { stop(); while (t < 1800) step(0.1); draw(); });
+    $('ln-r').addEventListener('input', () => { stop(); reset(); draw(); });
+    reset(); draw();
+  })();
+
+  // ---------- 3. green wave: time-space diagram ----------
+  (function () {
+    const svg = $('wave');
+    const X = [0, 350, 800, 1150, 1600, 2000, 2450, 2800], CYC = 70, GR = 35, VD = 50 / 3.6, END = X[X.length - 1];
+    const off = X.map(x => x / VD);
+    const green = (i, t) => (((t - off[i]) % CYC) + CYC) % CYC < GR;
+    const ACC = 2, DEC = 3, DT = 0.05;
+    // drive at cruise speed V: brake to stop at a red light ahead, wait, then go
+    function drive(VK) {
+      const V = VK / 3.6, path = [[0, 0]];
+      let x = 0, v = 0, t = 0, stops = 0;
+      while (x < END - 0.01 && t < 900) {
+        const i = X.findIndex(s => s > x + 0.01);
+        const d = X[i] - x, need = v * v / (2 * DEC);
+        let a;
+        if (!green(i, t) && d <= need + v * DT * 2 + 0.5) a = d < 0.5 ? -v / DT : -Math.min(9, v * v / (2 * Math.max(d, 0.01)));
+        else a = v < V ? ACC : 0;
+        const nv = Math.max(0, Math.min(V, v + a * DT));
+        if (nv === 0 && v > 0) stops++;
+        x += (v + nv) / 2 * DT; v = nv; t += DT;
+        if (Math.round(t / DT) % 10 === 0) path.push([t, x]);
+      }
+      path.push([t, Math.min(x, END)]);
+      return { t, stops, path };
+    }
+    const ref = drive(50);
+    let TM = 450;
+    const px = t => 44 + t / TM * 346, py = x => 228 - x / END * 206;
+    const mmss = s => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
+    function draw() {
+      const VK = +$('wv-r').value, me = drive(VK);
+      $('wv-v').textContent = kmh(VK);
+      TM = Math.max(240, Math.ceil((me.t + 15) / 60) * 60);   // the time axis fits your run, so the chart stays readable on a phone
+      svg.textContent = '';
+      // axes
+      el('line', { x1: 44, y1: 228, x2: 390, y2: 228, stroke: LINE }, svg);
+      el('line', { x1: 44, y1: 22, x2: 44, y2: 228, stroke: LINE }, svg);
+      for (let s = 0; s <= TM; s += 60) { const tx = el('text', { x: px(s), y: 244, 'text-anchor': 'middle' }, svg); tx.textContent = (s / 60) + T(' хв', ' min'); }
+      for (let k = 0; k <= 2.8; k += 1) { const tx = el('text', { x: 38, y: py(k * 1000) + 4, 'text-anchor': 'end' }, svg); tx.textContent = k + T(' км', ' km'); }
+      // red phases at each light
+      X.forEach((x, i) => {
+        el('line', { x1: 44, y1: py(x), x2: 390, y2: py(x), stroke: GREEN, 'stroke-width': 1, opacity: .45 }, svg);
+        for (let k = -1; k * CYC < TM; k++) {
+          const a = off[i] + k * CYC + GR, b = a + (CYC - GR);
+          const x1 = Math.max(0, a), x2 = Math.min(TM, b);
+          if (x2 > x1) el('rect', { x: px(x1), y: py(x) - 2.5, width: px(x2) - px(x1), height: 5, fill: RED, rx: 1 }, svg);
+        }
+      });
+      const line = (p, attrs) => el('polyline', Object.assign({ points: p.map(([t, x]) => px(Math.min(t, TM)).toFixed(1) + ',' + py(x).toFixed(1)).join(' '), fill: 'none' }, attrs), svg);
+      line(ref.path, { stroke: '#9A9A9A', 'stroke-width': 2, 'stroke-dasharray': '5 4' });
+      line(me.path, { stroke: YOU, 'stroke-width': 2.6 });
+      const dt = me.t - ref.t;
+      $('wv-out').textContent = T('До кінця: ' + mmss(me.t) + ', зупинок: ' + me.stops, 'To the end: ' + mmss(me.t) + ', stops: ' + me.stops);
+      $('wv-say').textContent = T('На 50 км/год: ' + mmss(ref.t) + ', без зупинок. ', 'At 50 km/h: ' + mmss(ref.t) + ', no stops. ')
+        + (Math.abs(dt) < 5 ? T('Різниця — ' + Math.round(Math.abs(dt)) + ' с.', 'A difference of ' + Math.round(Math.abs(dt)) + ' s.')
+          : dt > 0 ? T('Ви на ' + mmss(dt) + ' повільніші.', 'You are ' + mmss(dt) + ' slower.') : T('Ви на ' + mmss(-dt) + ' швидші.', 'You are ' + mmss(-dt) + ' faster.'));
+    }
+    $('wv-r').addEventListener('input', draw);
+    draw();
+  })();
+})();
+</script>
+<script>(function () {
+  var q = new URLSearchParams(location.search).get('notrack'), off = false;
+  try {
+    if (q === '1') localStorage.setItem('mp-notrack', '1');
+    if (q === '0') localStorage.removeItem('mp-notrack');
+    off = localStorage.getItem('mp-notrack') === '1';
+  } catch (e) {}
+  if (q !== null) {
+    var u = new URL(location.href); u.searchParams.delete('notrack');
+    history.replaceState(null, '', u.pathname + u.search + u.hash);
+  }
+  if (off) return;
+  var s = document.createElement('script');
+  s.defer = true; s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+  s.setAttribute('data-cf-beacon', '{"token": "adf9fd3e4773416fb45241d58aea741f"}');
+  document.body.appendChild(s);
+})();</script>
+<nav class="mp-fnav" aria-label="Розділи"><a href="https://mathparadoxes.com/uk/#all">Задачі</a><a href="https://mathparadoxes.com/uk/courses/">Курси</a><a href="https://mathparadoxes.com/uk/glossary/">Словник</a><a href="https://mathparadoxes.com/uk/blog/" aria-current="page">Блог</a><span class="mp-social"><a href="https://www.youtube.com/@mathparadoxes" rel="me noopener">YouTube</a><a href="https://www.tiktok.com/@mathparadoxes" rel="me noopener">TikTok</a><a href="https://www.instagram.com/math.paradoxes/" rel="me noopener">Instagram</a><a href="https://t.me/mathparadoxes" rel="me noopener">Telegram</a></span></nav>
+<script>
+(function () {
+  var nav = document.querySelector(".mp-nav"), KEY = "mp-recent";
+  if (!nav) return;
+  var lang = document.documentElement.dataset.lang === "en" ? "en" : "uk", list = [];
+  try { list = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) {}
+  var me = nav.dataset.slug, T = JSON.parse(nav.dataset.t), old = false;
+  // items saved before 2026-11 carry the old URLs (Ukrainian at /x/, English at /x/en/): move them to /uk/x/ and /x/
+  list.forEach(function (p) {
+    if (p.u && p.u.uk && !/^https?:\/\/[^\/]+\/uk\//.test(p.u.uk)) {
+      p.u = { uk: p.u.uk.replace(/^(https?:\/\/[^\/]+\/)/, "$1uk/"), en: String(p.u.en).replace(/en\/$/, "") };
+      old = true;
+    }
+  });
+  if (old && !me) try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {}
+  // a puzzle or course page puts itself first in the list of recently opened ones
+  if (me) {
+    list = [JSON.parse(nav.dataset.me)].concat(list.filter(function (p) { return p.s !== me; })).slice(0, 20);
+    try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {}
+  }
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  // a course item carries its chapter ids: the first one not done yet is where to go back to
+  function left(p) {
+    if (!p.c) return get("mp-solved:" + p.s) ? null : p.u[lang];
+    var d = []; try { d = JSON.parse(get("mp-course:" + p.s.slice(7)) || "[]"); } catch (e) {}
+    var rest = p.c.filter(function (c) { return d.indexOf(c) === -1; });
+    return d.length && rest.length ? p.u[lang] + "#" + rest[0] : null;
+  }
+  var a = nav.querySelector(".mp-cont");
+  for (var i = 0; i < list.length; i++) {
+    var p = list[i], u = p.s !== me && left(p);
+    if (u) { a.href = u; a.firstChild.textContent = (p.c ? T.course : T.cont) + ": "; a.querySelector("b").textContent = p.n[lang]; a.hidden = false; break; }
+  }
+  var btn = nav.querySelector(".mp-burger");
+  function set(open) { nav.classList.toggle("open", open); btn.setAttribute("aria-expanded", open); }
+  btn.addEventListener("click", function (e) { e.stopPropagation(); set(!nav.classList.contains("open")); });
+  document.addEventListener("click", function (e) { if (!nav.contains(e.target)) set(false); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") set(false); });
+})();
+</script>
+<script>
+(function () {
+  var btn = document.querySelector(".mp-sx-btn");
+  if (!btn) return;
+  var T = JSON.parse(btn.dataset.t), lang = document.documentElement.dataset.lang === "en" ? "en" : "uk";
+  var data = null, loading = null, box = null, input, list, tabs, foot, tab = "", act = 0, opts = [], back = null;
+  var W = { n: 3, on: 2.5, k: 2, d: 1, x: 0.8, o: 0.8 }, GROUP = { p: "p", c: "c", h: "c", g: "g" };
+  // small words that may match nothing without dropping the result ("задача про монети")
+  var STOP = ["и", "та", "в", "у", "на", "з", "из", "до", "для", "про", "як", "що", "the", "a", "an", "of", "in", "on", "and", "to", "for", "how", "what"];
+  var mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  btn.querySelector("kbd").textContent = mac ? "⌘K" : "Ctrl K";
+
+  function norm(s) {
+    return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’'ʼ`ъ]/g, "")
+      .replace(/[іыий]/g, "и").replace(/[єэё]/g, "е").replace(/ґ/g, "г");
+  }
+  function words(s) { return norm(s).split(/[^0-9a-zа-я]+/).filter(Boolean); }
+  // one edit apart: a letter swapped, missing, extra or two letters transposed
+  function near(a, b) {
+    var la = a.length, lb = b.length, i = 0;
+    if (Math.abs(la - lb) > 1) return false;
+    while (i < la && i < lb && a[i] === b[i]) i++;
+    if (la === lb) return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+    return la > lb ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+  }
+  // how well a query word q fits a word w of the text: whole word, its start, the same stem (Ukrainian endings), a typo
+  function hit(q, w) {
+    if (w === q) return 1;
+    if (w.lastIndexOf(q, 0) === 0) return 0.85;
+    if (q.length >= 4) {
+      if (q.length >= 5 && w.lastIndexOf(q.slice(0, Math.max(4, q.length - 2)), 0) === 0) return 0.6;
+      for (var d = -1; d <= 1; d++) if (near(q, w.slice(0, q.length + d))) return 0.45;
+    }
+    return q.length >= 3 && w.indexOf(q) > 0 ? 0.35 : 0;
+  }
+  // the score of an item, and in it.low the weakest word match (a typo or a piece of a word is weak)
+  function score(it, qs, phrase) {
+    var total = 0;
+    it.low = 1;
+    for (var i = 0; i < qs.length; i++) {
+      var best = 0, bestF;
+      for (var f in W) {
+        var ws = it.w[f];
+        for (var j = 0; j < ws.length; j++) { var h = hit(qs[i], ws[j]) * W[f]; if (h > best) { best = h; bestF = f; } }
+      }
+      if (!best && STOP.indexOf(qs[i]) === -1) return 0;
+      if (best) it.low = Math.min(it.low, best / W[bestF]);
+      total += best;
+    }
+    var name = it.w.nn, alt = it.w.no;
+    if (name.lastIndexOf(phrase, 0) === 0 || alt.lastIndexOf(phrase, 0) === 0) total += 2;
+    else if (name.indexOf(phrase) !== -1 || alt.indexOf(phrase) !== -1) total += 1;
+    return total + (it.t === "p" ? 0.2 : it.t === "h" ? -0.2 : 0);
+  }
+  function load() {
+    if (!loading) loading = fetch(btn.dataset.src).then(function (r) { return r.json(); }).then(function (j) {
+      data = j.items;
+      // a chapter's line under the name is only its course and number, so "парадокси" does not find all 21 chapters
+      data.forEach(function (it) {
+        it.w = { n: words(it.n), on: words(it.on || ""), k: words(it.k || ""), d: it.t === "h" ? [] : words(it.d || ""), x: words(it.x || ""), o: words(it.o || ""),
+                 nn: words(it.n).join(" "), no: words(it.on || "").join(" ") };
+      });
+    });
+    return loading;
+  }
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function done(it) {
+    if (it.t === "p") return !!get("mp-solved:" + it.s);
+    if (it.t !== "c") return false;
+    var d = []; try { d = JSON.parse(get("mp-course:" + it.s) || "[]"); } catch (e) {}
+    return d.length > 0;
+  }
+  function el(tag, cls, text) { var x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; }
+  // the text with the words that match the query in <mark>
+  function marked(text, qs) {
+    var out = document.createDocumentFragment(), parts = String(text).split(/([0-9A-Za-zА-Яа-яЄєІіЇїҐґЁё’'ʼ]+)/);
+    parts.forEach(function (p, i) {
+      if (!p) return;
+      var w = i % 2 && words(p), on = w && qs.length && w.some(function (x) { return qs.some(function (q) { return hit(q, x) >= 0.45; }); });
+      out.appendChild(on ? el("mark", null, p) : document.createTextNode(p));
+    });
+    return out;
+  }
+  function icon(it) {
+    var s = el("span", "mp-sx-ic mp-sx-" + it.t);
+    s.style.setProperty("--tint", it.tint || "var(--soft)");  // not the page's own --tint
+    if (it.t === "p") { var b = s.appendChild(el("span", "mp-bars")); for (var i = 1; i <= 3; i++) b.appendChild(el("i", i <= it.lv ? "on" : "")); }
+    else s.textContent = it.t === "g" ? "Aa" : it.t === "c" ? "≡" : "§";
+    return s;
+  }
+  function row(it, qs) {
+    var a = el("a", "mp-sx-it"); a.href = it.u; a.setAttribute("role", "option"); a.id = "mp-sx-o" + opts.length;
+    var tx = el("span", "mp-sx-tx"), n = el("b"), d = el("span");
+    n.appendChild(marked(it.n, qs)); d.appendChild(marked(it.d || "", qs)); tx.append(n, d);
+    a.append(icon(it), tx);
+    if (done(it)) { var ok = el("span", "mp-sx-ok", "✓"); ok.title = T.solved; a.appendChild(ok); }
+    opts.push(a);
+    return a;
+  }
+  function head(text) { return el("li", "mp-sx-h", text); }
+  function wrap(a) { var li = el("li"); li.setAttribute("role", "presentation"); li.appendChild(a); return li; }
+  function render() {
+    var q = input.value.trim(), qs = words(q), phrase = qs.join(" ");
+    list.textContent = ""; opts = []; act = 0;
+    tabs.hidden = !qs.length;
+    if (!qs.length) {
+      var recent = []; try { recent = JSON.parse(get("mp-recent") || "[]"); } catch (e) {}
+      recent = recent.slice(0, 5).map(function (r) {
+        var it = data && data.filter(function (x) { return (x.t === "p" && x.s === r.s) || (x.t === "c" && "course:" + x.s === r.s); })[0];
+        return it || { t: r.c ? "c" : "p", s: r.s, n: r.n[lang], u: r.u[lang] };
+      });
+      if (recent.length) { list.appendChild(head(T.recent)); recent.forEach(function (it) { list.appendChild(wrap(row(it, []))); }); }
+      var li = el("li", "mp-sx-try"); li.appendChild(el("span", null, T.try + ": "));
+      T.ideas.forEach(function (w, i) {
+        var b = el("button", null, w); b.type = "button";
+        b.addEventListener("click", function () { input.value = w; render(); input.focus(); });
+        if (i) li.appendChild(document.createTextNode(" · "));
+        li.appendChild(b);
+      });
+      list.appendChild(li);
+      return mark();
+    }
+    if (!data) { list.appendChild(el("li", "mp-sx-msg", T.load)); return; }
+    var found = data.map(function (it) { return { it: it, s: score(it, qs, phrase) }; }).filter(function (r) { return r.s > 0; });
+    // typos and pieces of words count only when nothing matches by whole words, their starts or stems
+    if (found.some(function (r) { return r.it.low >= 0.6; })) found = found.filter(function (r) { return r.it.low >= 0.6; });
+    found.sort(function (a, b) { return b.s - a.s; });
+    var count = { "": found.length, p: 0, c: 0, g: 0 };
+    found.forEach(function (r) { count[GROUP[r.it.t]]++; });
+    [].forEach.call(tabs.children, function (b) {
+      b.lastChild.textContent = count[b.dataset.k] ? " " + count[b.dataset.k] : "";
+      b.setAttribute("aria-pressed", b.dataset.k === tab);
+      b.disabled = !count[b.dataset.k] && b.dataset.k !== tab;
+    });
+    if (tab) found = found.filter(function (r) { return GROUP[r.it.t] === tab; });
+    if (!found.length) {
+      var m = el("li", "mp-sx-msg", T.none + " "), a = el("a", null, T.every);
+      a.href = document.querySelector(".mp-nav-list a:not(.mp-cont)").href; m.appendChild(a); list.appendChild(m);
+      return mark();
+    }
+    // groups in the order of their best match; with no tab chosen each shows its first 6
+    var order = [], by = {};
+    found.forEach(function (r) { var g = GROUP[r.it.t]; if (!by[g]) { by[g] = []; order.push(g); } by[g].push(r.it); });
+    order.forEach(function (g) {
+      if (!tab) list.appendChild(head(T[g]));
+      var items = tab ? by[g] : by[g].slice(0, 6);
+      items.forEach(function (it) { list.appendChild(wrap(row(it, qs))); });
+      if (!tab && by[g].length > 6) {
+        var more = el("button", "mp-sx-more", "+" + (by[g].length - 6) + " →"); more.type = "button";
+        more.addEventListener("click", function () { tab = g; render(); input.focus(); });
+        var li = el("li"); li.appendChild(more); list.appendChild(li);
+      }
+    });
+    mark();
+  }
+  function mark() {
+    opts.forEach(function (o, i) { o.setAttribute("aria-selected", i === act); });
+    if (opts[act]) { input.setAttribute("aria-activedescendant", opts[act].id); opts[act].scrollIntoView({ block: "nearest" }); }
+    else input.removeAttribute("aria-activedescendant");
+  }
+  function build() {
+    box = el("div", "mp-sx"); box.hidden = true;
+    box.innerHTML = '<div class="mp-sx-box" role="dialog" aria-modal="true"><div class="mp-sx-head">' + btn.querySelector("svg").outerHTML +
+      '<input type="search" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="mp-sx-list" aria-autocomplete="list">' +
+      '<button type="button" class="mp-sx-x"></button></div><div class="mp-sx-tabs"></div><ul class="mp-sx-list" id="mp-sx-list" role="listbox"></ul>' +
+      '<div class="mp-sx-foot"></div></div>';
+    document.body.appendChild(box);
+    input = box.querySelector("input"); list = box.querySelector("ul"); tabs = box.querySelector(".mp-sx-tabs"); foot = box.querySelector(".mp-sx-foot");
+    box.firstChild.setAttribute("aria-label", T.btn); input.placeholder = T.ph; input.setAttribute("aria-label", T.btn);
+    var x = box.querySelector(".mp-sx-x"); x.textContent = "Esc"; x.setAttribute("aria-label", T.close);
+    foot.textContent = T.keys;
+    [["", T.all], ["p", T.p], ["c", T.c], ["g", T.g]].forEach(function (k) {
+      var b = el("button", null, k[1]); b.type = "button"; b.dataset.k = k[0]; b.appendChild(el("span"));
+      b.addEventListener("click", function () { tab = k[0]; render(); input.focus(); });
+      tabs.appendChild(b);
+    });
+    input.addEventListener("input", function () { tab = ""; render(); });
+    box.addEventListener("click", function (e) { if (e.target === box || e.target === x) close(); });
+    box.addEventListener("mousemove", function (e) {
+      var o = e.target.closest(".mp-sx-it"), i = opts.indexOf(o);
+      if (i !== -1 && i !== act) { act = i; mark(); }
+    });
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (opts.length) { act = (act + (e.key === "ArrowDown" ? 1 : opts.length - 1)) % opts.length; mark(); }
+      } else if (e.key === "Enter" && opts[act]) { e.preventDefault(); opts[act].click(); }
+    });
+  }
+  function open(q) {
+    if (!box) build();
+    if (!box.hidden) return input.focus();
+    back = document.activeElement; box.hidden = false; document.documentElement.classList.add("mp-sx-on");
+    if (q != null) input.value = q;
+    input.focus(); input.select(); render();
+    load().then(render, function () { list.textContent = ""; list.appendChild(el("li", "mp-sx-msg", T.fail)); loading = null; });
+  }
+  function close() {
+    if (!box || box.hidden) return;
+    box.hidden = true; document.documentElement.classList.remove("mp-sx-on");
+    if (back && back.focus) back.focus();
+  }
+  btn.addEventListener("click", function () { open(); });
+  btn.addEventListener("pointerenter", load, { once: true });
+  btn.addEventListener("focus", load, { once: true });
+  document.addEventListener("keydown", function (e) {
+    var t = e.target, typing = t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName);
+    if ((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey)) { e.preventDefault(); box && !box.hidden ? close() : open(); }
+    else if (e.key === "/" && !typing && !e.metaKey && !e.ctrlKey) { e.preventDefault(); open(); }
+    else if (e.key === "Escape" && box && !box.hidden) { e.preventDefault(); close(); }
+    else if (e.key === "Tab" && box && !box.hidden) {
+      // keep the focus inside the palette
+      var f = [].slice.call(box.querySelectorAll("input, button:not([disabled]), a[href]"));
+      var i = f.indexOf(document.activeElement);
+      if (e.shiftKey ? i <= 0 : i === f.length - 1) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
+    }
+  });
+  var q = new URLSearchParams(location.search).get("q");
+  if (q) open(q);
+})();
+</script>
+</body>
+</html>

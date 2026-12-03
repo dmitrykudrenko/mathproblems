@@ -1,0 +1,894 @@
+<!doctype html>
+<html lang="en" data-lang="en" data-static>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+(function () {
+  var COOKIE = "mp_lang", PATH = "/", HERE = "en", ALT = {"uk": "/uk/blog/road-paradoxes/", "en": "/blog/road-paradoxes/"};
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[hreflang]");
+    if (a && ALT[a.hreflang]) document.cookie = COOKIE + "=" + a.hreflang + "; path=" + PATH + "; max-age=31536000; SameSite=Lax";
+  });
+  if (/bot|crawl|spider|slurp|lighthouse|facebookexternalhit|embedly|preview|telegram|whatsapp|discord|vkshare/i.test(navigator.userAgent)) return;
+  var m = document.cookie.match(/(?:^|; )mp_lang=(uk|en)/), want = m && m[1];
+  if (!want && HERE === "uk") return;
+  if (!want) {
+    // the first uk/ru/be or en entry in the browser's preference order decides
+    var langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""];
+    for (var i = 0; i < langs.length && !want; i++) {
+      var p = String(langs[i]).toLowerCase().split("-")[0];
+      if (p === "uk" || p === "ru" || p === "be") want = "uk";
+      else if (p === "en") want = "en";
+    }
+    if (!want) {
+      var tz = ""; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (err) {}
+      want = /Kyiv|Kiev|Zaporozhye|Uzhgorod|Simferopol|Moscow|Minsk/.test(tz) ? "uk" : "en";
+    }
+  }
+  if (want !== HERE) location.replace(ALT[want] + location.search + location.hash);
+})();
+</script>
+<script>
+(function () {
+  var d = document.documentElement, SLUG = null;
+  function key(s) { return "mp-solved:" + s; }
+  function seen(s) { try { return !!localStorage.getItem(key(s)); } catch (e) { return false; } }
+  function mark(s) { try { localStorage.setItem(key(s), "1"); } catch (e) {} }
+  function forget(s) { try { localStorage.removeItem(key(s)); localStorage.removeItem("mp-hints:" + s); } catch (e) {} }
+  function cards() { return [].slice.call(document.querySelectorAll("[data-spoil][id]")); }
+  function some() { d.classList.toggle("some-solved", cards().some(function (c) { return c.classList.contains("solved"); })); }
+  function hideBtn(cls) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "sp-skip sp-after " + cls; b.setAttribute("data-unsolve", "");
+    b.textContent = d.dataset.lang === "en" ? "Hide the answer" : "Сховати відповідь";
+    return b;
+  }
+  if (SLUG && seen(SLUG)) d.classList.add("solved");
+  // "always show all rounds": a visitor who doesn't mind spoilers sees every round on every page (.sp-rounds), the
+  // round-1 guess still works; data-rounds="open" turns it on, "gate" off. Such a browser no longer votes in the stats.
+  try { if (localStorage.getItem("mp-rounds") === "open") d.classList.add("rounds-open"); } catch (e) {}
+  // the gate card sits after round 1; once it hides, the browser would keep the bottom of the page in view, so jump to round 2
+  function toRounds(b) {
+    var r = b.closest(".sp-gate") && document.querySelector(".sp-rounds");
+    if (r) requestAnimationFrame(function () { r.scrollIntoView({ block: "start" }); });
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-rounds]");
+    if (!b) return;
+    var on = b.getAttribute("data-rounds") === "open";
+    d.classList.toggle("rounds-open", on);
+    try { if (on) localStorage.setItem("mp-rounds", "open"); else localStorage.removeItem("mp-rounds"); } catch (e2) {}
+    document.dispatchEvent(new Event("rounds"));
+    if (on) toRounds(b);
+  });
+  window.mpSolved = function () { return d.classList.contains("solved"); };
+  // a page passes the visitor's round-1 guess, if any; the answer-stats script reads it from the event
+  window.mpSolve = function (guess) {
+    if (!SLUG || window.mpSolved()) return;
+    d.classList.add("solved"); mark(SLUG);
+    document.dispatchEvent(new CustomEvent("solved", { detail: { guess: guess } }));
+  };
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-solve], [data-unsolve]");
+    if (!b) return;
+    var card = b.closest("[data-spoil][id]"), hide = b.hasAttribute("data-unsolve");
+    if (hide && b.getAttribute("data-unsolve") === "all") {
+      cards().forEach(function (c) { c.classList.remove("solved"); forget(c.id); });
+    } else if (card && card !== d) {
+      card.classList.toggle("solved", !hide);
+      if (hide) forget(card.id); else mark(card.id);
+    } else if (hide) {
+      // the page may already show a guess result or a played game, so start it over
+      forget(SLUG); scrollTo(0, 0); location.replace(location.pathname);
+      return;
+    } else { window.mpSolve(); toRounds(b); }
+    some();
+  });
+  document.addEventListener("DOMContentLoaded", function () {
+    if (SLUG) {
+      var go = document.querySelector(".hero .hero-go");
+      if (go) { var w = document.createElement("div"); w.className = "hero-go sp-after"; w.appendChild(hideBtn("")); go.parentNode.insertBefore(w, go.nextSibling); }
+      return;
+    }
+    cards().forEach(function (c) {
+      if (seen(c.id)) c.classList.add("solved");
+      var a = c.querySelector(".tz-ans");
+      if (a) a.parentNode.insertBefore(hideBtn("tz-hide"), a.nextSibling);
+    });
+    some();
+  });
+})();
+</script>
+
+<title>Why the next lane is faster: road maths for drivers and engineers</title>
+<meta name="description" content="Jams, lanes, green waves and traffic lights: what maths tells drivers and the people who build roads. Models, experiments and simple rules.">
+<meta name="robots" content="noindex">
+<meta name="author" content="Dmytro Kudrenko">
+<link rel="canonical" href="https://mathparadoxes.com/blog/road-paradoxes/">
+<link rel="alternate" hreflang="uk" href="https://mathparadoxes.com/uk/blog/road-paradoxes/">
+<link rel="alternate" hreflang="en" href="https://mathparadoxes.com/blog/road-paradoxes/">
+<link rel="alternate" hreflang="x-default" href="https://mathparadoxes.com/blog/road-paradoxes/">
+<meta name="theme-color" content="#2A3DD1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="https://mathparadoxes.com/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="Math paradoxes" href="https://mathparadoxes.com/feed.xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Math paradoxes">
+<meta property="og:title" content="Why the next lane is faster: road maths for drivers and engineers">
+<meta property="og:description" content="Jams, lanes, green waves and traffic lights: what maths tells drivers and the people who build roads. Models, experiments and simple rules.">
+<meta property="og:url" content="https://mathparadoxes.com/blog/road-paradoxes/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="uk_UA">
+<meta property="og:image" content="https://mathparadoxes.com/blog/road-paradoxes/assets/og-en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Why the next lane is faster: road maths for drivers and engineers">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Why the next lane is faster: road maths for drivers and engineers">
+<meta name="twitter:description" content="Jams, lanes, green waves and traffic lights: what maths tells drivers and the people who build roads. Models, experiments and simple rules.">
+<meta name="twitter:image" content="https://mathparadoxes.com/blog/road-paradoxes/assets/og-en.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BlogPosting", "@id": "https://mathparadoxes.com/blog/road-paradoxes/#post", "url": "https://mathparadoxes.com/blog/road-paradoxes/", "headline": "Why the next lane is faster: road maths for drivers and engineers", "description": "Jams, lanes, green waves and traffic lights: what maths tells drivers and the people who build roads. Models, experiments and simple rules.", "inLanguage": "en", "datePublished": "2026-12-03", "dateModified": "2026-12-03", "author": {"@id": "https://mathparadoxes.com/#author"}, "image": "https://mathparadoxes.com/blog/road-paradoxes/assets/og-en.png"}, {"@type": "Person", "@id": "https://mathparadoxes.com/#author", "name": "Dmytro Kudrenko", "alternateName": "Дмитро Кудренко", "jobTitle": "Co-founder", "url": "https://mathparadoxes.com/#author", "image": "https://mathparadoxes.com/author.jpg", "worksFor": [{"@type": "Organization", "name": "Stripo", "url": "https://stripo.email/"}, {"@type": "Organization", "name": "Claspo", "url": "https://claspo.io/"}, {"@type": "Organization", "name": "Yespo", "url": "https://yespo.io/"}, {"@type": "Organization", "name": "Reteno", "url": "https://reteno.com/"}, {"@type": "Organization", "name": "eSputnik", "url": "https://esputnik.com/"}]}]}</script>
+<style>
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; }
+img { max-width: 100%; }
+[hidden] { display: none !important; }
+</style>
+<link rel="stylesheet" href="https://mathparadoxes.com/site.css?v=51cd6cad">
+<style>
+/* Layout: one blog article about road maths. Each section opens with a guess (.hq); the answer and a small widget appear
+   after it (.hq-after). Widgets are SVG so they size correctly while hidden. Shared tokens come from site.css. */
+:root { --tint: #EDE8D5; --slow: #F2C9C4; --fast: #CFE8D6; --you: #2A6FD1; --red: #D64545; --green: #2E9E6B; }
+:root:not([data-lang="en"]) .en, :root[data-lang="en"] .uk { display: none !important; }
+* { box-sizing: border-box; }
+body { margin: 0; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 1200px; margin: 0 auto; }
+h1, h2, h3, p, ul, ol, figure { margin: 0; }
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.lang { display: inline-flex; }
+.lang a { text-decoration: none; }
+.hero { padding-block: 32px 24px; display: grid; grid-template-columns: 1.15fr 1fr; gap: 40px; align-items: center; }
+.hero > div { min-width: 0; }
+.hero .lead { margin-top: 20px; max-width: 62ch; }
+.crumbs { font-size: .9rem; color: var(--muted); margin-bottom: 18px; }
+.hero-art { border-radius: 32px; background: var(--dots), var(--tint); padding: 24px; display: grid; place-items: center; }
+.hero-art svg { width: 100%; max-width: 380px; height: auto; display: block; }
+article { display: grid; gap: 18px; padding-top: 32px; font-size: 1.06rem; }
+article > p, article > ul, .hq-after > p, .tip p { max-width: 70ch; }
+article h2 { font-size: clamp(1.3rem, 3.2vw, 1.9rem); margin-top: 28px; }
+article h3 { font-size: 1.2rem; margin-top: 14px; }
+article ul { padding-left: 1.3em; display: grid; gap: 8px; }
+.toc { display: grid; gap: 6px; padding-left: 1.3em; }
+.story { max-width: 70ch; display: grid; gap: 12px; padding: 18px 22px; background: var(--soft); border-radius: var(--r); }
+/* guess first */
+.hq { border: 2px solid var(--ink); border-radius: var(--r); padding: 22px 24px; display: grid; gap: 14px; max-width: 820px; }
+.hq .q { font-weight: 700; font-size: 1.08rem; }
+.hq .opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.hq .opts button { font: inherit; font-size: .95rem; text-align: left; border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 14px; padding: 10px 16px; cursor: pointer; }
+.hq .opts button:hover { border-color: var(--ink); }
+.hq .opts button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.hq .opts button.right { background: var(--signal); color: #fff; border-color: var(--signal); }
+.hq .verdict { font-weight: 600; }
+.hq-after { display: grid; gap: 16px; }
+.hq-after[hidden] { display: none; }
+.hq-skip { justify-self: start; border: 0; background: none; padding: 0; color: var(--muted); font: inherit; font-size: .9rem; text-decoration: underline; cursor: pointer; }
+/* widgets */
+figure.w { border: 1px solid var(--line); border-radius: var(--r); padding: 20px; display: grid; gap: 14px; max-width: 900px; min-width: 0; }
+figure.w svg { width: 100%; height: auto; display: block; }
+figcaption { color: var(--muted); font-size: .9rem; }
+.ctl { display: grid; gap: 14px; min-width: 0; }
+.ctl label { display: grid; gap: 8px; font-weight: 600; }
+.ctl input[type=range] { width: 100%; accent-color: var(--ink); }
+.val { font-variant-numeric: tabular-nums; }
+.readout { display: grid; gap: 4px; }
+.readout b { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.readout span { color: var(--muted); font-size: .92rem; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn { border: 1px solid var(--ink); background: var(--paper); color: var(--ink); border-radius: 22px; padding: 7px 16px; cursor: pointer; font: inherit; font-size: .95rem; }
+.btn.primary { background: var(--ink); color: #fff; }
+.chart text { font-size: 12px; fill: #6B6B6B; font-family: inherit; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .88rem; color: var(--muted); }
+.legend i { display: inline-block; width: 14px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.tip { display: grid; gap: 8px; max-width: 900px; padding: 16px 20px; border-left: 4px solid var(--ink); background: var(--soft); border-radius: 0 16px 16px 0; }
+.tip-tag { font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.tip ul { padding-left: 1.2em; display: grid; gap: 6px; max-width: 70ch; }
+.check { list-style: none; padding: 0 !important; }
+.check li { padding-left: 30px; position: relative; }
+.check a { white-space: nowrap; }
+.check li::before { content: ""; position: absolute; left: 0; top: .3em; width: 16px; height: 16px; border: 2px solid var(--ink); border-radius: 4px; }
+footer { margin-top: 56px; padding-block: 24px 48px; color: var(--muted); font-size: .88rem; }
+@media (max-width: 860px) { .hero { grid-template-columns: 1fr; gap: 24px; } .hero-art svg { max-width: 280px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a class="brand" href="https://mathparadoxes.com/"><svg class="brand-mark" viewBox="0 0 114 90" aria-hidden="true"><path d="M3 84V31A14 14 0 0 1 31 31V84" fill="none" stroke="currentColor" stroke-width="8"/><path d="M43 84V31A14 14 0 0 1 71 31V84" fill="none" stroke="currentColor" stroke-width="8"/><path d="M83 84V31A14 14 0 0 1 111 31V84Z" fill="var(--signal)" stroke="var(--signal)" stroke-width="8" stroke-linejoin="round"/><path d="M0 87H114" stroke="currentColor" stroke-width="8"/></svg>Math paradoxes</a>
+    <nav class="mp-nav" aria-label="Sections" data-t="{&quot;cont&quot;: &quot;Continue&quot;, &quot;course&quot;: &quot;Continue the course&quot;}"><button type="button" class="mp-burger" aria-expanded="false" aria-label="Menu"><i></i><i></i><i></i></button><div class="mp-nav-list"><a class="mp-cont" href="#" hidden>Continue: <b></b></a><a href="https://mathparadoxes.com/#all">Puzzles</a><a href="https://mathparadoxes.com/courses/">Courses</a><a href="https://mathparadoxes.com/glossary/">Glossary</a><a href="https://mathparadoxes.com/blog/" aria-current="page">Blog</a></div><button type="button" class="mp-sx-btn" aria-haspopup="dialog" aria-label="Search" data-src="https://mathparadoxes.com/search.json" data-t="{&quot;btn&quot;: &quot;Search&quot;, &quot;ph&quot;: &quot;A puzzle, course or term&quot;, &quot;all&quot;: &quot;All&quot;, &quot;p&quot;: &quot;Puzzles&quot;, &quot;c&quot;: &quot;Courses&quot;, &quot;g&quot;: &quot;Glossary&quot;, &quot;recent&quot;: &quot;Recently opened&quot;, &quot;try&quot;: &quot;Try&quot;, &quot;none&quot;: &quot;Nothing found. Try another word or&quot;, &quot;every&quot;: &quot;browse all puzzles&quot;, &quot;keys&quot;: &quot;↑↓ choose · Enter open · Esc close&quot;, &quot;solved&quot;: &quot;solved&quot;, &quot;load&quot;: &quot;Loading…&quot;, &quot;fail&quot;: &quot;Couldn&#x27;t load the search. Check your connection.&quot;, &quot;close&quot;: &quot;Close&quot;, &quot;course&quot;: &quot;Course&quot;, &quot;chapter&quot;: &quot;chapter %d of %d&quot;, &quot;glossary&quot;: &quot;Glossary&quot;, &quot;ideas&quot;: [&quot;probability&quot;, &quot;A/B test&quot;, &quot;Monty Hall&quot;, &quot;median&quot;, &quot;interview&quot;, &quot;auction&quot;]}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="mp-sx-lbl">Search</span><kbd>/</kbd></button></nav>
+  <nav class="lang" id="lang" aria-label="Мова / Language">
+      <a href="https://mathparadoxes.com/uk/blog/road-paradoxes/" hreflang="uk" lang="uk" data-l="uk">UA</a>
+      <a href="https://mathparadoxes.com/blog/road-paradoxes/" hreflang="en" lang="en" data-l="en">EN</a>
+    </nav>
+  </div>
+
+  <header class="hero">
+    <div>
+      <p class="crumbs"><a href="https://mathparadoxes.com/blog/"><span class="en">Paradoxes in real life</span></a> · <span class="en">Dmytro Kudrenko · 3 December 2026</span></p>
+      
+      <h1 class="en"><span class="kw">Everyday life</span> Why is the next lane faster? <span class="q">Road maths for drivers and engineers</span></h1>
+      
+      <p class="lead en">Jams, lanes, green waves and traffic lights. What you can change from behind the wheel, and what only the people who build roads and time the lights can change. In each section, guess first, then check yourself on a model.</p>
+    </div>
+    <div class="hero-art">
+      <svg id="hero-art" viewBox="0 0 320 220" role="img" aria-label="Two lanes of a road with stop-and-go waves offset from each other, and a traffic light"></svg>
+    </div>
+  </header>
+
+  <article>
+    <div class="story">
+      
+      <p class="en">Today I took a taxi to the airport. The drive usually takes 15 minutes, but I was running late and told the driver so. The motorway had many lanes, and we kept being overtaken, first by one lane, then by another. I badly wanted to shout at the driver "Change lanes!", because he stayed where we were.</p>
+      
+      <p class="en">Later I decided to work it out: were we really losing by staying in our lane? And more broadly: what does maths tell a driver in a jam, and what does it tell the people who build roads and run traffic? That's how this article came about.</p>
+    </div>
+
+    
+    <ul class="toc en">
+      <li><a href="#lanes">Is the next lane always faster?</a></li>
+      <li><a href="#chain">A jam with no cause: what to do when the car ahead brakes</a></li>
+      <li><a href="#lights">Traffic lights and the green wave: speed up or not</a></li>
+      <li><a href="#builders">For the people who build roads and run traffic</a></li>
+      <li><a href="#takeaways">Short rules</a></li>
+    </ul>
+
+    <!-- ================= 1. Lanes ================= -->
+    <h2 id="lanes"><span class="en">1. Is the next lane always faster?</span></h2>
+    
+    <p class="en">In dense traffic cars move in waves: they stop, then speed up. Every lane has waves, but in neighbouring lanes they are shifted: while one lane stands, the other moves. That's exactly what I saw from the taxi.</p>
+    <div class="hq" data-right="b" data-after="a-lanes">
+      <p class="q"><span class="en">Two lanes are equally fast on average; their waves are just shifted. For how much of the time does the next lane move faster than yours?</span></p>
+      <div class="opts"><button type="button" data-v="a"><span class="en">Half the time</span></button><button type="button" data-v="b"><span class="en">More than half</span></button><button type="button" data-v="c"><span class="en">Less than half</span></button></div>
+      <p class="verdict" hidden></p>
+    </div>
+    <div class="hq-after" id="a-lanes" hidden>
+      
+      <p class="en">More than half. In the model below a lane creeps at 10&nbsp;km/h inside a jam and does 50 between jams. The next lane is faster than yours 72% of the time, even though their average speeds are the same. The reason is that you spend a long time in a slow stretch and pass a fast one in a few seconds. While you stand, the neighbours overtake you slowly and for a long time; while you move, you overtake them quickly. The number of cars that passed you equals the number you passed, but "we're being overtaken" fills far more of the time.</p>
+      <figure class="w">
+        <svg id="ln-svg" class="chart" viewBox="0 0 400 150" role="img" aria-label="Two lanes seen from your car: red stretches are jams, green ones are free flow; both patterns move backwards"></svg>
+        <div class="legend"><span><i style="background:var(--slow)"></i><span class="en">jam</span></span><span><i style="background:var(--fast)"></i><span class="en">freer flow</span></span><span><i style="background:var(--you)"></i><span class="en">you</span></span></div>
+        <div class="ctl">
+          <label><span><span class="en">Speed inside a jam: </span><span class="val" id="ln-v">10&nbsp;км/год</span></span><input type="range" id="ln-r" min="5" max="45" step="5" value="10"></label>
+        </div>
+        <div class="btns"><button type="button" class="btn primary" id="ln-go"><span class="en">Drive</span></button><button type="button" class="btn" id="ln-30"><span class="en">Drive 30 minutes at once</span></button></div>
+        <div class="readout"><b id="ln-out"></b><span id="ln-say"></span></div>
+        <figcaption><span class="en">The model: each lane alternates 300&nbsp;m stretches of jam and freer flow (50&nbsp;km/h), and the whole pattern creeps backwards at 15&nbsp;km/h, like real jam waves. In the next lane the pattern is shifted by half a period. Cars only move from stretch to stretch; nobody changes lanes.</span></figcaption>
+      </figure>
+      
+      <p class="en">Donald Redelmeier and Robert Tibshirani described this effect in Nature in 1999: in a model where lanes are equally fast on average, a driver is overtaken more often than they overtake. They then showed 120 driving students a video filmed from a car in dense traffic: 70% decided the next lane was faster, though it was actually a little slower, and 65% said they would change lanes. Psychology adds to it: when you're being overtaken, you notice and get annoyed; when you overtake, you hardly register it. The same illusion happens with checkout queues, see the <a href="https://mathparadoxes.com/blog/holiday-paradoxes/#shops">holiday paradoxes</a>.</p>
+      
+      <p class="en">So is it still worth changing lanes? In a model with fixed waves it looks like it: jump into the green and win. But on a real road lanes are linked: hundreds of drivers think the same, the faster lane fills up and the advantage vanishes. And a lane change in dense traffic makes someone behind brake, which is exactly how jam waves start. Studies on American motorways show that lane changes really do trigger and amplify such waves. Drivers who change lanes more often do tend to arrive a little sooner, so it isn't entirely pointless. But the gain is smaller than it feels, because the feeling of "we're being overtaken" is itself inflated.</p>
+      <div class="tip"><span class="tip-tag"><span class="en">What a driver can do</span></span>
+        
+        <ul class="en">
+          <li>Get into the lane for your exit early and stay in it.</li>
+          <li>Change lanes when yours is truly blocked: it ends, there's a crash ahead, or a queue for someone else's exit. And then do it early, not at the last moment.</li>
+          <li>If you're in a hurry, look for another route, not another lane: getting round a jam gains more than any lane inside it.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- ================= 2. Chain ================= -->
+    <h2 id="chain"><span class="en">2. A jam with no cause</span></h2>
+    
+    <p class="en">Some jams have no cause: no crash, no narrowing, no traffic light. In 2008 Japanese physicists sent 22 cars around a 230-metre circle and asked the drivers to go steadily at about 30&nbsp;km/h. Within minutes a jam appeared on the ring and crept backwards. How that happens and what one driver can change is in the puzzle <a href="https://mathparadoxes.com/phantom-traffic-jam/">"The phantom traffic jam"</a>; try guessing there first. Here is what follows from it for anyone behind the wheel.</p>
+    <div class="hq" data-right="c" data-after="a-chain">
+      <p class="q"><span class="en">The car ahead brakes sharply, then speeds up again. What's best for the people behind you?</span></p>
+      <div class="opts"><button type="button" data-v="a"><span class="en">Copy its move exactly</span></button><button type="button" data-v="b"><span class="en">Brake a little harder, to be safe</span></button><button type="button" data-v="c"><span class="en">Brake more gently and let the gap shrink</span></button></div>
+      <p class="verdict" hidden></p>
+    </div>
+    <div class="hq-after" id="a-chain" hidden>
+      
+      <p class="en">More gently. "A little harder, to be safe" feels safe, but each next driver sees the braking late and adds a little margin too. In the puzzle's model the first driver drops from 29 to 22&nbsp;km/h for two seconds. The car 20 places behind drops to 20&nbsp;km/h, 40 behind to 16, 60 behind to 10, and 80 behind stands still. If you brake more gently than the car ahead and let the gap shrink, the jerk goes no further. For that you need a gap you can "eat into".</p>
+      <div class="tip"><span class="tip-tag"><span class="en">What a driver can do</span></span>
+        
+        <ul class="en">
+          <li>Keep a gap you can "eat into": then braking ahead dies out on you instead of growing.</li>
+          <li>Look not just at the bumper ahead but several cars further: you'll see the wave sooner and brake more gently.</li>
+          <li>Don't rush to close the gap when the cars ahead move off: you'll catch up with the jam anyway, just with more braking.</li>
+          <li>On a climb and in a dip, hold your speed: that's where drivers lose speed without noticing, and that's where most such jams start in Japan.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- ================= 3. Lights ================= -->
+    <h2 id="lights"><span class="en">3. Traffic lights and the green wave</span></h2>
+    <div class="story">
+      
+      <p class="en">Another observation of mine is about traffic lights. In the Netherlands almost all lights are adaptive: they "see" cars and adjust to them. In many other countries lights run on timing, to a fixed schedule. And it's not always clear how a green wave works, whether it exists at all, and how to behave: speed up, try to beat the red, or something else.</p>
+    </div>
+    
+    <p class="en">Let's start with the simpler case: lights on a schedule. A green wave is when neighbouring lights turn green with a shift equal to the travel time between them at a set speed. If the lights are 400&nbsp;m apart and the wave is set for 50&nbsp;km/h, the next light turns green about 29 seconds after the previous one. Whoever drives at that speed gets through the whole street on green.</p>
+    <div class="hq" data-right="c" data-after="a-wave">
+      <p class="q"><span class="en">A 2.8&nbsp;km street has eight lights set to a green wave at 50&nbsp;km/h. You set off on the first green and drive at 70&nbsp;km/h instead of 50. How much sooner do you reach the end?</span></p>
+      <div class="opts"><button type="button" data-v="a"><span class="en">Almost a minute sooner</span></button><button type="button" data-v="b"><span class="en">About 20 seconds sooner</span></button><button type="button" data-v="c"><span class="en">At almost the same time, but with stops</span></button></div>
+      <p class="verdict" hidden></p>
+    </div>
+    <div class="hq-after" id="a-wave" hidden>
+      
+      <p class="en">At almost the same time. At 70 you reach every light before the green wave does and wait at red until it catches up with you. The last light turns green at the same moment for everyone, so you reach the end of the street 2–3 seconds before the driver doing 50, but with four stops instead of none. Slower than the wave is bad too: at 40&nbsp;km/h you gradually fall behind the green and once have to wait out a full cycle.</p>
+      <figure class="w">
+        <svg id="wave" class="chart" viewBox="0 0 400 260" role="img" aria-label="Distance along the street against time: red bars are red lights, the blue line is your car, the dashed line is a car at 50 km/h"></svg>
+        <div class="legend"><span><i style="background:var(--red)"></i><span class="en">red</span></span><span><i style="background:var(--you)"></i><span class="en">your car</span></span><span><i style="background:#9A9A9A"></i><span class="en">a car at 50&nbsp;km/h</span></span></div>
+        <div class="ctl">
+          <label><span><span class="en">Your speed: </span><span class="val" id="wv-v">70&nbsp;км/год</span></span><input type="range" id="wv-r" min="30" max="80" step="5" value="70"></label>
+        </div>
+        <div class="readout"><b id="wv-out"></b><span id="wv-say"></span></div>
+        <figcaption><span class="en">The model: eight lights 350–450&nbsp;m apart, a 70&nbsp;s cycle with 35&nbsp;s of green. The car accelerates at 2&nbsp;m/s², brakes before a red and waits for the green. Up is distance, right is time: the steeper the line, the faster the car; a flat segment is a stop.</span></figcaption>
+      </figure>
+      
+      <p class="en">A wave works in one direction. The other way the shifts between lights run "the wrong way", and a two-way green wave only works for certain distances between junctions and cycle lengths. So one street has a wave and the next doesn't, and the driver can't see which. In Germany such streets get a "Grüne Welle bei 50&nbsp;km/h" plate with the speed the wave is set for. And since 2007 Copenhagen has run a green wave for cyclists on Nørrebrogade, at 20&nbsp;km/h: cyclists' average speed there rose from about 15 to 20&nbsp;km/h, and stops at lights fell to almost none.</p>
+      <h3><span class="en">And if the lights are adaptive</span></h3>
+      
+      <p class="en">An adaptive light has no fixed schedule. Before the junction there are detector loops in the road (or a camera), and the controller decides on the fly: extend the green because another car is coming, or switch because nobody is waiting on the side street. Here a "green wave" comes not from a timetable but from the light seeing a platoon and letting it through. Racing between such lights is even more pointless: the controller reacts to your car when it reaches the detector, and arriving early only buys you time standing. Driving steadily in a group gives the controller the easiest job: one dense platoon instead of a stretched-out string. The Netherlands has gone further: about 1,450 "smart" lights (iVRI) get data straight from cars and navigation apps and can tell a driver what speed will make the green. How much fuel this saves is so far known mostly from manufacturers' claims and from models, not from independent measurements.</p>
+      <h3><span class="en">Amber: brake or go</span></h3>
+      
+      <p class="en">When the amber comes on, there is a distance from which you can no longer stop gently, and a distance from which you can't yet get through before the red. Engineers set the amber time so these zones don't overlap for a car at the speed limit: a second to react plus the speed divided by twice a comfortable braking rate (about 3&nbsp;m/s²). For 50&nbsp;km/h that's 1 + 13.9 / 6 ≈ 3.3 seconds. If you drive faster than the limit, a "dilemma zone" appears: you can neither stop nor clear the junction in time. So speeding up on amber is exactly the case the calculation doesn't cover.</p>
+      <div class="tip"><span class="tip-tag"><span class="en">What a driver can do</span></span>
+        
+        <ul class="en">
+          <li>If the street has a green wave, drive at its speed: faster and you'll hit red, slower and you'll fall behind the green.</li>
+          <li>See a red far ahead? Lift off the accelerator rather than braking at the last moment: you'll arrive as it turns green and won't have to start from standstill.</li>
+          <li>Don't speed up on amber: once you're over the limit the amber timing no longer protects you.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- ================= 4. Builders ================= -->
+    <h2 id="builders"><span class="en">4. For the people who build roads and run traffic</span></h2>
+    
+    <p class="en">A driver can avoid amplifying the waves. But the strongest levers belong to those who build roads, put up signs and time the lights. And here intuition is often wrong too.</p>
+    <div class="hq" data-right="c" data-after="a-ramp">
+      <p class="q"><span class="en">Minneapolis motorway on-ramps have lights that let cars in one at a time. In autumn 2000 they were switched off for several weeks: cars no longer waited on the ramps. What happened on the motorways themselves?</span></p>
+      <div class="opts"><button type="button" data-v="a"><span class="en">Faster: nobody waits</span></button><button type="button" data-v="b"><span class="en">Nothing changed</span></button><button type="button" data-v="c"><span class="en">Slower, and more crashes</span></button></div>
+      <p class="verdict" hidden></p>
+    </div>
+    <div class="hq-after" id="a-ramp" hidden>
+      
+      <p class="en" id="ramp-en">Slower. All 430 ramp lights were switched off by order of the state legislature. Cars from the ramps merged however they liked, the flow broke down more often, and the motorways carried 9% fewer cars. Motorway travel time rose by 22%, which ate up all the minutes previously spent waiting at the ramp lights. Trip reliability got 91% worse, and peak-hour crashes rose by 26%. Only fuel use improved. The lights came back with new settings: shorter hours and less waiting on the ramps. Later the state capped the ramp wait at four minutes. Letting cars in one at a time is a way of keeping the flow out of the stop-and-go mode, where a road carries less.</p>
+    </div>
+    <h3><span class="en">A new lane doesn't cure a jam</span></h3>
+    
+    <p class="en">The economists Gilles Duranton and Matthew Turner (2011) compared US cities over several decades. Vehicle mileage on urban motorways grew almost exactly in proportion to lane length: 10% more lanes, 10% more driving. New lanes fill up with people who used to drive less, with lorries and with people who moved in. Public transport, in their data, didn't reduce car mileage either. Sometimes a new road makes things worse even without new drivers: that's <a href="https://mathparadoxes.com/braess-paradox/">Braess's paradox</a>.</p>
+    <h3><span class="en">The zipper where a lane ends</span></h3>
+    
+    <p class="en">Minnesota's transport department tells drivers to use the ending lane right up to the narrowing and merge in turn there, and says the queue gets up to 40% shorter: cars wait in two lanes instead of one. It doesn't push more cars through the narrowing: in a field study in Virginia the gain in throughput was not statistically significant. The gain is that the queue is shorter, doesn't block exits behind it, and nobody "cuts in": taking turns is the rule, not rudeness. In Germany it's written straight into the highway code.</p>
+    <h3><span class="en">Variable speed limits</span></h3>
+    
+    <p class="en">In 1995 London's M25 orbital switched on signs with variable speed limits: when traffic thickens, the limit is lowered in advance so cars don't slam into a wave at full speed. In the first year injury crashes fell by 30%. Whether journeys got faster, the first assessments couldn't show: natural variation masked the effect. Later M25 schemes combined the limits with widening or hard-shoulder running, so the gain from the limits alone was never measured on its own.</p>
+    <h3><span class="en">Automation: not all of it helps</span></h3>
+    
+    <p class="en">You'd think adaptive cruise control would drive more smoothly than a person. But in 2021 researchers tested seven production cars of the 2018 model year from two makers, and every system at every gap setting amplified speed swings along a column, just as people do. It's about the settings: the systems keep a short gap and react to the car ahead, not to the flow. So researchers are trying other rules: Berthold Horn of MIT proposes looking at the car behind as well (so far only in calculations and simulations), and in 2022 a hundred cars with a special cruise control were tested on Tennessee's I-24 to see whether they could damp waves in real traffic. How one such driver changes a jam is in <a href="https://mathparadoxes.com/phantom-traffic-jam/">"The phantom traffic jam"</a>.</p>
+    
+    <h2 id="takeaways"><span class="en">Short rules</span></h2>
+    <h3><span class="en">For drivers</span></h3>
+    
+    <ul class="check en">
+      <li>The next lane looks faster even when it isn't: slow stretches last longer. Pick your lane early and stay in it. <a href="#lanes">Section 1 ↑</a></li>
+      <li>In a hurry? Change the route, not the lane. <a href="#lanes">Section 1 ↑</a></li>
+      <li>Keep a gap you can "eat into", and brake more gently than the car ahead. <a href="#chain">Section 2 ↑</a></li>
+      <li>Drive at the green wave's speed, not faster: you won't arrive sooner, you'll just stop more. <a href="#lights">Section 3 ↑</a></li>
+      <li>Don't speed up on amber. <a href="#lights">Section 3 ↑</a></li>
+    </ul>
+    <h3><span class="en">For those who run traffic</span></h3>
+    
+    <ul class="check en">
+      <li>Ramp metering keeps the flow out of stop-and-go: without it Minneapolis got slower and more dangerous. <a href="#builders">Section 4 ↑</a></li>
+      <li>New lanes fill with new driving: mileage grows about as fast as lane length. <a href="#builders">Section 4 ↑</a></li>
+      <li>A zipper at a narrowing shortens the queue and removes conflicts, though it doesn't push more cars through. <a href="#builders">Section 4 ↑</a></li>
+      <li>A green wave works at one speed and mostly in one direction: show drivers that speed. <a href="#lights">Section 3 ↑</a></li>
+      <li>Automation helps only if it's tuned to damp waves rather than to follow as close as possible. <a href="#builders">Section 4 ↑</a></li>
+    </ul>
+
+    
+    <section class="sources en">
+      <h2>Sources</h2>
+      <h3>Research</h3>
+      <ol>
+        <li>D. Redelmeier, R. Tibshirani. <a href="https://doi.org/10.1038/43360">"Why cars in the next lane seem to go faster"</a>. <span class="src-meta">Nature 401, 1999</span></li>
+        <li>Y. Sugiyama et al. <a href="https://doi.org/10.1088/1367-2630/10/3/033001">"Traffic jams without bottlenecks"</a>. <span class="src-meta">New Journal of Physics 10, 2008</span></li>
+        <li>S. Ahn, M. Cassidy. <a href="https://trid.trb.org/view/820158">"Freeway traffic oscillations and vehicle lane-change maneuvers"</a>. <span class="src-meta">ISTTT 17, 2007</span></li>
+        <li>Z. Zheng, S. Ahn, D. Chen, J. Laval. <a href="https://ideas.repec.org/a/eee/transb/v45y2011i9p1378-1388.html">"Freeway traffic oscillations: Microscopic analysis of formations and propagations using Wavelet Transform"</a>. <span class="src-meta">Transportation Research Part <span class="vl">B</span> 45, 2011</span></li>
+        <li>Cambridge Systematics. <a href="https://www.dot.state.mn.us/rampmeter/pdf/finalreport/execsumm.pdf">"Twin Cities Ramp Meter Evaluation"</a>. <span class="src-meta">Mn/DOT, 2001</span></li>
+        <li>G. Duranton, M. Turner. <a href="https://doi.org/10.1257/aer.101.6.2616">"The Fundamental Law of Road Congestion"</a>. <span class="src-meta">American Economic Review 101, 2011</span></li>
+        <li>A. Beacher, M. Fontaine, N. Garber. <a href="https://vtrc.virginia.gov/reports/all-reports/05-r6/">"Evaluation of the Late Merge Work Zone Traffic Control Strategy"</a>. <span class="src-meta">VTRC 05-R6, 2004</span></li>
+        <li>G. Gunter et al. <a href="https://arxiv.org/abs/1905.02108">"Are commercially implemented adaptive cruise control systems string stable?"</a>. <span class="src-meta">IEEE T-ITS 22, 2021</span></li>
+        <li>B. Horn. <a href="https://people.csail.mit.edu/bkph/Traffic_Flow_Instabilities">"Suppressing Traffic Flow Instabilities"</a>. <span class="src-meta">IEEE ITSC, 2013</span></li>
+        <li>FHWA. <a href="https://ops.fhwa.dot.gov/publications/fhwahop08024/chapter6.htm">"Traffic Signal Timing Manual", chapter 6</a>. <span class="src-meta">2008</span></li>
+      </ol>
+      <h3>Agencies and cities</h3>
+      <ol>
+        <li>MnDOT. <a href="https://www.dot.state.mn.us/zippermerge/">Zipper merge</a></li>
+        <li>Rijkswaterstaat. <a href="https://www.rijkswaterstaat.nl/nieuws/archief/2024/05/slimme-verkeerslichten-hoe-werken-ze">Slimme verkeerslichten</a>. <span class="src-meta">2024</span></li>
+        <li><a href="https://www.centreforpublicimpact.org/case-study/green-waves-bicycles-copenhagen">Green waves for bicycles in Copenhagen</a>. <span class="src-meta">Centre for Public Impact</span></li>
+        <li><a href="https://api.parliament.uk/historic-hansard/written-answers/1998/jan/21/road-safety-variable-speed-limits">Road Safety: Variable Speed Limits</a>. <span class="src-meta">Hansard, 21.01.1998</span></li>
+      </ol>
+      <p class="src-note">The lane and traffic-light models are a teaching simplification: they show the logic, not a forecast for any particular road.</p>
+    </section>
+  </article>
+
+  <footer>
+    <span class="en">Math paradoxes · by <a href="https://mathparadoxes.com/#author">Dmytro Kudrenko</a> · <a href="https://mathparadoxes.com/blog/">Paradoxes in real life</a></span>
+  </footer>
+</div>
+
+<script>
+document.querySelectorAll('#lang a').forEach(a => a.setAttribute('aria-current', a.dataset.l === document.documentElement.dataset.lang));
+(function () {
+  const EN = document.documentElement.dataset.lang === 'en';
+  const T = (uk, en) => EN ? en : uk;
+  const num = (x, d) => x.toFixed(d).replace('.', EN ? '.' : ',');
+  const kmh = v => v + T(' км/год', ' km/h');
+  const $ = id => document.getElementById(id);
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+  const INK = '#151515', MUTED = '#6B6B6B', LINE = '#D9D9D9', SLOW = '#F2C9C4', FAST = '#CFE8D6', YOU = '#2A6FD1', RED = '#D64545', GREEN = '#2E9E6B';
+
+  // ---------- guess first: a click on any option shows the answer and the block after it ----------
+  document.querySelectorAll('.hq').forEach(box => {
+    const right = box.dataset.right, after = $(box.dataset.after), verdict = box.querySelector('.verdict');
+    const skip = document.createElement('button');
+    skip.type = 'button'; skip.className = 'hq-skip'; skip.textContent = T('Показати відповідь без вгадування', 'Show the answer without guessing');
+    box.appendChild(skip);
+    function open(v) {
+      box.querySelectorAll('.opts button').forEach(b => {
+        b.disabled = true;
+        if (b.dataset.v === v) b.setAttribute('aria-pressed', 'true');
+        if (b.dataset.v === right) b.classList.add('right');
+      });
+      if (v) { verdict.hidden = false; verdict.textContent = v === right ? T('Так, правильно.', 'Yes, that\'s right.') : T('Ні. Правильна відповідь виділена.', 'No. The right answer is highlighted.'); }
+      skip.remove(); after.hidden = false;
+      after.dispatchEvent(new Event('mp-open'));
+    }
+    box.querySelectorAll('.opts button').forEach(b => b.addEventListener('click', () => open(b.dataset.v)));
+    skip.addEventListener('click', () => open(null));
+  });
+
+  // ---------- hero: two lanes with shifted waves and a traffic light ----------
+  (function () {
+    const svg = $('hero-art');
+    el('rect', { x: 10, y: 40, width: 300, height: 120, rx: 14, fill: '#fff', stroke: LINE }, svg);
+    for (let k = 0; k < 2; k++) for (let i = 0; i < 5; i++) {
+      const slow = (i + k) % 2 === 0;
+      el('rect', { x: 20 + i * 58, y: 52 + k * 56, width: 54, height: 40, rx: 8, fill: slow ? SLOW : FAST }, svg);
+    }
+    el('line', { x1: 20, y1: 100, x2: 300, y2: 100, stroke: LINE, 'stroke-width': 2, 'stroke-dasharray': '10 8' }, svg);
+    const car = (x, y, c) => el('rect', { x, y, width: 18, height: 11, rx: 3, fill: c }, svg);
+    [[30, 60], [44, 74], [96, 64], [164, 62], [180, 76], [270, 66]].forEach(([x, y]) => car(x, y, INK));
+    [[60, 118], [118, 122], [134, 116], [210, 118], [226, 130], [250, 114]].forEach(([x, y]) => car(x, y, INK));
+    car(140, 132, YOU);
+    el('rect', { x: 262, y: 168, width: 34, height: 44, rx: 8, fill: INK }, svg);
+    el('circle', { cx: 279, cy: 180, r: 6, fill: RED }, svg);
+    el('circle', { cx: 279, cy: 199, r: 6, fill: '#3a3a3a' }, svg);
+    el('rect', { x: 276, y: 212, width: 6, height: 8, fill: INK }, svg);
+    const t = el('text', { x: 20, y: 28, 'font-size': 13, 'font-weight': 700, fill: INK }, svg); t.textContent = T('Хто швидший?', 'Who is faster?');
+  })();
+
+  // ---------- 1. two lanes with shifted waves ----------
+  (function () {
+    const svg = $('ln-svg'), L = 300, P = 2 * L, D = 10 * P, C = 15 / 3.6, VF = 50 / 3.6;
+    let VS, cars, me, t, tFaster, passedMe, iPassed, rel, timer = null, running = false;
+    // lane k pattern: position p=(x + c t + shift) mod P; first half is a jam
+    const sp = (x, k) => { const p = (((x + C * t + k * L) % P) + P) % P; return p < L ? VS : VF; };
+    const wrap = x => ((x % D) + D) % D;
+    function reset() {
+      VS = +$('ln-r').value / 3.6; t = 0; tFaster = 0; passedMe = 0; iPassed = 0;
+      const rf = 1 / 30, rs = rf * (VF + C) / (VS + C);   // densities keep the flow through a moving boundary equal
+      cars = [[], []];
+      for (let k = 0; k < 2; k++) for (let x = 0; x < D;) { cars[k].push(x); x += 1 / (sp(x, k) === VS ? rs : rf); }
+      me = 0; cars[0][0] = 0;
+      rel = cars[1].map(x => Math.sign(wrap(x - cars[0][0] + D / 2) - D / 2) || 1);
+      $('ln-v').textContent = kmh(+$('ln-r').value);
+    }
+    function step(dt) {
+      const vMe = sp(cars[0][0], 0);
+      if (sp(cars[0][0], 1) > vMe) tFaster += dt;
+      for (let k = 0; k < 2; k++) cars[k] = cars[k].map(x => wrap(x + sp(x, k) * dt));
+      t += dt;
+      const m = cars[0][0];
+      cars[1].forEach((x, i) => {
+        const s = Math.sign(wrap(x - m + D / 2) - D / 2) || 1;
+        if (s !== rel[i]) { if (Math.abs(wrap(x - m + D / 2) - D / 2) < 100) { if (s > 0) passedMe++; else iPassed++; } rel[i] = s; }
+      });
+    }
+    function draw() {
+      svg.textContent = '';
+      const m = cars[0][0], sx = x => 200 + x * 0.45;   // 800 m window around you
+      for (let k = 0; k < 2; k++) {
+        const y = k === 1 ? 22 : 82;
+        el('rect', { x: 20, y, width: 360, height: 40, fill: '#fff' }, svg);
+        // bands in the window
+        for (let d = -400; d < 400; d += 5) {
+          const v = sp(m + d, k);
+          el('rect', { x: sx(d), y, width: 2.4, height: 40, fill: v === VS ? SLOW : FAST }, svg);
+        }
+        cars[k].forEach((x, i) => {
+          const d = wrap(x - m + D / 2) - D / 2;
+          if (Math.abs(d) < 395 && !(k === 0 && i === 0)) el('rect', { x: sx(d) - 1.8, y: y + 14, width: 3.6, height: 12, rx: 1, fill: INK }, svg);   // a 4.5 m car is ~2 px; drawn a bit wider
+        });
+      }
+      el('rect', { x: 196.5, y: 94, width: 7, height: 16, rx: 2, fill: YOU }, svg);
+      const lab = (x, y, s) => { const e = el('text', { x, y, 'font-size': 11, fill: MUTED }, svg); e.textContent = s; };
+      lab(20, 16, T('сусідня смуга', 'next lane')); lab(20, 140, T('ваша смуга · рух →', 'your lane · traffic →'));
+      say();
+    }
+    function say() {
+      const vs = VS * 3.6;
+      const share = t > 0 ? tFaster / t : (L / (VS + C)) / (L / (VS + C) + L / (VF + C));
+      $('ln-out').textContent = T('Сусідня смуга швидша ' + Math.round(100 * share) + '% часу', 'The next lane is faster ' + Math.round(100 * share) + '% of the time');
+      const avg = (L + L) / (L / (VS + C) + L / (VF + C)) - C;   // average speed of a car: distance per period / time per period
+      $('ln-say').textContent = (t > 0 ? T('Проїхали ' + Math.round(t / 60) + ' хв. Обігнали вас: ' + passedMe + ', обігнали ви: ' + iPassed + '. ', 'Driven ' + Math.round(t / 60) + ' min. ' + passedMe + ' cars passed you, you passed ' + iPassed + '. ') : '')
+        + T('Середня швидкість обох смуг однакова: ' + num(avg * 3.6, 0) + ' км/год.', 'Both lanes have the same average speed: ' + num(avg * 3.6, 0) + ' km/h.');
+    }
+    function loop() {
+      if (!running) return;
+      for (let k = 0; k < 10; k++) step(0.05);
+      draw();
+      timer = requestAnimationFrame(loop);
+    }
+    function stop() { running = false; cancelAnimationFrame(timer); $('ln-go').innerHTML = T('Їхати', 'Drive'); }
+    $('ln-go').addEventListener('click', () => {
+      if (running) { stop(); return; }
+      running = true; $('ln-go').textContent = T('Пауза', 'Pause'); loop();
+    });
+    $('ln-30').addEventListener('click', () => { stop(); while (t < 1800) step(0.1); draw(); });
+    $('ln-r').addEventListener('input', () => { stop(); reset(); draw(); });
+    reset(); draw();
+  })();
+
+  // ---------- 3. green wave: time-space diagram ----------
+  (function () {
+    const svg = $('wave');
+    const X = [0, 350, 800, 1150, 1600, 2000, 2450, 2800], CYC = 70, GR = 35, VD = 50 / 3.6, END = X[X.length - 1];
+    const off = X.map(x => x / VD);
+    const green = (i, t) => (((t - off[i]) % CYC) + CYC) % CYC < GR;
+    const ACC = 2, DEC = 3, DT = 0.05;
+    // drive at cruise speed V: brake to stop at a red light ahead, wait, then go
+    function drive(VK) {
+      const V = VK / 3.6, path = [[0, 0]];
+      let x = 0, v = 0, t = 0, stops = 0;
+      while (x < END - 0.01 && t < 900) {
+        const i = X.findIndex(s => s > x + 0.01);
+        const d = X[i] - x, need = v * v / (2 * DEC);
+        let a;
+        if (!green(i, t) && d <= need + v * DT * 2 + 0.5) a = d < 0.5 ? -v / DT : -Math.min(9, v * v / (2 * Math.max(d, 0.01)));
+        else a = v < V ? ACC : 0;
+        const nv = Math.max(0, Math.min(V, v + a * DT));
+        if (nv === 0 && v > 0) stops++;
+        x += (v + nv) / 2 * DT; v = nv; t += DT;
+        if (Math.round(t / DT) % 10 === 0) path.push([t, x]);
+      }
+      path.push([t, Math.min(x, END)]);
+      return { t, stops, path };
+    }
+    const ref = drive(50);
+    let TM = 450;
+    const px = t => 44 + t / TM * 346, py = x => 228 - x / END * 206;
+    const mmss = s => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
+    function draw() {
+      const VK = +$('wv-r').value, me = drive(VK);
+      $('wv-v').textContent = kmh(VK);
+      TM = Math.max(240, Math.ceil((me.t + 15) / 60) * 60);   // the time axis fits your run, so the chart stays readable on a phone
+      svg.textContent = '';
+      // axes
+      el('line', { x1: 44, y1: 228, x2: 390, y2: 228, stroke: LINE }, svg);
+      el('line', { x1: 44, y1: 22, x2: 44, y2: 228, stroke: LINE }, svg);
+      for (let s = 0; s <= TM; s += 60) { const tx = el('text', { x: px(s), y: 244, 'text-anchor': 'middle' }, svg); tx.textContent = (s / 60) + T(' хв', ' min'); }
+      for (let k = 0; k <= 2.8; k += 1) { const tx = el('text', { x: 38, y: py(k * 1000) + 4, 'text-anchor': 'end' }, svg); tx.textContent = k + T(' км', ' km'); }
+      // red phases at each light
+      X.forEach((x, i) => {
+        el('line', { x1: 44, y1: py(x), x2: 390, y2: py(x), stroke: GREEN, 'stroke-width': 1, opacity: .45 }, svg);
+        for (let k = -1; k * CYC < TM; k++) {
+          const a = off[i] + k * CYC + GR, b = a + (CYC - GR);
+          const x1 = Math.max(0, a), x2 = Math.min(TM, b);
+          if (x2 > x1) el('rect', { x: px(x1), y: py(x) - 2.5, width: px(x2) - px(x1), height: 5, fill: RED, rx: 1 }, svg);
+        }
+      });
+      const line = (p, attrs) => el('polyline', Object.assign({ points: p.map(([t, x]) => px(Math.min(t, TM)).toFixed(1) + ',' + py(x).toFixed(1)).join(' '), fill: 'none' }, attrs), svg);
+      line(ref.path, { stroke: '#9A9A9A', 'stroke-width': 2, 'stroke-dasharray': '5 4' });
+      line(me.path, { stroke: YOU, 'stroke-width': 2.6 });
+      const dt = me.t - ref.t;
+      $('wv-out').textContent = T('До кінця: ' + mmss(me.t) + ', зупинок: ' + me.stops, 'To the end: ' + mmss(me.t) + ', stops: ' + me.stops);
+      $('wv-say').textContent = T('На 50 км/год: ' + mmss(ref.t) + ', без зупинок. ', 'At 50 km/h: ' + mmss(ref.t) + ', no stops. ')
+        + (Math.abs(dt) < 5 ? T('Різниця — ' + Math.round(Math.abs(dt)) + ' с.', 'A difference of ' + Math.round(Math.abs(dt)) + ' s.')
+          : dt > 0 ? T('Ви на ' + mmss(dt) + ' повільніші.', 'You are ' + mmss(dt) + ' slower.') : T('Ви на ' + mmss(-dt) + ' швидші.', 'You are ' + mmss(-dt) + ' faster.'));
+    }
+    $('wv-r').addEventListener('input', draw);
+    draw();
+  })();
+})();
+</script>
+<script>(function () {
+  var q = new URLSearchParams(location.search).get('notrack'), off = false;
+  try {
+    if (q === '1') localStorage.setItem('mp-notrack', '1');
+    if (q === '0') localStorage.removeItem('mp-notrack');
+    off = localStorage.getItem('mp-notrack') === '1';
+  } catch (e) {}
+  if (q !== null) {
+    var u = new URL(location.href); u.searchParams.delete('notrack');
+    history.replaceState(null, '', u.pathname + u.search + u.hash);
+  }
+  if (off) return;
+  var s = document.createElement('script');
+  s.defer = true; s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+  s.setAttribute('data-cf-beacon', '{"token": "adf9fd3e4773416fb45241d58aea741f"}');
+  document.body.appendChild(s);
+})();</script>
+<nav class="mp-fnav" aria-label="Sections"><a href="https://mathparadoxes.com/#all">Puzzles</a><a href="https://mathparadoxes.com/courses/">Courses</a><a href="https://mathparadoxes.com/glossary/">Glossary</a><a href="https://mathparadoxes.com/blog/" aria-current="page">Blog</a><span class="mp-social"><a href="https://www.youtube.com/@mathparadoxes" rel="me noopener">YouTube</a><a href="https://www.tiktok.com/@mathparadoxes" rel="me noopener">TikTok</a><a href="https://www.instagram.com/math.paradoxes/" rel="me noopener">Instagram</a></span></nav>
+<script>
+(function () {
+  var nav = document.querySelector(".mp-nav"), KEY = "mp-recent";
+  if (!nav) return;
+  var lang = document.documentElement.dataset.lang === "en" ? "en" : "uk", list = [];
+  try { list = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) {}
+  var me = nav.dataset.slug, T = JSON.parse(nav.dataset.t), old = false;
+  // items saved before 2026-11 carry the old URLs (Ukrainian at /x/, English at /x/en/): move them to /uk/x/ and /x/
+  list.forEach(function (p) {
+    if (p.u && p.u.uk && !/^https?:\/\/[^\/]+\/uk\//.test(p.u.uk)) {
+      p.u = { uk: p.u.uk.replace(/^(https?:\/\/[^\/]+\/)/, "$1uk/"), en: String(p.u.en).replace(/en\/$/, "") };
+      old = true;
+    }
+  });
+  if (old && !me) try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {}
+  // a puzzle or course page puts itself first in the list of recently opened ones
+  if (me) {
+    list = [JSON.parse(nav.dataset.me)].concat(list.filter(function (p) { return p.s !== me; })).slice(0, 20);
+    try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {}
+  }
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  // a course item carries its chapter ids: the first one not done yet is where to go back to
+  function left(p) {
+    if (!p.c) return get("mp-solved:" + p.s) ? null : p.u[lang];
+    var d = []; try { d = JSON.parse(get("mp-course:" + p.s.slice(7)) || "[]"); } catch (e) {}
+    var rest = p.c.filter(function (c) { return d.indexOf(c) === -1; });
+    return d.length && rest.length ? p.u[lang] + "#" + rest[0] : null;
+  }
+  var a = nav.querySelector(".mp-cont");
+  for (var i = 0; i < list.length; i++) {
+    var p = list[i], u = p.s !== me && left(p);
+    if (u) { a.href = u; a.firstChild.textContent = (p.c ? T.course : T.cont) + ": "; a.querySelector("b").textContent = p.n[lang]; a.hidden = false; break; }
+  }
+  var btn = nav.querySelector(".mp-burger");
+  function set(open) { nav.classList.toggle("open", open); btn.setAttribute("aria-expanded", open); }
+  btn.addEventListener("click", function (e) { e.stopPropagation(); set(!nav.classList.contains("open")); });
+  document.addEventListener("click", function (e) { if (!nav.contains(e.target)) set(false); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") set(false); });
+})();
+</script>
+<script>
+(function () {
+  var btn = document.querySelector(".mp-sx-btn");
+  if (!btn) return;
+  var T = JSON.parse(btn.dataset.t), lang = document.documentElement.dataset.lang === "en" ? "en" : "uk";
+  var data = null, loading = null, box = null, input, list, tabs, foot, tab = "", act = 0, opts = [], back = null;
+  var W = { n: 3, on: 2.5, k: 2, d: 1, x: 0.8, o: 0.8 }, GROUP = { p: "p", c: "c", h: "c", g: "g" };
+  // small words that may match nothing without dropping the result ("задача про монети")
+  var STOP = ["и", "та", "в", "у", "на", "з", "из", "до", "для", "про", "як", "що", "the", "a", "an", "of", "in", "on", "and", "to", "for", "how", "what"];
+  var mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  btn.querySelector("kbd").textContent = mac ? "⌘K" : "Ctrl K";
+
+  function norm(s) {
+    return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’'ʼ`ъ]/g, "")
+      .replace(/[іыий]/g, "и").replace(/[єэё]/g, "е").replace(/ґ/g, "г");
+  }
+  function words(s) { return norm(s).split(/[^0-9a-zа-я]+/).filter(Boolean); }
+  // one edit apart: a letter swapped, missing, extra or two letters transposed
+  function near(a, b) {
+    var la = a.length, lb = b.length, i = 0;
+    if (Math.abs(la - lb) > 1) return false;
+    while (i < la && i < lb && a[i] === b[i]) i++;
+    if (la === lb) return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+    return la > lb ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+  }
+  // how well a query word q fits a word w of the text: whole word, its start, the same stem (Ukrainian endings), a typo
+  function hit(q, w) {
+    if (w === q) return 1;
+    if (w.lastIndexOf(q, 0) === 0) return 0.85;
+    if (q.length >= 4) {
+      if (q.length >= 5 && w.lastIndexOf(q.slice(0, Math.max(4, q.length - 2)), 0) === 0) return 0.6;
+      for (var d = -1; d <= 1; d++) if (near(q, w.slice(0, q.length + d))) return 0.45;
+    }
+    return q.length >= 3 && w.indexOf(q) > 0 ? 0.35 : 0;
+  }
+  // the score of an item, and in it.low the weakest word match (a typo or a piece of a word is weak)
+  function score(it, qs, phrase) {
+    var total = 0;
+    it.low = 1;
+    for (var i = 0; i < qs.length; i++) {
+      var best = 0, bestF;
+      for (var f in W) {
+        var ws = it.w[f];
+        for (var j = 0; j < ws.length; j++) { var h = hit(qs[i], ws[j]) * W[f]; if (h > best) { best = h; bestF = f; } }
+      }
+      if (!best && STOP.indexOf(qs[i]) === -1) return 0;
+      if (best) it.low = Math.min(it.low, best / W[bestF]);
+      total += best;
+    }
+    var name = it.w.nn, alt = it.w.no;
+    if (name.lastIndexOf(phrase, 0) === 0 || alt.lastIndexOf(phrase, 0) === 0) total += 2;
+    else if (name.indexOf(phrase) !== -1 || alt.indexOf(phrase) !== -1) total += 1;
+    return total + (it.t === "p" ? 0.2 : it.t === "h" ? -0.2 : 0);
+  }
+  function load() {
+    if (!loading) loading = fetch(btn.dataset.src).then(function (r) { return r.json(); }).then(function (j) {
+      data = j.items;
+      // a chapter's line under the name is only its course and number, so "парадокси" does not find all 21 chapters
+      data.forEach(function (it) {
+        it.w = { n: words(it.n), on: words(it.on || ""), k: words(it.k || ""), d: it.t === "h" ? [] : words(it.d || ""), x: words(it.x || ""), o: words(it.o || ""),
+                 nn: words(it.n).join(" "), no: words(it.on || "").join(" ") };
+      });
+    });
+    return loading;
+  }
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function done(it) {
+    if (it.t === "p") return !!get("mp-solved:" + it.s);
+    if (it.t !== "c") return false;
+    var d = []; try { d = JSON.parse(get("mp-course:" + it.s) || "[]"); } catch (e) {}
+    return d.length > 0;
+  }
+  function el(tag, cls, text) { var x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; }
+  // the text with the words that match the query in <mark>
+  function marked(text, qs) {
+    var out = document.createDocumentFragment(), parts = String(text).split(/([0-9A-Za-zА-Яа-яЄєІіЇїҐґЁё’'ʼ]+)/);
+    parts.forEach(function (p, i) {
+      if (!p) return;
+      var w = i % 2 && words(p), on = w && qs.length && w.some(function (x) { return qs.some(function (q) { return hit(q, x) >= 0.45; }); });
+      out.appendChild(on ? el("mark", null, p) : document.createTextNode(p));
+    });
+    return out;
+  }
+  function icon(it) {
+    var s = el("span", "mp-sx-ic mp-sx-" + it.t);
+    s.style.setProperty("--tint", it.tint || "var(--soft)");  // not the page's own --tint
+    if (it.t === "p") { var b = s.appendChild(el("span", "mp-bars")); for (var i = 1; i <= 3; i++) b.appendChild(el("i", i <= it.lv ? "on" : "")); }
+    else s.textContent = it.t === "g" ? "Aa" : it.t === "c" ? "≡" : "§";
+    return s;
+  }
+  function row(it, qs) {
+    var a = el("a", "mp-sx-it"); a.href = it.u; a.setAttribute("role", "option"); a.id = "mp-sx-o" + opts.length;
+    var tx = el("span", "mp-sx-tx"), n = el("b"), d = el("span");
+    n.appendChild(marked(it.n, qs)); d.appendChild(marked(it.d || "", qs)); tx.append(n, d);
+    a.append(icon(it), tx);
+    if (done(it)) { var ok = el("span", "mp-sx-ok", "✓"); ok.title = T.solved; a.appendChild(ok); }
+    opts.push(a);
+    return a;
+  }
+  function head(text) { return el("li", "mp-sx-h", text); }
+  function wrap(a) { var li = el("li"); li.setAttribute("role", "presentation"); li.appendChild(a); return li; }
+  function render() {
+    var q = input.value.trim(), qs = words(q), phrase = qs.join(" ");
+    list.textContent = ""; opts = []; act = 0;
+    tabs.hidden = !qs.length;
+    if (!qs.length) {
+      var recent = []; try { recent = JSON.parse(get("mp-recent") || "[]"); } catch (e) {}
+      recent = recent.slice(0, 5).map(function (r) {
+        var it = data && data.filter(function (x) { return (x.t === "p" && x.s === r.s) || (x.t === "c" && "course:" + x.s === r.s); })[0];
+        return it || { t: r.c ? "c" : "p", s: r.s, n: r.n[lang], u: r.u[lang] };
+      });
+      if (recent.length) { list.appendChild(head(T.recent)); recent.forEach(function (it) { list.appendChild(wrap(row(it, []))); }); }
+      var li = el("li", "mp-sx-try"); li.appendChild(el("span", null, T.try + ": "));
+      T.ideas.forEach(function (w, i) {
+        var b = el("button", null, w); b.type = "button";
+        b.addEventListener("click", function () { input.value = w; render(); input.focus(); });
+        if (i) li.appendChild(document.createTextNode(" · "));
+        li.appendChild(b);
+      });
+      list.appendChild(li);
+      return mark();
+    }
+    if (!data) { list.appendChild(el("li", "mp-sx-msg", T.load)); return; }
+    var found = data.map(function (it) { return { it: it, s: score(it, qs, phrase) }; }).filter(function (r) { return r.s > 0; });
+    // typos and pieces of words count only when nothing matches by whole words, their starts or stems
+    if (found.some(function (r) { return r.it.low >= 0.6; })) found = found.filter(function (r) { return r.it.low >= 0.6; });
+    found.sort(function (a, b) { return b.s - a.s; });
+    var count = { "": found.length, p: 0, c: 0, g: 0 };
+    found.forEach(function (r) { count[GROUP[r.it.t]]++; });
+    [].forEach.call(tabs.children, function (b) {
+      b.lastChild.textContent = count[b.dataset.k] ? " " + count[b.dataset.k] : "";
+      b.setAttribute("aria-pressed", b.dataset.k === tab);
+      b.disabled = !count[b.dataset.k] && b.dataset.k !== tab;
+    });
+    if (tab) found = found.filter(function (r) { return GROUP[r.it.t] === tab; });
+    if (!found.length) {
+      var m = el("li", "mp-sx-msg", T.none + " "), a = el("a", null, T.every);
+      a.href = document.querySelector(".mp-nav-list a:not(.mp-cont)").href; m.appendChild(a); list.appendChild(m);
+      return mark();
+    }
+    // groups in the order of their best match; with no tab chosen each shows its first 6
+    var order = [], by = {};
+    found.forEach(function (r) { var g = GROUP[r.it.t]; if (!by[g]) { by[g] = []; order.push(g); } by[g].push(r.it); });
+    order.forEach(function (g) {
+      if (!tab) list.appendChild(head(T[g]));
+      var items = tab ? by[g] : by[g].slice(0, 6);
+      items.forEach(function (it) { list.appendChild(wrap(row(it, qs))); });
+      if (!tab && by[g].length > 6) {
+        var more = el("button", "mp-sx-more", "+" + (by[g].length - 6) + " →"); more.type = "button";
+        more.addEventListener("click", function () { tab = g; render(); input.focus(); });
+        var li = el("li"); li.appendChild(more); list.appendChild(li);
+      }
+    });
+    mark();
+  }
+  function mark() {
+    opts.forEach(function (o, i) { o.setAttribute("aria-selected", i === act); });
+    if (opts[act]) { input.setAttribute("aria-activedescendant", opts[act].id); opts[act].scrollIntoView({ block: "nearest" }); }
+    else input.removeAttribute("aria-activedescendant");
+  }
+  function build() {
+    box = el("div", "mp-sx"); box.hidden = true;
+    box.innerHTML = '<div class="mp-sx-box" role="dialog" aria-modal="true"><div class="mp-sx-head">' + btn.querySelector("svg").outerHTML +
+      '<input type="search" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="mp-sx-list" aria-autocomplete="list">' +
+      '<button type="button" class="mp-sx-x"></button></div><div class="mp-sx-tabs"></div><ul class="mp-sx-list" id="mp-sx-list" role="listbox"></ul>' +
+      '<div class="mp-sx-foot"></div></div>';
+    document.body.appendChild(box);
+    input = box.querySelector("input"); list = box.querySelector("ul"); tabs = box.querySelector(".mp-sx-tabs"); foot = box.querySelector(".mp-sx-foot");
+    box.firstChild.setAttribute("aria-label", T.btn); input.placeholder = T.ph; input.setAttribute("aria-label", T.btn);
+    var x = box.querySelector(".mp-sx-x"); x.textContent = "Esc"; x.setAttribute("aria-label", T.close);
+    foot.textContent = T.keys;
+    [["", T.all], ["p", T.p], ["c", T.c], ["g", T.g]].forEach(function (k) {
+      var b = el("button", null, k[1]); b.type = "button"; b.dataset.k = k[0]; b.appendChild(el("span"));
+      b.addEventListener("click", function () { tab = k[0]; render(); input.focus(); });
+      tabs.appendChild(b);
+    });
+    input.addEventListener("input", function () { tab = ""; render(); });
+    box.addEventListener("click", function (e) { if (e.target === box || e.target === x) close(); });
+    box.addEventListener("mousemove", function (e) {
+      var o = e.target.closest(".mp-sx-it"), i = opts.indexOf(o);
+      if (i !== -1 && i !== act) { act = i; mark(); }
+    });
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (opts.length) { act = (act + (e.key === "ArrowDown" ? 1 : opts.length - 1)) % opts.length; mark(); }
+      } else if (e.key === "Enter" && opts[act]) { e.preventDefault(); opts[act].click(); }
+    });
+  }
+  function open(q) {
+    if (!box) build();
+    if (!box.hidden) return input.focus();
+    back = document.activeElement; box.hidden = false; document.documentElement.classList.add("mp-sx-on");
+    if (q != null) input.value = q;
+    input.focus(); input.select(); render();
+    load().then(render, function () { list.textContent = ""; list.appendChild(el("li", "mp-sx-msg", T.fail)); loading = null; });
+  }
+  function close() {
+    if (!box || box.hidden) return;
+    box.hidden = true; document.documentElement.classList.remove("mp-sx-on");
+    if (back && back.focus) back.focus();
+  }
+  btn.addEventListener("click", function () { open(); });
+  btn.addEventListener("pointerenter", load, { once: true });
+  btn.addEventListener("focus", load, { once: true });
+  document.addEventListener("keydown", function (e) {
+    var t = e.target, typing = t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName);
+    if ((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey)) { e.preventDefault(); box && !box.hidden ? close() : open(); }
+    else if (e.key === "/" && !typing && !e.metaKey && !e.ctrlKey) { e.preventDefault(); open(); }
+    else if (e.key === "Escape" && box && !box.hidden) { e.preventDefault(); close(); }
+    else if (e.key === "Tab" && box && !box.hidden) {
+      // keep the focus inside the palette
+      var f = [].slice.call(box.querySelectorAll("input, button:not([disabled]), a[href]"));
+      var i = f.indexOf(document.activeElement);
+      if (e.shiftKey ? i <= 0 : i === f.length - 1) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
+    }
+  });
+  var q = new URLSearchParams(location.search).get("q");
+  if (q) open(q);
+})();
+</script>
+</body>
+</html>
