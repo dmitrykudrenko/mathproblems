@@ -281,4 +281,217 @@ function stats(ctx, v, t0, t, a, dur, C, top) {
   if (v.total) text(ctx, v.total, W / 2, top + 40 + rows.length * rowH + 50, { font: `600 34px ${F.mono}`, align: 'center', color: C.muted, alpha: a * easeOut(prog(t, t0 + 1, .5)) });
 }
 
-export const VISUALS = { dots, scatter, tower, icons, stack, histogram, arena, stats };
+
+// ---- holiday paradoxes (blog/holiday-paradoxes) ----
+
+// ---- ring: Secret Santa. Each handover chain is drawn as its own circle of people, arrows from giver to
+// recipient, appearing one by one in handing-over order: one draw that makes one circle, or one that splits.
+// perm[i] = whom i gives to; names: one per person; label: a line under the picture
+function ring(ctx, v, t0, t, a, dur, C, top) {
+  const n = v.perm.length, nodeR = 52;
+  const seen = new Set(), cycles = [];
+  for (let s = 0; s < n; s++) {
+    if (seen.has(s)) continue;
+    const cyc = []; let k = s;
+    do { seen.add(k); cyc.push(k); k = v.perm[k]; } while (k !== s);
+    cycles.push(cyc);
+  }
+  // layout: one big circle, or the big chain on the left and the smaller ones stacked on the right
+  const H0 = 760, cy0 = top + 40 + H0 / 2, circles = cycles.length === 1
+    ? [{ cx: W / 2, cy: cy0, R: 320 }]
+    : cycles.map((c, i) => i === 0 ? { cx: 400, cy: cy0, R: 250 } : { cx: 860, cy: cy0 - 120 + (i - 1) * 330, R: 120 });
+  const step = Math.min(.5, dur * .6 / n);
+  let k = 0;
+  const appear = easeOut(prog(t, t0, .5));
+  ctx.save(); ctx.globalAlpha = a * appear;
+  cycles.forEach((cyc, ci) => {
+    const { cx, cy, R } = circles[ci], m = cyc.length, col = ci === 0 ? C.ink : C.accent;
+    const ang = j => -Math.PI / 2 + j * 2 * Math.PI / m;
+    cyc.forEach((g, j) => {
+      const p = easeOut(prog(t, t0 + .5 + (k++) * step, step * 1.4));
+      if (p <= 0) return;
+      // an arc along the circle from this person to the next one in the chain
+      const gap = Math.asin(Math.min(1, (nodeR + 12) / R)) * (m === 2 ? 1.3 : 1);
+      const a0 = ang(j) + gap, a1 = ang(j + 1) - gap, ae = a0 + (a1 - a0) * p;
+      ctx.strokeStyle = col; ctx.lineWidth = 7; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(cx, cy, R, a0, ae - .04); ctx.stroke();
+      if (p > .3) {
+        const hx = cx + R * Math.cos(ae), hy = cy + R * Math.sin(ae), tx = -Math.sin(ae), ty = Math.cos(ae);
+        ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(hx + tx * 8, hy + ty * 8);
+        ctx.lineTo(hx - tx * 26 - ty * 15, hy - ty * 26 + tx * 15); ctx.lineTo(hx - tx * 26 + ty * 15, hy - ty * 26 - tx * 15);
+        ctx.closePath(); ctx.fill();
+      }
+    });
+    cyc.forEach((g, j) => {
+      const x = cx + R * Math.cos(ang(j)), y = cy + R * Math.sin(ang(j)), hot = ci > 0;
+      ctx.fillStyle = hot ? C.accent : C.surface; ctx.strokeStyle = hot ? C.accent : C.ink; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(x, y, nodeR, 0, 7); ctx.fill(); ctx.stroke();
+      text(ctx, v.names[g], x, y + 10, { font: `700 28px ${F.body}`, align: 'center', color: hot ? '#fff' : C.ink });
+    });
+  });
+  ctx.restore();
+  if (v.label) text(ctx, v.label, W / 2, cy0 + H0 / 2 + 90, { font: `700 44px ${F.body}`, align: 'center', color: C.accent, maxW: 900, lh: 56,
+    alpha: a * easeOut(prog(t, t0 + .5 + n * step, .5)) });
+}
+
+// ---- split: one price on a plate, then the plate breaks into n equal slices; yours is the accent one
+// price: '$15', n: 6, share: '$2.50', whole: 'your dessert', yours: 'you pay', note: a line at the bottom
+function split(ctx, v, t0, t, a, dur, C, top) {
+  const n = v.n, R = 230, cx = W / 2, cy = top + 70 + R;
+  const ps = easeOut(prog(t, t0 + .2, .5)), pk = easeInOut(prog(t, t0 + dur * .35, .8));
+  ctx.save(); ctx.globalAlpha = a * ps;
+  for (let i = 0; i < n; i++) {
+    const a0 = -Math.PI / 2 + i * 2 * Math.PI / n, a1 = a0 + 2 * Math.PI / n, mid = (a0 + a1) / 2, off = 50 * pk;
+    const x = cx + Math.cos(mid) * off, y = cy + Math.sin(mid) * off;
+    ctx.fillStyle = i === 0 && pk > .5 ? C.accent : C.surface; ctx.strokeStyle = C.ink; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, R * (.85 + .15 * back(ps)), a0, a1); ctx.closePath(); ctx.fill();
+    if (pk > .02) ctx.stroke();
+  }
+  if (pk < .02) { ctx.strokeStyle = C.ink; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(cx, cy, R * (.85 + .15 * back(ps)), 0, 7); ctx.stroke(); }
+  ctx.restore();
+  // the whole price fades out as the slices part; each slice gets the share
+  text(ctx, v.price, cx, cy + 40, { font: `800 120px ${F.display}`, align: 'center', color: C.ink, alpha: a * ps * (1 - pk) });
+  for (let i = 0; i < n; i++) {
+    const mid = -Math.PI / 2 + (i + .5) * 2 * Math.PI / n, rr = R * .62 + 50 * pk;
+    text(ctx, v.share, cx + Math.cos(mid) * rr, cy + Math.sin(mid) * rr + 14, { font: `800 40px ${F.display}`, align: 'center',
+      color: i === 0 ? '#fff' : C.ink, alpha: a * pk });
+  }
+  text(ctx, pk > .5 ? v.yours : v.whole, W / 2, cy + R + 120, { font: `700 46px ${F.body}`, align: 'center', color: pk > .5 ? C.accent : C.ink, maxW: 900, lh: 58, alpha: a * ps });
+  if (v.note) text(ctx, v.note, W / 2, cy + R + 190, { font: `600 34px ${F.mono}`, align: 'center', color: C.muted, maxW: 900, lh: 44, alpha: a * easeOut(prog(t, t0 + dur * .6, .5)) });
+}
+
+// ---- dance: Granovetter's thresholds. 100 guests as numbered dots; the number is how many must already dance.
+// tired: guest 1's threshold turns into 2 (at a third of the beat); run: the cascade plays (counter below);
+// hi: dots to ring (e.g. the first few)
+function dance(ctx, v, t0, t, a, dur, C, top) {
+  const th = Array.from({ length: 100 }, (_, i) => i);
+  const turn = v.tired ? easeOut(prog(t, t0 + dur * (v.tiredAt ?? .3), .5)) : 0;
+  if (turn > .5) th[1] = 2;
+  // the cascade: step by step, everyone whose threshold is at most the number dancing joins
+  const steps = [0];
+  for (let k = 0; k < 120; k++) { const m = th.filter(x => x <= steps[steps.length - 1]).length; if (m === steps[steps.length - 1]) break; steps.push(m); }
+  const sp = v.run ? prog(t, t0 + dur * (v.runAt ?? .15), dur * .6) : 0;
+  const dancing = v.run ? steps[Math.min(steps.length - 1, Math.floor(sp * steps.length))] : 0;
+  const cols = 10, cell = 86, x0 = (W - cell * (cols - 1)) / 2, y0 = top + 60, r = 36;
+  const appear = prog(t, t0, .8);
+  for (let i = 0; i < 100; i++) {
+    const col = i % cols, row = Math.floor(i / cols);
+    if (row / 10 > appear * 1.2) continue;
+    const x = x0 + col * cell, y = y0 + row * cell;
+    const isOn = v.run && i < dancing;
+    const bob = isOn ? Math.sin((t - t0) * 9 + i) * 5 : 0;
+    ctx.save(); ctx.globalAlpha = a;
+    ctx.fillStyle = isOn ? C.accent : C.surface; ctx.strokeStyle = (v.hi || []).includes(i) || (v.tired && i === 1) ? C.accent : C.line; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(x, y + bob, r, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.restore();
+    const lab = v.tired && i === 1 ? (turn > .5 ? '2' : '1') : String(th[i]);
+    text(ctx, lab, x, y + bob + 10, { font: `700 ${lab.length > 1 ? 26 : 30}px ${F.mono}`, align: 'center', color: isOn ? '#fff' : (v.tired && i === 1 && turn > .5 ? C.accent : C.ink), alpha: a });
+  }
+  if (v.tired) {   // a ring pulse on the tired guest when the number changes
+    const x = x0 + cell, y = y0, p = prog(t, t0 + dur * (v.tiredAt ?? .3), 1.2);
+    if (p > 0 && p < 1) { ctx.save(); ctx.globalAlpha = a * (1 - p); ctx.strokeStyle = C.accent; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(x, y, r + 10 + 80 * p, 0, 7); ctx.stroke(); ctx.restore(); }
+  }
+  const yb = y0 + 9 * cell + 110;
+  if (v.run) text(ctx, `${dancing} ${v.unit || 'dancing'}`, W / 2, yb, { font: `800 64px ${F.display}`, align: 'center', color: C.accent, alpha: a * easeOut(prog(t, t0 + dur * (v.runAt ?? .15), .4)) });
+  else if (v.label) text(ctx, v.label, W / 2, yb, { font: `700 42px ${F.body}`, align: 'center', color: C.ink, maxW: 900, lh: 54, alpha: a * easeOut(prog(t, t0 + .8, .5)) });
+}
+
+// ---- busy: a cashier's hour as a bar; ink = serving, accent gaps = free minutes. rows: [{ load, label }]
+function busy(ctx, v, t0, t, a, dur, C, top) {
+  const x0 = 80, bw = 920, bh = 150;
+  v.rows.forEach((row, k) => {
+    const y = top + 80 + k * 300, at = t0 + .3 + k * dur * .4;
+    const p = easeInOut(prog(t, at, Math.min(1.6, dur * .3)));
+    if (p <= 0) return;
+    text(ctx, row.label, x0, y - 26, { font: `700 44px ${F.body}`, color: C.ink, alpha: a * clamp(p * 3) });
+    ctx.save(); ctx.globalAlpha = a;
+    ctx.fillStyle = C.ink; rrect(ctx, x0, y, bw * p, bh, 18); ctx.fill();
+    // free minutes: 12 gaps spread over the hour, their total width = 1 − load
+    const rnd = rng(11 + k), gaps = 6, free = (1 - row.load) * bw, ws = Array.from({ length: gaps }, () => .5 + rnd());
+    const sum = ws.reduce((x, y) => x + y, 0);
+    ctx.fillStyle = C.accent;
+    ws.forEach((w, g) => {
+      const gx = x0 + bw * (g + .5) / gaps, gw = free * w / sum;
+      if (gx - x0 < bw * p) ctx.fillRect(gx - gw / 2, y + 6, gw, bh - 12);
+    });
+    ctx.restore();
+    text(ctx, row.note, x0, y + bh + 56, { font: `600 36px ${F.mono}`, color: C.muted, alpha: a * easeOut(prog(t, at + .8, .5)) });
+  });
+}
+
+// ---- bulbs: a string of n bulbs wired in series, zig-zag across the frame; they light one after another.
+// dead: the bulb that burns out at share `deadAt` of the beat; the whole string goes dark right after
+function bulbs(ctx, v, t0, t, a, dur, C, top) {
+  const n = v.n || 100, cols = 10, rows = Math.ceil(n / cols), cw = 92, rh = Math.min(84, (1400 - top) / rows);
+  const x0 = (W - cw * (cols - 1)) / 2, y0 = top + 50;
+  const pos = i => { const r = Math.floor(i / cols), c = r % 2 ? cols - 1 - (i % cols) : i % cols; return [x0 + c * cw, y0 + r * rh]; };
+  const lit = Math.floor(n * easeInOut(prog(t, t0 + .2, Math.min(2.4, dur * .45))));
+  const dead = v.dead != null && t > t0 + dur * v.deadAt, dark = dead && t > t0 + dur * v.deadAt + .45;
+  const hues = ['#FFC94D', '#FF6B6B', '#6FD08C', '#6FB7FF'];
+  ctx.save(); ctx.globalAlpha = a;
+  // the wire
+  ctx.strokeStyle = C.muted; ctx.lineWidth = 3; ctx.beginPath();
+  for (let i = 0; i < n; i++) { const [x, y] = pos(i); i ? ctx.lineTo(x, y - 22) : ctx.moveTo(x, y - 22); }
+  ctx.stroke();
+  for (let i = 0; i < n; i++) {
+    const [x, y] = pos(i), on = i < lit && !dark && !(dead && i === v.dead);
+    const col = hues[i % 4], tw = on ? .75 + .25 * Math.sin((t - t0) * 6 + i * 1.7) : 0;
+    if (on) {
+      const g = ctx.createRadialGradient(x, y, 2, x, y, 40);
+      g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = a * .55 * tw; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 40, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = a;
+    ctx.fillStyle = on ? col : (dead && i === v.dead ? '#3A3A3A' : C.line);
+    ctx.beginPath(); ctx.ellipse(x, y, 14, 19, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = C.muted; ctx.fillRect(x - 7, y - 26, 14, 9);
+    if (dead && i === v.dead) {   // a cross on the dead bulb
+      ctx.strokeStyle = C.accent; ctx.lineWidth = 6; ctx.beginPath();
+      ctx.moveTo(x - 22, y - 22); ctx.lineTo(x + 22, y + 22); ctx.moveTo(x + 22, y - 22); ctx.lineTo(x - 22, y + 22); ctx.stroke();
+    }
+  }
+  ctx.restore();
+  if (v.label) text(ctx, dark && v.darkLabel ? v.darkLabel : v.label, W / 2, y0 + (rows - 1) * rh + 110, { font: `700 44px ${F.body}`, align: 'center',
+    color: dark ? C.accent : C.ink, maxW: 900, lh: 56, alpha: a * easeOut(prog(t, t0 + .6, .5)) });
+}
+
+// ---- road: home → parents and back; the car drives each leg at its speed (time on screen ∝ real time).
+// legs: [{ speed, label }], km, from, to; times: show each leg's hours as a bar under the road
+function road(ctx, v, t0, t, a, dur, C, top) {
+  const xa = 150, xb = 930, y = top + 250;
+  const T = v.legs.map(l => v.km / l.speed), tot = T[0] + T[1];
+  const span = dur * .7, p = prog(t, t0 + .4, span), tt = p * tot;
+  const leg = tt < T[0] ? 0 : 1, f = leg === 0 ? tt / T[0] : Math.min(1, (tt - T[0]) / T[1]);
+  const cx = leg === 0 ? xa + (xb - xa) * f : xb - (xb - xa) * f;
+  ctx.save(); ctx.globalAlpha = a;
+  ctx.strokeStyle = C.ink; ctx.lineWidth = 14; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(xa, y); ctx.lineTo(xb, y); ctx.stroke();
+  ctx.strokeStyle = C.surface; ctx.lineWidth = 3; ctx.setLineDash([22, 18]);
+  ctx.beginPath(); ctx.moveTo(xa, y); ctx.lineTo(xb, y); ctx.stroke(); ctx.setLineDash([]);
+  // two houses
+  [[xa, v.from], [xb, v.to]].forEach(([x]) => {
+    ctx.fillStyle = C.ink; ctx.fillRect(x - 40, y - 110, 80, 60);
+    ctx.beginPath(); ctx.moveTo(x - 52, y - 108); ctx.lineTo(x, y - 156); ctx.lineTo(x + 52, y - 108); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#FFC94D'; ctx.fillRect(x - 12, y - 92, 24, 24);
+  });
+  // the car, facing where it drives
+  ctx.translate(cx, y - 44); if (leg === 1) ctx.scale(-1, 1);
+  ctx.fillStyle = C.accent; rrect(ctx, -60, -20, 120, 36, 12); ctx.fill(); rrect(ctx, -30, -46, 64, 30, 10); ctx.fill();
+  ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(-34, 18, 14, 0, 7); ctx.arc(34, 18, 14, 0, 7); ctx.fill();
+  ctx.restore();
+  text(ctx, v.from, xa, y + 70, { font: `700 36px ${F.body}`, align: 'center', color: C.ink, alpha: a });
+  text(ctx, v.to, xb, y + 70, { font: `700 36px ${F.body}`, align: 'center', color: C.ink, alpha: a });
+  text(ctx, `${v.km} km`, W / 2, y - 190, { font: `800 56px ${F.display}`, align: 'center', color: C.ink, alpha: a });
+  v.legs.forEach((l, k) => {
+    const yy = y + 200 + k * 190, on = k === 0 || tt >= T[0];
+    text(ctx, l.label, 80, yy, { font: `700 46px ${F.body}`, color: k === leg ? C.accent : C.ink, alpha: a * (on ? 1 : .35) });
+    if (!v.times) return;
+    const share = k === 0 ? Math.min(tt, T[0]) : Math.max(0, tt - T[0]);
+    ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = C.line; rrect(ctx, 80, yy + 30, 920 * T[k] / T[0] * .8, 50, 25); ctx.fill();
+    ctx.fillStyle = k ? C.accent : C.ink; if (share > 0) { rrect(ctx, 80, yy + 30, Math.max(50, 920 * share / T[0] * .8), 50, 25); ctx.fill(); }
+    ctx.restore();
+    if (share >= T[k] - 1e-9) text(ctx, l.time, 80 + 920 * T[k] / T[0] * .8 + 24, yy + 70, { font: `700 40px ${F.mono}`, color: C.ink, alpha: a });
+  });
+}
+
+export const VISUALS = { dots, scatter, tower, icons, stack, histogram, arena, stats, ring, split, dance, busy, bulbs, road };

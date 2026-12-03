@@ -9,6 +9,7 @@ export const SERIES = {
   try:    { deep: '#1B420E', light: '#9BDB6F', label: { en: 'TRY IT', uk: 'ПЕРЕВІРТЕ' } },
   cost:   { deep: '#251863', light: '#B3A6FF', label: { en: 'COSTLY MISTAKE', uk: 'ДОРОГА ПОМИЛКА' } },
   movie:  { deep: '#3D1405', light: '#FF8A4C', label: { en: 'MOVIE MATHS', uk: 'МАТЕМАТИКА КІНО' } },
+  holiday: { deep: '#0E3B2B', light: '#FF6B6B', label: { en: 'HOLIDAY PARADOX', uk: 'СВЯТКОВИЙ ПАРАДОКС' } },
   poll:   { deep: '#11286B', light: '#8FA8FF', label: { en: 'THE VOTE', uk: 'ГОЛОСУВАННЯ' } },
 };
 

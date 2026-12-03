@@ -94,6 +94,8 @@ Extra, while «Sunrise on the Reaping» is in cinemas (a second short that day, 
 
 Second extra on 12-01, 13:00 Lisbon: reel #22 movie-hunger-games-reaping (section 1, the reaping: insight with the answer, then «pick your family» in the article).
 
+HOLIDAY PARADOX, from blog/holiday-paradoxes (reels #23–28, proposed one a day 12-05…12-10, 17:00 Lisbon): holiday-santa, holiday-bill, holiday-dance, holiday-queue, holiday-lights, holiday-drive. Each asks one question of the article with real-life footage from Pexels and its own animated picture; the answers stay in the article.
+
 Two shorts about one problem stay at least a week apart (birthday 11-15 / 11-28, Monty Hall 11-15 / 11-21 / 11-30, tanks 11-18 / 11-29).
 
 ## Captions (English)
