@@ -36,7 +36,7 @@ ALEX: The question: how many people do you need in the room for the chance of a 
 
 OLIA: Oh, I know how to work this out.
 
-ALEX: Hold on. You first, listening to us. How many people? A hundred? Two hundred? Ten? Make your call. [pause] Three… two… one.
+ALEX: Hold that thought. Let the listeners count first. How many people? A hundred? Two hundred? Ten? Make your call. [pause] Three… two… one.
 
 OLIA: Look. Three hundred sixty-five days. For fifty-fifty, you need about half of that. Around a hundred eighty-three people.
 
@@ -70,7 +70,7 @@ OLIA: One chance in three hundred sixty-five.
 
 ALEX: Right. Tiny. But how many handshakes are there by the time guest number twenty-three walks in?
 
-OLIA: Wait, let me do it. Number twenty-three shakes twenty-two hands. Number twenty-two shakes twenty-one… all the way down to one. So I add up one to twenty-two. Pair them from the ends: one plus twenty-two is twenty-three. Two plus twenty-one, twenty-three again. Eleven of those. Eleven times twenty-three… [pause] Two hundred fifty-three.
+OLIA: Don't tell me. I'll count. Number twenty-three shakes twenty-two hands. Number twenty-two shakes twenty-one… all the way down to one. So I add up one to twenty-two. Pair them from the ends: one plus twenty-two is twenty-three. Two plus twenty-one, twenty-three again. Eleven of those. Eleven times twenty-three… [pause] Two hundred fifty-three.
 
 ALEX: [excited] Two hundred fifty-three handshakes!
 
@@ -78,7 +78,7 @@ OLIA: So there are only twenty-three people, but two hundred fifty-three lottery
 
 ALEX: Exactly.
 
-OLIA: Two hundred fifty tickets, each with a one-in-three-sixty-five shot… [sighs] Okay. Then a half doesn't look like a miracle anymore. I just talked myself into it.
+OLIA: Two hundred fifty tickets, each with a one-in-three-sixty-five shot… [sighs] Okay. Then a half doesn't look like a miracle anymore. Fine. A cake for twenty-three has won me over.
 
 ALEX: Now back to your "on my day." You're in a room with twenty-two other people. What's the chance one of them was born on your exact day?
 
@@ -100,7 +100,7 @@ ALEX: Again. I think it's sponsoring today's episode.
 
 OLIA: So my "hundred eighty-three" was the answer to a third question nobody even asked.
 
-ALEX: [laughs] Pretty much. Here's another way to hear it. People come in one at a time, and each one has to find a free day. The second person almost certainly does, only one day is taken. The third, almost certainly too, two days are taken.
+ALEX: [laughs] Pretty much. Here's another way to hear it. People come in one by one, and each one has to find a free day. The second person almost certainly does, only one day is taken. The third, almost certainly too, two days are taken.
 
 OLIA: And every time it's "almost certainly."
 
@@ -126,9 +126,9 @@ OLIA: Because if people bunch up on the popular days, they're more likely to bum
 
 ALEX: [pause] Hmm… Yeah. You're right. An even calendar is the worst case for a match. Any unevenness only pushes the chance up. So twenty-three is the most you'd need, not the least.
 
-OLIA: Ha! One all.
+OLIA: Then I'm taking a candle off your cake for that one.
 
-ALEX: [laughs] One all. And you can check this on real people, not just a model. The football World Cup, twenty fourteen. Thirty-two teams.
+ALEX: [laughs] Take it, you earned it. And you can check this on real people, not just a model. The football World Cup, twenty fourteen. Thirty-two teams.
 
 OLIA: And each team has…
 
@@ -154,30 +154,30 @@ OLIA: So a wedding without a single match would be the real miracle.
 
 ALEX: Call the press. And this idea isn't only about birthdays. Computers use digital fingerprints of files, called hashes, and matches between them are found the same way, through pairs. A sixty-four-bit fingerprint sounds like a huge space, but a modern computer finds a match in it in minutes. That's why cryptography makes its fingerprints much longer.
 
-OLIA: Okay, let me sum up, and you check me. One: count pairs, not people. Twenty-three people make two hundred fifty-three pairs.
+OLIA: Counting on my fingers. One: count pairs, not people. Twenty-three people make two hundred fifty-three pairs.
 
-ALEX: Check.
+ALEX: Yes.
 
 OLIA: Two: "someone was born on my day" and "some two people share a day" are completely different things. Six percent against a half.
 
-ALEX: Check.
+ALEX: Very different.
 
 OLIA: Three: a lumpy calendar only helps matches. So twenty-three is the most you'd need.
 
-ALEX: Your goal of the day. Check.
+ALEX: And that one you taught me today, not the other way round.
 
 OLIA: And four: a class of thirty is a safe bet. Seventy percent.
 
-ALEX: [laughs] The most profitable point. The puzzle is an old one, by the way: it's usually credited to the mathematician Richard von Mises, in nineteen thirty-nine. And it's called a paradox not because there's a contradiction in it. The right answer just sounds impossible.
+ALEX: [laughs] I'm taking the bets. The puzzle is an old one, by the way: it's usually credited to the mathematician Richard von Mises, in nineteen thirty-nine. And it's called a paradox not because there's a contradiction in it. The right answer just sounds impossible.
 
 OLIA: Confirmed. It still sounds impossible.
 
-ALEX: On the site you can fill a room yourself, one person at a time on a calendar, and see when the first match shows up. You can run ten thousand rooms in a second, and look inside real rooms too: US presidents, Nobel laureates, the first people in space. The link is in the description.
+ALEX: The site lets you fill a room yourself, person by person on a calendar, and see when the first match shows up. You can run ten thousand rooms in a second, and look inside real rooms too: US presidents, Nobel laureates, the first people in space. The link is in the description.
 
-OLIA: And at the next birthday party I'm asking everyone for their dates.
+OLIA: At the next birthday party I'm asking everyone for their dates.
 
 ALEX: Just don't ask for passports.
 
 OLIA: [laughs] No promises.
 
-ALEX: Bye, Olia. And everyone else: next time you're in a room with twenty-three people, count the handshakes.
+ALEX: And a little dare for everyone listening: in your next group of twenty-three people, find two who share a birthday. The odds are slightly on your side.

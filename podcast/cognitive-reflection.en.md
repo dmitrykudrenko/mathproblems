@@ -14,7 +14,7 @@ OLIA: Primary school? Then I'm relaxed.
 
 ALEX: So were they.
 
-OLIA: [laughs] That sounds like a threat.
+OLIA: [laughs] Sounds like a threat.
 
 ALEX: This is Math Paradoxes, the show about puzzles where your gut answers before you do. I'm Alex, and with me is Olia. Today we've got a test. A real one, three questions. The psychologist Shane Frederick published it in two thousand five.
 
@@ -46,11 +46,11 @@ OLIA: Because the difference between a dollar and ten cents is…
 
 ALEX: Ninety cents. Not a dollar.
 
-OLIA: Wait, let me do it. The bat is the ball plus a dollar. So together it's two balls plus a dollar. And together it's a dollar ten. Take away the dollar, and ten cents is left for two balls. [pause] Five cents! The ball costs five cents.
+OLIA: Shh, I'm counting. The bat is the ball plus a dollar. So together it's two balls plus a dollar. And together it's a dollar ten. Take away the dollar, and ten cents is left for two balls. [pause] Five cents! The ball costs five cents.
 
 ALEX: And the bat?
 
-OLIA: A dollar five. Together, a dollar ten. It adds up. [laughs] I just talked myself into it. But it's humiliating.
+OLIA: A dollar five. Together, a dollar ten. It adds up. [laughs] But it's humiliating: this is primary school maths.
 
 ALEX: Nothing humiliating about it. The test isn't about arithmetic. You did the sum in ten seconds the moment you stopped. What it checks is whether you stop at all.
 
@@ -102,17 +102,17 @@ OLIA: My system two took the day off today.
 
 ALEX: [laughs] It clocked in for question two. So there you have it, a great tool. Three questions, a few minutes. Give it to anyone, and you instantly see whether they check their first thought.
 
-OLIA: Uh, wait. Anyone?
+OLIA: Hold on. Anyone?
 
 ALEX: Sure.
 
 OLIA: What about me? Now I know the ball costs five cents. Next time I'll get it right instantly. No system two required.
 
-ALEX: [pause] Hmm… Then you're right. A test whose answer you remember measures memory, not the habit of checking.
+ALEX: [pause] Hmm… Got me. A test whose answer you remember measures memory, not the habit of checking.
 
-OLIA: Ha! One all.
+OLIA: See? My system two works weekends now.
 
-ALEX: [laughs] One all. And that's not just theory. In two thousand sixteen, Keela Thomson and Daniel Oppenheimer gave the test to two hundred people on a site where people take surveys for pay. Seventy-two percent had already seen at least one of the questions.
+ALEX: [laughs] And mine just went on a coffee break. And that's not just theory. In two thousand sixteen, Keela Thomson and Daniel Oppenheimer gave the test to two hundred people on a site where people take surveys for pay. Seventy-two percent had already seen at least one of the questions.
 
 OLIA: And did they score higher?
 
@@ -146,22 +146,22 @@ OLIA: So people fall for fake news not because of their views, but because…
 
 ALEX: Because they didn't stop to think. The paper's title says it all: "Lazy, not biased."
 
-OLIA: Okay, let me sum up, and you check me. One: the ball costs five cents, and the mistake isn't the arithmetic. We just don't check our first thought.
+OLIA: Let me do the recap slowly, with system two. One: the ball costs five cents, and the mistake isn't the arithmetic. We just don't check our first thought.
 
-ALEX: Check.
+ALEX: Slow and right.
 
 OLIA: Two: three habits. Plug the answer back in. Ask what one machine does. Work backwards from the end.
 
-ALEX: Check.
+ALEX: Three habits, yes.
 
 OLIA: Three: a test you already know measures memory, not care.
 
-ALEX: Your goal of the day. Check.
+ALEX: That's where you caught me today. Granted.
 
 OLIA: And four: an answer that comes too easily is exactly the moment to check it.
 
-ALEX: The most useful point. On the site you can take the test against the clock, then hand your phone to your friends and see who falls for it. The link is in the description.
+ALEX: That one goes on the fridge. On the site, take the test against the clock, then hand your phone to your friends and see who falls for it. The link is in the description.
 
-OLIA: And I'm off to buy a bat. I hear the ball that goes with it is really cheap. [laughs]
+OLIA: Right, I'm going to buy a bat. I hear the ball that goes with it is really cheap.
 
-ALEX: Bye, Olia. And everyone else: next time an answer just shows up on its own, plug it back in.
+ALEX: [laughs] Five cents, Olia. And count your change twice.

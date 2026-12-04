@@ -32,7 +32,7 @@ ALEX: That's it. You're the patient, you've got a stone. Which one do you pick? 
 
 OLIA: This one's easy.
 
-ALEX: Hold on. Now you, listening to us. A, B, or "not enough data"? Make your call. [pause] Three… two… one.
+ALEX: Hold on. You're not the only patient here: everyone listening is in the queue too. A, B, or "not enough data"? Make your call. [pause] Three… two… one.
 
 OLIA: B. Eighty-three beats seventy-eight. Plus a tiny puncture instead of a big cut. I'm not even thinking about it.
 
@@ -78,7 +78,7 @@ OLIA: [sighs] So A got the hard ones and B got the easy ones.
 
 ALEX: That's it. Doctors chose open surgery more often when the stone was large. And a large stone is hard to treat, whatever you do.
 
-OLIA: Hang on, let me put this together myself. A's overall number is mostly its result on large stones, because three quarters of its patients had those. Pulled up a little by the small ones, but only a little. And B's overall number is mostly its result on small stones. The easy ones. Dragged down a little by the large ones.
+OLIA: Right, let me put this together. A's overall number is mostly its result on large stones, because three quarters of its patients had those. Pulled up a little by the small ones, but only a little. And B's overall number is mostly its result on small stones. The easy ones. Dragged down a little by the large ones.
 
 ALEX: Right.
 
@@ -98,7 +98,7 @@ OLIA: Okay. So the lesson: the overall number lies, look at the groups.
 
 ALEX: Yep. If there's a breakdown by group, trust the groups. Always.
 
-OLIA: Uh, wait. Always?
+OLIA: Always? Really always?
 
 ALEX: What?
 
@@ -110,9 +110,9 @@ OLIA: Then I'm splitting people by the very thing the drug did. I'm hiding its e
 
 ALEX: [sighs] You're right. If the variable is itself a result of the treatment, you shouldn't split by it. Then it's the overall number that's right.
 
-OLIA: Ha! One all.
+OLIA: The villain nearly recruited the host.
 
-ALEX: [laughs] One all. And honestly, that's the most important part. The data alone don't tell you which table to trust. What causes what decides it. The villain has to show up before the treatment, not after.
+ALEX: [laughs] Nearly. Good thing you're on duty. And honestly, that's the most important part. The data alone don't tell you which table to trust. What causes what decides it. The villain has to show up before the treatment, not after.
 
 OLIA: Okay, but does this happen outside textbooks?
 
@@ -150,21 +150,17 @@ OLIA: So Simpson's paradox wasn't discovered by Simpson.
 
 ALEX: A classic of the genre.
 
-OLIA: Okay, let me sum up, and you check me. One: a treatment can be better in every group and worse overall. Nobody made a mistake.
+OLIA: Let's take turns: one point me, one point you. One: a treatment can be better in every group and worse overall. Nobody made a mistake.
 
-ALEX: Check.
-
-OLIA: Two: the overall rate depends on who got which cases. Whoever gets the small stones gets the nice numbers.
-
-ALEX: Check.
+ALEX: Two: the overall rate depends on who got which cases. Whoever gets the small stones gets the nice numbers.
 
 OLIA: Three: before you compare, ask whether the patients were alike. Or the applicants. Or the days of the test.
 
-ALEX: Check.
+ALEX: And four, which you said today, not me: only split by what was there before the treatment. Never by what the treatment itself changed.
 
-OLIA: And four: only split by what was there before the treatment. Never by what the treatment itself changed.
+OLIA: And with that, my shift is over.
 
-ALEX: Your goal of the day. Check. And a bonus for baseball fans. Two players, Derek Jeter and David Justice. Justice had the better batting average in nineteen ninety-five. And the better one in ninety-six too.
+ALEX: And a bonus for baseball fans. Two players, Derek Jeter and David Justice. Justice had the better batting average in nineteen ninety-five. And the better one in ninety-six too.
 
 OLIA: And over the two years together, Jeter's better.
 
@@ -178,10 +174,10 @@ OLIA: These stones follow me everywhere.
 
 ALEX: On the site there's a table with sliders where you can break the paradox or build your own. Plus the real Berkeley data, and COVID numbers where age plays the part of stone size. The link is in the description.
 
-OLIA: And from now on, every time someone shows me one shiny overall number, I'm asking: and by stone size?
+OLIA: From now on, every time someone shows me one shiny overall number, I'm asking: and by stone size?
 
 ALEX: Even at the coffee shop?
 
 OLIA: Especially at the coffee shop. [laughs]
 
-ALEX: Bye, Olia. And everyone else: next time someone shows you one great-looking percentage, ask which patients it got.
+ALEX: [laughs] Then see you next episode. And may all your stones be small.

@@ -28,7 +28,7 @@ ALEX: You don't check any app. You just walk up to the stop at some moment that 
 
 OLIA: Well, that's easy.
 
-ALEX: Don't rush. And now you, listening to us. A bus every ten minutes on average, no timetable. How long do you wait, on average? Make your call. [pause] Three… two… one.
+ALEX: Don't rush. First, everyone listening from an actual bus stop right now. A bus every ten minutes on average, no timetable. How long do you wait, on average? Make your call. [pause] Three… two… one.
 
 OLIA: Five. A bus every ten minutes, I show up somewhere in the middle. Half of ten is five. Nothing to think about.
 
@@ -74,7 +74,7 @@ OLIA: [pause] Hang on. This is the gym! I always say it's packed every time I go
 
 ALEX: [excited] Exactly!
 
-OLIA: [laughs] I just talked myself into it. The rush hour is the twenty-five-minute hole. More people land in it.
+OLIA: [laughs] Now I know why my gym is always packed. The rush hour is the twenty-five-minute hole. More people land in it.
 
 ALEX: And there's a lovely one from universities. Five courses: four seminars of ten students and one lecture of a hundred sixty. The dean works out the average course size: forty.
 
@@ -90,17 +90,17 @@ OLIA: I feel better already. I'm not unlucky, I'm just a sample.
 
 ALEX: [laughs] So the rule is simple: at a bus stop you always wait a whole average gap. Twice what you'd think.
 
-OLIA: Uh, wait. Not always.
+OLIA: Not always, driver.
 
 ALEX: Why not?
 
 OLIA: You said it yourself at the start: if the bus runs on a timetable, it's five. Every gap is ten, no big holes, nothing to fall into.
 
-ALEX: [pause] Hmm… Fair. It all depends on how different the gaps are. All the same, five minutes. Fully random, ten. And if buses bunch up, it can be even more.
+ALEX: [pause] Hmm… Point taken. It all depends on how different the gaps are. All the same, five minutes. Fully random, ten. And if buses bunch up, it can be even more.
 
-OLIA: Ha! One all.
+OLIA: See? Even I run on time now and then.
 
-ALEX: [laughs] One all. And real transport sits somewhere in between. Take the timetable of tram number one in Amsterdam. The average gap, eight point eight minutes, promises a wait of four point four. What you actually get is four point eight.
+ALEX: [laughs] Rarely, but right on time. And real transport sits somewhere in between. Take the timetable of tram number one in Amsterdam. The average gap, eight point eight minutes, promises a wait of four point four. What you actually get is four point eight.
 
 OLIA: Longer even with a timetable?
 
@@ -126,22 +126,22 @@ OLIA: Because long subscriptions are the long gaps. They're more likely to be ca
 
 ALEX: Right. That's why customer lifetime is measured by cohorts: everyone who joined in a given month, including the ones who already left.
 
-OLIA: Okay, let me sum up, and you check me. One: I pick a moment, not a bus. So I land in long gaps more often.
+OLIA: Quick recap before my bus shows up. One: I pick a moment, not a bus. So I land in long gaps more often.
 
-ALEX: Check.
+ALEX: Next stop.
 
 OLIA: Two: with random buses you wait a whole average gap. Ten minutes, not five.
 
-ALEX: Check.
+ALEX: Yes.
 
 OLIA: Three: the more regular the buses, the shorter the wait. On a strict timetable, five.
 
-ALEX: Your goal of the day. Check.
+ALEX: That's your amendment to my rule.
 
 OLIA: And four: same thing in gyms, lecture halls and analytics. If you're looking from inside the crowd, you see a crowd.
 
-ALEX: Check. On the site you can go to the stop yourself: tap the bus line and see how long you wait. There's a simulation with a hundred thousand riders, and a slider from a strict timetable all the way to bunched-up buses. The link is in the description.
+ALEX: Last stop. The site has its own bus stop: tap the bus line and see how long you wait. There's a simulation with a hundred thousand riders, and a slider from a strict timetable all the way to bunched-up buses. The link is in the description.
 
-OLIA: And I'm going to start hitting the gym at six in the morning. It's empty, but nobody will ever see it.
+OLIA: That's it, from tomorrow I'm hitting the gym at six in the morning. It's empty, but nobody will ever see it.
 
-ALEX: [laughs] Because nobody's there. Bye, Olia. And everyone else: next time you're stuck at a bus stop, don't blame the driver. You just hit a big target.
+ALEX: [laughs] Because nobody's there. And if your bus takes forever tomorrow, don't blame the driver. You just hit a big target.
