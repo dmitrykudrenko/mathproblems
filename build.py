@@ -1913,6 +1913,7 @@ def build_problem(slug, base, metas, books, related):
         if "<mp-guess" in body:
             h += "\n" + GUESS_SCRIPT
         body = with_work(with_code(with_layers(body, lang, slug), lang, slug), lang, slug)
+        body = with_listen(body, lang, slug, base, r'<section class="round" id="why">')
         body = with_discuss(with_subscribe(with_poll(with_hints(body, lang, slug, meta.get("hints")), lang, slug, meta.get("poll")), lang), lang, slug, meta["level"])
         items = []
         for s in related:
@@ -2124,6 +2125,244 @@ def build_reels(problems, base):
         doc = (f'<!doctype html>\n<html lang="{lang}" data-lang="{lang}" data-static>\n<head>\n{h}\n{RESET}\n'
                f'{css_link(base)}\n{style}\n</head>\n<body>\n{body.strip()}\n{CF_ANALYTICS}\n</body>\n</html>\n')
         write(DOCS / LANG_PATH[lang] / "reels" / "index.html", doc)
+
+
+# Podcast (podcast/README.md): two shows, one per language, from podcast/episodes.json. An episode in a language is
+# live once that language has a past-or-today date, a file on the media host and its bytes and seconds
+# (podcast/publish.py fills them). The build then adds a player where the episode belongs (a problem: between
+# round 3 and round 4, so after the answer, because the hosts give it away; a blog post: above the article),
+# lists it on /podcast/ (one shared player that goes on to the next episode, a topic select) and in the RSS feed
+# that Spotify, Apple Podcasts and YouTube read. Without live episodes there is no page and no feed.
+PODCAST = ROOT / "podcast" / "episodes.json"
+PODCAST_MEDIA = None  # --podcast-media: another media host (a local server for checks)
+PODCAST_PAGE = {"uk": "uk/podcast/", "en": "podcast/"}
+PODCAST_FEED = {"uk": "uk/podcast.xml", "en": "podcast.xml"}
+PODCAST_PLATFORMS = (("spotify", "Spotify"), ("apple", "Apple Podcasts"), ("youtube", "YouTube"))
+PODCAST_TEXT = {
+    "uk": {"eyebrow": "Подкаст", "listen": "Послухати розмову", "min": "хв", "all": "Усі епізоди",
+           "lead": "{hosts} розбирають цю задачу: сперечаються, помиляються і пояснюють без формул. Зручно слухати в дорозі.",
+           "post": "{hosts} обговорюють цю статтю. Зручно слухати в дорозі.", "page": "Задача на сайті", "read": "Стаття"},
+    "en": {"eyebrow": "Podcast", "listen": "Listen to the conversation", "min": "min", "all": "All episodes",
+           "lead": "{hosts} take this puzzle apart: they argue, slip and explain it without formulas. Easy to follow on the road.",
+           "post": "{hosts} talk this article through. Easy to follow on the road.", "page": "The puzzle", "read": "The article"},
+}
+PODCAST_SCRIPT = """<script>
+(function () {
+  // every podcast player on the page: resumes where the listener stopped, names the episode on the lock screen,
+  // and counts play / half / end per episode for the stats worker ("mp-podcast", key "<lang>.<n>.<event>")
+  var API = %s, lang = document.documentElement.dataset.lang === "en" ? "en" : "uk";
+  function count(n, k) {
+    var off = false; try { off = localStorage.getItem("mp-notrack") === "1"; } catch (e) {}
+    if (!API || off || !window.fetch) return;
+    fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ s: "mp-podcast", k: lang + "." + n + "." + k, h: 0 }) }).catch(function () {});
+  }
+  window.mpPodcast = function (a) {
+    if (a.mpReady) return; a.mpReady = true;
+    var sent = {}, key = function () { return "mp-pod:" + lang + ":" + a.dataset.n; }, last = 0;
+    function once(k) { if (!sent[a.dataset.n + k]) { sent[a.dataset.n + k] = 1; count(a.dataset.n, k); } }
+    a.addEventListener("loadedmetadata", function () {
+      var t = 0; try { t = +localStorage.getItem(key()) || 0; } catch (e) {}
+      if (t > 5 && t < a.duration - 15) a.currentTime = t;
+    });
+    a.addEventListener("play", function () {
+      once("play");
+      if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: a.dataset.title, artist: a.dataset.show,
+        artwork: a.dataset.art ? [{ src: a.dataset.art, sizes: "1200x630", type: "image/png" }] : [] });
+    });
+    a.addEventListener("timeupdate", function () {
+      if (a.duration && a.currentTime > a.duration / 2) once("half");
+      if (Math.abs(a.currentTime - last) < 5) return;
+      last = a.currentTime; try { localStorage.setItem(key(), String(Math.floor(a.currentTime))); } catch (e) {}
+    });
+    a.addEventListener("ended", function () { once("end"); try { localStorage.removeItem(key()); } catch (e) {} });
+  };
+  [].forEach.call(document.querySelectorAll("audio.mp-pod"), window.mpPodcast);
+})();
+</script>"""
+
+
+def load_podcast(metas_by_slug=None):
+    """episodes.json, checked, and the episodes live per language: {lang: [(episode, its language entry)]}."""
+    if not PODCAST.exists():
+        return None, {l: [] for l in LANGS}
+    data = json.loads(PODCAST.read_text(encoding="utf-8"))
+    eps = data["episodes"]
+    if [x["n"] for x in eps] != list(range(1, len(eps) + 1)):
+        raise SystemExit("podcast/episodes.json: numbers must run 1, 2, 3… in order, never renumbered")
+    today = date.today().isoformat()
+    live = {l: [] for l in LANGS}
+    for x in eps:
+        p = x["page"]
+        if not ((PROBLEMS / p / "meta.json").exists() or (p.startswith("blog/") and (ROOT / p / "meta.json").exists())):
+            raise SystemExit(f"podcast/episodes.json: #{x['n']} points to an unknown page {p}")
+        for l in LANGS:
+            v = x[l]
+            if not v.get("title"):
+                raise SystemExit(f"podcast/episodes.json: #{x['n']} needs a {l} title")
+            if v.get("date") and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", v["date"]):
+                raise SystemExit(f"podcast/episodes.json: #{x['n']} {l} date must be YYYY-MM-DD")
+            if v.get("date") and v["date"] <= today and v.get("file") and v.get("bytes") and v.get("seconds"):
+                live[l].append((x, v))
+    return data, live
+
+
+def podcast_media(data, v):
+    return (PODCAST_MEDIA or data["media"]) + v["file"]
+
+
+def podcast_links(data, lang, v):
+    """Platform links of an episode (its own, else the show's), as «Spotify · Apple Podcasts · YouTube»."""
+    have = [(name, v.get("links", {}).get(k) or data["links"][lang].get(k)) for k, name in PODCAST_PLATFORMS]
+    return " · ".join(f'<a href="{e(u)}" target="_blank" rel="noopener">{name}</a>' for name, u in have if u)
+
+
+def podcast_art(page, lang, base):
+    """The episode's picture on the lock screen: the page's preview image."""
+    if page.startswith("blog/"):
+        return post_image(page.removeprefix("blog/"), lang, base) or ""
+    return base + page + f"/og-{lang}.png"
+
+
+def podcast_minutes(v):
+    return max(1, round(v["seconds"] / 60))
+
+
+def podcast_audio(data, lang, x, v, art, cls="mp-pod"):
+    return (f'<audio class="{cls}" controls preload="none" src="{e(podcast_media(data, v))}" data-n="{x["n"]}" '
+            f'data-title="{e(v["title"])}" data-show="{e(data["show"][lang]["title"])}" data-art="{e(art)}"></audio>')
+
+
+def listen_block(lang, page, base):
+    """The player for the episode about this page, or ""."""
+    data, live = PODCAST_STATE
+    hit = next(((x, v) for x, v in live[lang] if x["page"] == page), None)
+    if not hit:
+        return ""
+    x, v = hit
+    t = PODCAST_TEXT[lang]
+    art = podcast_art(page, lang, base)
+    lead = t["post" if page.startswith("blog/") else "lead"].format(hosts=data["show"][lang]["hosts"])
+    links = podcast_links(data, lang, v)
+    more = (links + " · " if links else "") + f'<a href="{base + PODCAST_PAGE[lang]}">{t["all"]} →</a>'
+    return (f'<aside class="mp-listen" id="listen">\n  <div class="mp-listen-head"><span class="eyebrow">{t["eyebrow"]} · #{x["n"]}</span>'
+            f'<b>{t["listen"]} · {podcast_minutes(v)} {t["min"]}</b></div>\n  <p>{e(lead)}</p>\n'
+            f'  {podcast_audio(data, lang, x, v, art)}\n  <p class="mp-listen-links">{more}</p>\n</aside>\n'
+            f'{PODCAST_SCRIPT % json.dumps(STATS_API)}\n')
+
+
+def with_listen(body, lang, page, base, where):
+    """Put the episode player before `where` (a regex) in the page body."""
+    block = listen_block(lang, page, base)
+    if not block:
+        return body
+    m = re.search(where, body)
+    if not m:
+        raise SystemExit(f"{page}: the podcast player needs {where} in the page")
+    return body[:m.start()] + block + "\n" + body[m.start():]
+
+
+def build_podcast(problems, base):
+    """docs/podcast/ and docs/uk/podcast/: every live episode of the language, first one first, under one
+    player that goes on to the next shown episode; a topic select narrows the list. Plus the RSS feeds."""
+    data, live = PODCAST_STATE
+    if not any(live.values()):
+        return []
+    by_slug = {p[0]: p for p in problems}
+    src_dir = PAGES / "podcast"
+    meta = json.loads((src_dir / "meta.json").read_text(encoding="utf-8"))
+    src = (src_dir / "page.html").read_text(encoding="utf-8")
+    urls = {l: base + PODCAST_PAGE[l] for l in LANGS}
+    home = {l: base + LANG_PATH[l] for l in LANGS}
+    out = []
+    for lang in LANGS:
+        if not live[lang]:
+            continue
+        m, other, t = meta[lang], ("en" if lang == "uk" else "uk"), PODCAST_TEXT[lang]
+        rows, used = [], set()
+        for x, v in live[lang]:
+            p = x["page"]
+            if p in by_slug:
+                href, topics, art = by_slug[p][2][lang], by_slug[p][1]["topics"], base + p + f"/og-{lang}.png"
+                go = t["page"]
+            else:
+                href, topics, art = base + LANG_PATH[lang] + p + "/", [], podcast_art(p, lang, base)
+                go = t["read"]
+            used.update(topics)
+            rows.append(f'    <li class="ep" data-topics="{" ".join(topics)}"><button type="button" class="ep-play" aria-label="▶ {e(v["title"])}">'
+                        f'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>'
+                        f'<div><span class="n">#{x["n"]} · {podcast_minutes(v)} {t["min"]}</span><b>{e(v["title"])}</b>'
+                        f'<a href="{href}">{go} →</a></div>{podcast_audio(data, lang, x, v, art, "mp-pod ep-src")}</li>')
+        opts = f'<option value="">{TOPICS_ALL[lang]}</option>' + "".join(
+            f'<option value="{k}">{e(TOPICS[k][lang])}</option>' for k in TOPICS if k in used)
+        links = podcast_links(data, lang, {})
+        body = LangStripper(src, other).strip()
+        body = (body.replace("<!--EPISODES-->", "\n".join(rows)).replace("<!--TOPICS-->", opts)
+                .replace("<!--LINKS-->", links + (" · " if links else "") + f'<a href="{base + PODCAST_FEED[lang]}">RSS</a>')
+                .replace("{{SHOW}}", e(data["show"][lang]["title"])).replace("{{ABOUT}}", e(data["show"][lang]["description"])))
+        body = body.replace("{{HOME}}", home[lang]).replace("{{BRAND}}", BRAND_MARK + SITE_NAME[lang])
+        body = body.replace('href="#uk" hreflang="uk"', f'href="{urls["uk"]}" hreflang="uk"')
+        body = body.replace('href="#en" hreflang="en"', f'href="{urls["en"]}" hreflang="en"')
+        style = body[:body.index("</style>") + len("</style>")]
+        body = body[len(style):]
+        ld = {"@context": "https://schema.org", "@type": "PodcastSeries", "url": urls[lang], "name": data["show"][lang]["title"],
+              "description": data["show"][lang]["description"], "inLanguage": lang, "webFeed": base + PODCAST_FEED[lang],
+              "author": {"@id": base + "#author"}}
+        h = head(lang, urls, m["title"], m["description"], base + f"og-{lang}.png", m["title"], ld, base)
+        h += f'\n<link rel="alternate" type="application/rss+xml" title="{e(data["show"][lang]["title"])}" href="{base + PODCAST_FEED[lang]}">'
+        doc = (f'<!doctype html>\n<html lang="{lang}" data-lang="{lang}" data-static>\n<head>\n{h}\n{RESET}\n'
+               f'{css_link(base)}\n{style}\n</head>\n<body>\n{body.strip()}\n{PODCAST_SCRIPT % json.dumps(STATS_API)}\n{CF_ANALYTICS}\n</body>\n</html>\n')
+        write(DOCS / PODCAST_PAGE[lang] / "index.html", doc)
+        out.append(lang)
+    build_podcast_feeds(base)
+    # both languages share one sitemap row when both are live; a single language stands alone
+    return [(urls, max(v["date"] for l in LANGS for _, v in live[l]))] if all(live.values()) else []
+
+
+def build_podcast_feeds(base):
+    """RSS 2.0 with the iTunes tags Apple, Spotify and YouTube read. Item descriptions ask the question and point
+    to the page, like `share`: the answer stays in the audio."""
+    data, live = PODCAST_STATE
+    for lang in LANGS:
+        if not live[lang]:
+            continue
+        s, feed = data["show"][lang], base + PODCAST_FEED[lang]
+        items = []
+        for x, v in sorted(live[lang], key=lambda xv: -xv[0]["n"]):
+            p = x["page"]
+            mp = (PROBLEMS / p / "meta.json") if not p.startswith("blog/") else (ROOT / p / "meta.json")
+            pm = json.loads(mp.read_text(encoding="utf-8"))[lang]
+            url = base + LANG_PATH[lang] + p + "/"
+            ask = pm["share"]["description"] if "share" in pm else pm["description"]
+            text = f"{ask}\n\n{PODCAST_TEXT[lang]['page' if not p.startswith('blog/') else 'read']}: {url}"
+            items.append(
+                f"    <item>\n      <title>{e(v['title'])}</title>\n      <link>{url}</link>\n"
+                f"      <guid isPermaLink=\"false\">mathparadoxes-{lang}-{x['n']}</guid>\n"
+                f"      <description>{e(text)}</description>\n      <pubDate>{rss_date(v['date'])}</pubDate>\n"
+                f"      <enclosure url=\"{e(podcast_media(data, v))}\" length=\"{v['bytes']}\" type=\"audio/mpeg\"/>\n"
+                f"      <itunes:duration>{v['seconds']}</itunes:duration>\n      <itunes:episode>{x['n']}</itunes:episode>\n"
+                f"      <itunes:episodeType>full</itunes:episodeType>\n      <itunes:explicit>false</itunes:explicit>\n    </item>")
+        owner = (f"    <itunes:owner>\n      <itunes:name>{e(AUTHOR_NAME[lang])}</itunes:name>\n"
+                 f"      <itunes:email>{e(data['owner_email'])}</itunes:email>\n    </itunes:owner>\n") if data.get("owner_email") else ""
+        cover = base + f"podcast-cover-{lang}.png" if (ROOT / "podcast" / f"cover-{lang}.png").exists() else base + f"og-{lang}.png"
+        (DOCS / PODCAST_FEED[lang]).parent.mkdir(parents=True, exist_ok=True)
+        (DOCS / PODCAST_FEED[lang]).write_text(
+            '<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:atom="http://www.w3.org/2005/Atom">\n'
+            f"  <channel>\n    <title>{e(s['title'])}</title>\n    <link>{base + PODCAST_PAGE[lang]}</link>\n"
+            f"    <description>{e(s['description'])}</description>\n    <language>{lang}</language>\n"
+            f"    <atom:link href=\"{feed}\" rel=\"self\" type=\"application/rss+xml\"/>\n"
+            f"    <itunes:author>{e(AUTHOR_NAME[lang])}</itunes:author>\n{owner}"
+            f"    <itunes:image href=\"{cover}\"/>\n"
+            f"    <itunes:category text=\"{e(s['category'])}\">\n      <itunes:category text=\"{e(s['subcategory'])}\"/>\n    </itunes:category>\n"
+            f"    <itunes:explicit>false</itunes:explicit>\n    <itunes:type>episodic</itunes:type>\n"
+            + "\n".join(items) + "\n  </channel>\n</rss>\n", encoding="utf-8")
+        print(f"{PODCAST_FEED[lang]} ({len(items)} episodes)")
+    for lang in LANGS:  # the show covers (podcast/cover.mjs)
+        if (ROOT / "podcast" / f"cover-{lang}.png").exists():
+            shutil.copy(ROOT / "podcast" / f"cover-{lang}.png", DOCS / f"podcast-cover-{lang}.png")
+
+
+PODCAST_STATE = (None, {l: [] for l in LANGS})  # (episodes.json, live episodes per language), set by build()
 
 
 SHELF_TEXT = {"uk": ("Є українською", "Лише англійською"), "en": (None, None)}
@@ -2338,6 +2577,7 @@ def build_blog(problems, base):
         body = body.replace('href="#en" hreflang="en"', f'href="{urls["en"]}" hreflang="en"')
         style = body[:body.index("</style>") + len("</style>")]
         body = body[len(style):]
+        body = with_listen(body, lang, path, base, r"<article[ >]")
         h = head(lang, urls, title, description, image, title, ld, base, **({"robots": robots} if robots else {}))
         doc = (f'<!doctype html>\n<html lang="{lang}" data-lang="{lang}" data-static>\n<head>\n{h}\n{RESET}\n'
                f'{css_link(base)}\n{style}\n</head>\n<body>\n{body.strip()}\n{CF_ANALYTICS}\n</body>\n</html>\n')
@@ -3246,6 +3486,8 @@ def build(base, out=None):
                     courses={c: {"s": "course:" + c, "n": {l: cm[l]["name"] for l in LANGS},
                                  "u": {l: course_url(base, l, c) for l in LANGS},
                                  "c": [ch["id"] for ch in cm["chapters"] if ch.get("check", True)]} for c, cm in COURSE_LIST})
+    global PODCAST_STATE
+    PODCAST_STATE = load_podcast()
     related = pick_related(metas)
     load_blog_refs()
     problems = [build_problem(s, base, metas, books, related[s]) for s, _ in metas]
@@ -3257,13 +3499,14 @@ def build(base, out=None):
     glossary = build_glossary(problems, base)
     courses = build_courses(problems, base)
     blog = build_blog(problems, base)
+    podcast = build_podcast(problems, base)
     build_feeds(metas, base)
     build_search(metas, base)
     write_redirects(base)
 
     today = date.today().isoformat()
     entries = []
-    for urls, mod in [(hub, today), (shelf, today)] + glossary + courses + blog + [(p[2], p[1]["updated"]) for p in problems]:
+    for urls, mod in [(hub, today), (shelf, today)] + glossary + courses + blog + podcast + [(p[2], p[1]["updated"]) for p in problems]:
         for lang in LANGS:
             alts = "".join(f'\n    <xhtml:link rel="alternate" hreflang="{h}" href="{urls[h]}"/>' for h in LANGS)
             alts += f'\n    <xhtml:link rel="alternate" hreflang="x-default" href="{urls[X_DEFAULT]}"/>'
@@ -3288,7 +3531,13 @@ if __name__ == "__main__":
     ap.add_argument("--base-url", default=DEFAULT_BASE, help="public URL of the site root, ending with /")
     ap.add_argument("--out", help="write the site here instead of docs/ (for local checks)")
     ap.add_argument("--stats-api", help="answer-stats endpoint instead of STATS_API (e.g. a local worker for checks)")
+    ap.add_argument("--podcast-media", help="media host for podcast files instead of episodes.json (a local server for checks)")
+    ap.add_argument("--podcast-json", help="another episodes.json (local checks)")
     a = ap.parse_args()
     if a.stats_api is not None:
         STATS_API = a.stats_api
+    if a.podcast_media:
+        PODCAST_MEDIA = a.podcast_media
+    if a.podcast_json:
+        PODCAST = Path(a.podcast_json).resolve()
     build(a.base_url if a.base_url.endswith("/") else a.base_url + "/", a.out)
