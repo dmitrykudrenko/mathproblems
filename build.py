@@ -1449,8 +1449,8 @@ def _mark_text(doc, lang):
 # the very bottom. Filled in by build() before anything is written.
 SITE_NAV = {}
 NAV_TEXT = {
-    "uk": {"problems": "Задачі", "courses": "Курси", "glossary": "Словник", "blog": "Парадокси в житті", "blogmenu": "Блог", "continue": "Продовжити", "course": "Продовжити курс", "menu": "Меню", "nav": "Розділи"},
-    "en": {"problems": "Puzzles", "courses": "Courses", "glossary": "Glossary", "blog": "Paradoxes in real life", "blogmenu": "Blog", "continue": "Continue", "course": "Continue the course", "menu": "Menu", "nav": "Sections"},
+    "uk": {"problems": "Задачі", "courses": "Курси", "glossary": "Словник", "blog": "Парадокси в житті", "blogmenu": "Блог", "continue": "Продовжити", "course": "Продовжити курс", "menu": "Меню", "nav": "Розділи", "podcast": "Подкаст"},
+    "en": {"problems": "Puzzles", "courses": "Courses", "glossary": "Glossary", "blog": "Paradoxes in real life", "blogmenu": "Blog", "continue": "Continue", "course": "Continue the course", "menu": "Menu", "nav": "Sections", "podcast": "Podcast"},
 }
 NAV_SCRIPT = """<script>
 (function () {
@@ -1817,9 +1817,11 @@ def with_site_nav(doc, lang, path):
     me = SITE_NAV["problems"].get(rel[0]) if page else None
     if rel[0] == "courses" and rel[2:] == ("index.html",):
         me = SITE_NAV["courses"].get(rel[1])  # a course's own page, not its subpages
-    here = "blogmenu" if rel[0] == "blog" else rel[0] if rel[0] in ("courses", "glossary") else "problems" if home or me else ""
+    here = "blogmenu" if rel[0] == "blog" else rel[0] if rel[0] in ("courses", "glossary", "podcast") else "problems" if home or me else ""
     words = e(json.dumps({"cont": t["continue"], "course": t["course"]}, ensure_ascii=False))
     links = [("problems", base + LANG_PATH[lang] + "#all"), ("courses", course_url(base, lang)), ("glossary", glossary_url(base, lang)), ("blogmenu", base + LANG_PATH[lang] + "blog/")]
+    if PODCAST_STATE[1][lang]:  # the podcast once the language has a live episode
+        links.append(("podcast", base + PODCAST_PAGE[lang]))
     items = "".join(f'<a href="{u}"{" aria-current=\"page\"" if k == here else ""}>{t[k]}</a>' for k, u in links)
     data = f' data-slug="{me["s"]}" data-me="{e(json.dumps(me, ensure_ascii=False))}"' if me else ""
     nav = (f'<nav class="mp-nav" aria-label="{t["nav"]}" data-t="{words}"{data}>'
@@ -1869,7 +1871,7 @@ def build_problem(slug, base, metas, books, related):
                       f'<a class="brand" href="{hub[lang]}" style="text-decoration:none">{BRAND_MARK}{SITE_NAME[lang]}</a>', body, count=1)
         style = body[:body.index("</style>") + len("</style>")]
         body = body[len(style):]
-        body = body.replace('<header class="hero">\n  <div>', '<header class="hero">\n  <div>\n    <div class="mp-meta">' + level_badge(lang, meta["level"], hub[lang]) + course_strip(lang, slug, base) + blog_strip(lang, slug, base) + "</div>", 1)
+        body = body.replace('<header class="hero">\n  <div>', '<header class="hero">\n  <div>\n    <div class="mp-meta">' + level_badge(lang, meta["level"], hub[lang]) + course_strip(lang, slug, base) + blog_strip(lang, slug, base) + podcast_strip(lang, slug) + "</div>", 1)
         ld = {"@context": "https://schema.org", "@graph": [
             {
                 "@type": ["WebPage", "LearningResource"],
@@ -2141,10 +2143,10 @@ PODCAST_PLATFORMS = (("spotify", "Spotify"), ("apple", "Apple Podcasts"), ("yout
 PODCAST_TEXT = {
     "uk": {"eyebrow": "Подкаст", "listen": "Послухати розмову", "min": "хв", "all": "Усі епізоди",
            "lead": "{hosts} розбирають цю задачу: сперечаються, помиляються і пояснюють без формул. Зручно слухати в дорозі.",
-           "post": "{hosts} обговорюють цю статтю. Зручно слухати в дорозі.", "page": "Задача на сайті", "read": "Стаття"},
+           "post": "{hosts} обговорюють цю статтю. Зручно слухати в дорозі.", "page": "Задача на сайті", "read": "Стаття", "after": "після вашої відповіді"},
     "en": {"eyebrow": "Podcast", "listen": "Listen to the conversation", "min": "min", "all": "All episodes",
            "lead": "{hosts} take this puzzle apart: they argue, slip and explain it without formulas. Easy to follow on the road.",
-           "post": "{hosts} talk this article through. Easy to follow on the road.", "page": "The puzzle", "read": "The article"},
+           "post": "{hosts} talk this article through. Easy to follow on the road.", "page": "The puzzle", "read": "The article", "after": "after you answer"},
 }
 PODCAST_SCRIPT = """<script>
 (function () {
@@ -2177,6 +2179,13 @@ PODCAST_SCRIPT = """<script>
     a.addEventListener("ended", function () { once("end"); try { localStorage.removeItem(key()); } catch (e) {} });
   };
   [].forEach.call(document.querySelectorAll("audio.mp-pod"), window.mpPodcast);
+  // the line above the title points at the player; before the answer the player is hidden, so go to the guess
+  [].forEach.call(document.querySelectorAll(".mp-pod-link"), function (l) {
+    l.addEventListener("click", function (ev) {
+      var p = document.getElementById("listen"), g = document.querySelector(".sp-gate");
+      if (p && !p.offsetParent && g) { ev.preventDefault(); g.scrollIntoView({ behavior: "smooth", block: "start" }); }
+    });
+  });
 })();
 </script>"""
 
@@ -2248,6 +2257,16 @@ def listen_block(lang, page, base):
             f'<b>{t["listen"]} · {podcast_minutes(v)} {t["min"]}</b></div>\n  <p>{e(lead)}</p>\n'
             f'  {podcast_audio(data, lang, x, v, art)}\n  <p class="mp-listen-links">{more}</p>\n</aside>\n'
             f'{PODCAST_SCRIPT % json.dumps(STATS_API)}\n')
+
+
+def podcast_strip(lang, page):
+    """One quiet line above a problem's title: 'Podcast · 9 min, after you answer ↓', down to the player. The player
+    sits after the answer, so before it the link takes the reader to the guess (PODCAST_SCRIPT)."""
+    hit = next((v for x, v in PODCAST_STATE[1][lang] if x["page"] == page), None)
+    if not hit:
+        return ""
+    t = PODCAST_TEXT[lang]
+    return f'<a class="mp-course mp-pod-link" href="#listen"><b>{t["eyebrow"]}</b> · {podcast_minutes(hit)} {t["min"]}, {t["after"]} ↓</a>'
 
 
 def with_listen(body, lang, page, base, where):
