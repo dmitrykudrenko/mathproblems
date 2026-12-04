@@ -28,7 +28,7 @@ ALEX: The warden puts a slip of paper with a prisoner's number into each box. Sh
 
 OLIA: So my number's in there somewhere, I just don't know where.
 
-ALEX: Exactly. The prisoners go into the room one at a time. Each one may open fifty boxes, half of them, looking for their own number. Then they leave, and the room is put back exactly as it was.
+ALEX: Exactly. The prisoners go into the room one by one. Each one may open fifty boxes, half of them, looking for their own number. Then they leave, and the room is put back exactly as it was.
 
 OLIA: And if I find my number, I'm free?
 
@@ -40,7 +40,7 @@ ALEX: They can agree on a plan beforehand. But once it starts, no talking. The q
 
 OLIA: I'm scared to even do the maths.
 
-ALEX: Hold on. Now you, listening to us. What are the odds? Make your call. [pause] Three… two… one.
+ALEX: Hold on. Picture yourself in that line too, waiting for the box room. What are the odds? Make your call. [pause] Three… two… one.
 
 OLIA: Zero. Well, basically zero. Each of them has a fifty-fifty shot. It's like flipping a coin a hundred times and getting heads every single time.
 
@@ -82,9 +82,9 @@ OLIA: [pause] Oh. Hang on. Anyone else whose box is on my loop walks the exact s
 
 ALEX: [excited] There it is!
 
-OLIA: And two long loops, each over fifty, just don't fit into a hundred boxes. So either there's one long loop, and everyone on it loses, or there's no long loop at all, and everybody walks out. [laughs] I just talked myself into it.
+OLIA: And two long loops, each over fifty, just don't fit into a hundred boxes. So either there's one long loop, and everyone on it loses, or there's no long loop at all, and everybody walks out. [laughs] Okay, I believe in loops now.
 
-ALEX: Best way to be convinced. And the chance there's no long loop is thirty-one percent. Almost a third.
+ALEX: Welcome to the club. And the chance there's no long loop is thirty-one percent. Almost a third.
 
 OLIA: And my own chance?
 
@@ -106,7 +106,7 @@ OLIA: Okay. So that's it, maths guarantees us thirty-one percent.
 
 ALEX: Guaranteed. However the warden arranges the numbers, thirty-one percent is ours.
 
-OLIA: Uh, wait. However he arranges them?
+OLIA: However he arranges them? Bold.
 
 ALEX: What?
 
@@ -114,9 +114,9 @@ OLIA: What if the warden knows our plan? He's not stupid. He arranges the number
 
 ALEX: [pause] Hmm… Then everyone opens fifty boxes of their loop and never reaches their number. A certain loss.
 
-OLIA: Ha! One all.
+OLIA: So our rescuer just locked the door himself.
 
-ALEX: [laughs] One all. I forgot the condition: the numbers are random, and the warden doesn't know the plan. But there is a defence. Before they start, the prisoners secretly agree on a new numbering of the boxes. Say, their "box one" is really box thirty-seven.
+ALEX: [laughs] And handed the warden the key. I forgot the condition: the numbers are random, and the warden doesn't know the plan. But there is a defence. Before they start, the prisoners secretly agree on a new numbering of the boxes. Say, their "box one" is really box thirty-seven.
 
 OLIA: And the warden doesn't have that table.
 
@@ -140,24 +140,24 @@ ALEX: A hundred numbers can go into a hundred boxes in so many ways that the num
 
 OLIA: [sighs] And in about a third of them, we're free.
 
-ALEX: That's it.
+ALEX: That's it. Now your exit exam: four points and you walk free.
 
-OLIA: Okay, let me sum up, and you check me. One: each prisoner has a fifty-fifty chance, whatever they do.
+OLIA: One: each prisoner has a fifty-fifty chance, whatever they do.
 
-ALEX: Check.
+ALEX: Correct.
 
 OLIA: Two: you can only multiply chances when they're independent. At random, it's basically zero.
 
-ALEX: Check.
+ALEX: Next.
 
 OLIA: Three: the loop plan. Open your own box, follow the slips, and everyone on the same loop wins or loses together. There's no long loop almost a third of the time, with a hundred prisoners or a million.
 
-ALEX: Check.
+ALEX: Lovely.
 
 OLIA: And four: if the warden knows the plan, secretly renumber the boxes.
 
-ALEX: Your goal of the day. Check. On the site you can be a prisoner yourself in a smaller prison with twenty boxes, and run thousands of arrangements. You can even check it at home with an ordinary deck of cards: ten cards become ten boxes. Just not while driving. The link is in the description.
+ALEX: And that point you squeezed out of me yourself. Exam passed. On the site, be a prisoner yourself in a smaller prison with twenty boxes, and run thousands of arrangements. You can even check it at home with an ordinary deck of cards: ten cards become ten boxes. Just not while driving. The link is in the description.
 
-OLIA: And I'm running next year's Secret Santa in loops. Let my colleagues think I know something. [laughs]
+OLIA: You know, that YouTube channel was right. I know the answer now, and it still feels impossible.
 
-ALEX: Bye, Olia. And everyone else: next time the odds look like zero, ask whether you can tie everyone's fate together.
+ALEX: [laughs] Then our work here is done.

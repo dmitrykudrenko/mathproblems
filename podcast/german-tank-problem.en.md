@@ -32,7 +32,7 @@ ALEX: You come across four tanks. Their numbers are four, ten, fifteen and sixty
 
 OLIA: One number?
 
-ALEX: One number. And now you, listening to us. Four, ten, fifteen, sixty. How many tanks in total? Make your call. [pause] Three… two… one.
+ALEX: One number. And everyone listening gets one shot too. Four, ten, fifteen, sixty. How many tanks in total? Make your call. [pause] Three… two… one.
 
 OLIA: Sixty. Come on: I've seen tank number sixty, and nothing higher. Why invent tanks nobody has ever seen?
 
@@ -54,7 +54,7 @@ OLIA: Five gaps.
 
 ALEX: And random numbers have no reason to bunch up on the left or on the right. So on average, all five gaps are the same size. You can see four of them. The fifth, the one after sixty, is hidden.
 
-OLIA: Wait, let me do it. I look at the gaps between my numbers and add the same again on top.
+OLIA: Okay, I'm counting. I look at the gaps between my numbers and add the same again on top.
 
 ALEX: Be my guest.
 
@@ -86,17 +86,17 @@ OLIA: So more tanks, more precise.
 
 ALEX: And much faster than in polls. Four times more tanks, and the error drops almost four times. The edge of a numbered row shows up really well. And the best part: the formula doesn't care where the numbers come from. Grab any plates off the battlefield, plug them in, done.
 
-OLIA: Uh, wait. Not any plates.
+OLIA: No, not just any plates.
 
 ALEX: Why not?
 
 OLIA: At the start you said every tank was equally likely to fall into my hands. But in a war? Older tanks have been fighting longer. They've had more chances to get knocked out and captured.
 
-ALEX: [pause] Hmm… Fair. Then low numbers turn up more often in the sample, and the estimate comes out too low.
+ALEX: [pause] Hmm… That one went straight through my armour. Then low numbers turn up more often in the sample, and the estimate comes out too low.
 
-OLIA: Ha! One all.
+OLIA: I'm counting that as one captured tank.
 
-ALEX: [laughs] One all. And that's not all. If each factory or batch gets its own block of numbers, the row no longer runs one, two, three without gaps. And if the numbering doesn't start at one, you have to estimate the bottom end too.
+ALEX: [laughs] An old one with a low serial, I bet. And that's not all. If each factory or batch gets its own block of numbers, the row no longer runs one, two, three without gaps. And if the numbering doesn't start at one, you have to estimate the bottom end too.
 
 OLIA: So how did they actually manage?
 
@@ -122,26 +122,26 @@ OLIA: [laughs] They beat military intelligence and put the formula in a footnote
 
 ALEX: Modest people. Later the same method was used on V-two rockets, and much later on Commodore sixty-four home computers. It gave twelve and a half million, in line with the low-end estimates.
 
-OLIA: Okay, let me sum up, and you check me. One: the biggest number you've seen is almost always smaller than the truth.
+OLIA: Recap by serial number. Number one: the biggest number you've seen is almost always smaller than the truth.
 
-ALEX: Check.
+ALEX: Yes.
 
-OLIA: Two: four numbers cut the row into five gaps, equal on average. One hides above the maximum, so you add it. Sixty plus fourteen, seventy-four.
+OLIA: Number two: four numbers cut the row into five gaps, equal on average. One hides above the maximum, so you add it. Sixty plus fourteen, seventy-four.
 
-ALEX: Check.
+ALEX: Seventy-four, exactly.
 
-OLIA: Three: the formula assumes every tank had the same chance of being captured. If old tanks get caught more often, it comes out too low.
+OLIA: Number three: the formula assumes every tank had the same chance of being captured. If old tanks get caught more often, it comes out too low.
 
-ALEX: Your goal of the day. Check.
+ALEX: And number three is your captured tank.
 
-OLIA: And four: a few serial plates can beat a whole intelligence service.
+OLIA: And number four: a few serial plates can beat a whole intelligence service.
 
-ALEX: [laughs] The headline. On the site you can play against the formula: capture tanks one at a time, name your number, and see who's closer. There's a simulation with a hundred thousand samples, and a way to count xkcd comics from a few random ones. The link is in the description.
+ALEX: [laughs] Don't tell the intelligence people. On the site, play against the formula: capture tanks one by one, name your number, and see who's closer. There's a simulation with a hundred thousand samples, and a way to count xkcd comics from a few random ones. The link is in the description.
 
-OLIA: And I'm off to estimate how many coffees my café sells. From the number on my receipt.
+OLIA: Now I'm going to estimate how many coffees my café sells. From the number on my receipt.
 
 ALEX: One receipt? Get at least four.
 
 OLIA: [laughs] Four coffees isn't statistics, that's a hand tremor.
 
-ALEX: Bye, Olia. And everyone else: next time you see a number on something, remember the ones behind it you haven't seen.
+ALEX: I'll admit it: I look at every number on a receipt now too. And see all the ones behind it I never saw.

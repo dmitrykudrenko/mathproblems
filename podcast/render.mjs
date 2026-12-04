@@ -47,6 +47,13 @@ for (const l of lines) {
 
 const OUT = join(HERE, 'out'), CACHE = join(OUT, 'cache');
 mkdirSync(CACHE, { recursive: true });
+// DRY=1 only counts the characters still to voice (about the credits a render will cost) and stops.
+if (process.env.DRY) {
+  const todo = chunks.map(c => JSON.stringify({ model_id: 'eleven_v3', inputs: c }))
+    .filter(body => !existsSync(join(CACHE, createHash('sha1').update(body).digest('hex').slice(0, 16) + '.mp3')));
+  console.log(`${slug}-${lang}: ${todo.length}/${chunks.length} chunks, ${todo.reduce((s, b) => s + JSON.parse(b).inputs.reduce((t, l) => t + l.text.length, 0), 0)} chars to voice`);
+  process.exit(0);
+}
 const files = [];
 for (const [i, inputs] of chunks.entries()) {
   const body = JSON.stringify({ model_id: 'eleven_v3', inputs });

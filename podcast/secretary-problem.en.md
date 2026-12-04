@@ -36,9 +36,9 @@ ALEX: Exactly. And you only win if you hire the single best of all hundred. The 
 
 OLIA: Strict.
 
-ALEX: Question: you come up with the smartest strategy possible. How likely is it to land the best candidate? And now you, listening. Pick a number. [pause] Three… two… one.
+ALEX: Question: you come up with the smartest strategy possible. How likely is it to land the best candidate? Listeners, you're on the hiring panel too. Pick a number. [pause] Three… two… one.
 
-OLIA: One percent. One best out of a hundred. Strategy won't help here, it's a lottery. However clever you are, you can't see who's coming next.
+OLIA: One percent. One best in a hundred. Strategy won't help here, it's a lottery. However clever you are, you can't see who's coming next.
 
 ALEX: Sounds logical.
 
@@ -72,13 +72,13 @@ ALEX: That's the second trap. So here's the rule. For the first part of the time
 
 OLIA: And how long do I look?
 
-ALEX: Thirty-seven percent. Out of a hundred candidates, you let the first thirty-seven go. And in the search for a partner from eighteen to forty, that thirty-seven percent runs out at about twenty-six.
+ALEX: Thirty-seven percent. Of a hundred candidates, you let the first thirty-seven go. And in the search for a partner from eighteen to forty, that thirty-seven percent runs out at about twenty-six.
 
 OLIA: [laughs] So until twenty-six I can play the field, because it's research.
 
 ALEX: That's what the book Algorithms to Live By says. I'm only quoting.
 
-OLIA: Hang on, I want to check it's not magic. Forget your thirty-seven. Say I'm lazy and just let half of them go. I look at fifty, then take the first one who beats them all.
+OLIA: I'm not taking your word for it. Let me check it's not magic. Forget your thirty-seven. Say I'm lazy and just let half of them go. I look at fifty, then take the first one who beats them all.
 
 ALEX: Go on.
 
@@ -94,13 +94,13 @@ OLIA: And picking at random out of a thousand?
 
 ALEX: One tenth of a percent. The rule still gives you almost thirty-seven.
 
-OLIA: [sighs] I can hear my "lottery" quietly leaving the room.
+OLIA: [sighs] Goodbye, my "lottery."
 
 ALEX: Now the bad news. Thirty-seven is your chance of winning. The rest of the time even the best strategy loses.
 
 OLIA: How?
 
-ALEX: In about another thirty-seven cases out of a hundred, the best one was among the people you let go. Then nobody beats the bar, and you end up at the very last candidate.
+ALEX: In about another thirty-seven cases in a hundred, the best one was among the people you let go. Then nobody beats the bar, and you end up at the very last candidate.
 
 OLIA: And take whoever's left.
 
@@ -108,19 +108,19 @@ ALEX: And in roughly a quarter of cases, the first one to beat the bar isn't the
 
 OLIA: So I still lose more often than I win. But I lose smart.
 
-ALEX: [laughs] You lose with the best odds in the world. So the rule is simple: whatever you're looking for, let the first thirty-seven percent go.
+ALEX: [laughs] You lose with the best odds in the world. So, the rule: whatever you're looking for, let the first thirty-seven percent go.
 
-OLIA: Uh, wait. Whatever I'm looking for?
+OLIA: Hang on. Whatever I'm looking for?
 
 ALEX: Sure.
 
 OLIA: You said yourself: I only win with the very best. But I don't need the best secretary in the universe. Anyone from the top three will do.
 
-ALEX: [pause] Hmm… Then you're right. Different goal, different cutoff. If anyone from the top three will do, you should skip fewer, about a quarter, twenty-six out of a hundred. And then you get someone from the top three about sixty percent of the time.
+ALEX: [pause] Hmm… Fair enough. Different goal, different cutoff. If anyone from the top three will do, you should skip fewer, about a quarter, twenty-six of the hundred. And then you get someone from the top three in about sixty percent of cases.
 
-OLIA: Ha! One all.
+OLIA: Good. Then twenty-six for me.
 
-ALEX: [laughs] One all. And that's a real trap in business. A company usually needs one of the best, not the one and only best. Thirty-seven percent is for "the best or nothing."
+ALEX: Twenty-six. And that's a real trap in business. A company usually needs one of the best, not the one and only best. Thirty-seven percent is for "the best or nothing."
 
 OLIA: So how do people actually play this? Do they hold out for thirty-seven?
 
@@ -144,28 +144,28 @@ ALEX: No. The puzzle only became widely known about three and a half centuries l
 
 OLIA: Wait, thirty-seven percent of eleven is about four. So he looked at the first four, and number five came right after them.
 
-ALEX: [laughs] A coincidence, but a nice one.
+ALEX: [laughs] A coincidence, but a nice one. Now your own interview: what are you taking away from today?
 
-OLIA: Okay, let me sum up, and you check me. One: even with no going back, you can find the best of a hundred not one time in a hundred, but thirty-seven.
+OLIA: One: even with no going back, you can find the best of a hundred not one time in a hundred, but thirty-seven.
 
-ALEX: Check.
+ALEX: Accepted.
 
 OLIA: Two: for the first thirty-seven percent, you don't pick anyone, you learn the level. Then you take the first one who beats them all.
 
-ALEX: Check.
+ALEX: Good.
 
 OLIA: Three: if anyone from the top three will do, I skip fewer, about a quarter.
 
-ALEX: Your goal of the day. Check.
+ALEX: You moved that line today, not me.
 
 OLIA: And four: people stop too early, because searching is tiring.
 
-ALEX: The most honest point. And a bonus to finish. Martin Gardner brought this puzzle to a wide audience in nineteen sixty, in his column on mathematical games. In his version it was the game of googol: people write any numbers on slips of paper, as big as a googol if they like, and you have to stop on the largest.
+ALEX: [laughs] Especially at interview thirty-seven. And a bonus to finish. Martin Gardner brought this puzzle to a wide audience in nineteen sixty, in his column on mathematical games. In his version it was the game of googol: people write any numbers on slips of paper, as big as a googol if they like, and you have to stop on the largest.
 
 OLIA: A googol is the one with a hundred zeros?
 
-ALEX: That's the one. And the rule is the same: thirty-seven percent. On the site you can hire a secretary from twenty candidates yourself, then see how the rule would have played the same queues. The link is in the description.
+ALEX: That's the one. And the rule is the same: thirty-seven percent. On the site, hire a secretary from twenty candidates yourself, then see how the rule would have played the same queues. The link is in the description.
 
-OLIA: And I'm off to check whether I'm past my thirty-seven percent. [laughs]
+OLIA: So, are you past your thirty-seven percent yet?
 
-ALEX: Bye, Olia. And everyone else: next time you're choosing a flat or a candidate, look around a little first.
+ALEX: [laughs] No comment. And you, when you're choosing a flat or a candidate, look around a little first.

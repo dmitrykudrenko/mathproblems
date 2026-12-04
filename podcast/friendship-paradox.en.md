@@ -32,7 +32,7 @@ ALEX: Exactly. And here's the question. Take any ordinary group: a class, an off
 
 OLIA: About half. Friends are ordinary people too. Some get lucky, some don't, it evens out.
 
-ALEX: Hold on. Now you, listening. A minority, half, a majority, or nearly everyone? Make your call. [pause] Three… two… one.
+ALEX: Hold on. Listeners vote too, and so do all their friends. A minority, half, a majority, or nearly everyone? Make your call. [pause] Three… two… one.
 
 OLIA: I'm sticking with half. It's only fair. Everyone can't be more popular than everyone.
 
@@ -66,15 +66,15 @@ OLIA: Like a raffle where the popular kids get more tickets.
 
 ALEX: [excited] Exactly! Every friendship is a ticket.
 
-OLIA: Wait, let me do it myself. A random person is like a name from the phone book: everyone's in there once. A random friend is a name from someone's friend list. And the life of the party is on there a hundred times, the quiet neighbour once. [pause] So a random friend almost always turns out more popular. [laughs] I just talked myself into it.
+OLIA: Oh, I see it. A random person is like a name from the phone book: everyone's in there once. A random friend is a name from someone's friend list. And the life of the party is on there a hundred times, the quiet neighbour once. [pause] So a random friend almost always turns out more popular. [laughs] Poor quiet neighbour.
 
-ALEX: Best way to be convinced. On the site there's a simulated network of three thousand people where the average person has six friends, and their random friend has about sixteen.
+ALEX: The quiet neighbour doesn't mind. On the site there's a simulated network of three thousand people where the average person has six friends, and their random friend has about sixteen.
 
 OLIA: Sixteen! So my six is actually perfectly normal.
 
-ALEX: Totally normal. So the rule is simple: no matter what, your friends are always more popular than you. In any group at all.
+ALEX: Totally normal. So here's the rule: no matter what, your friends are always more popular than you. In any group at all.
 
-OLIA: Uh, wait. Not in any group.
+OLIA: Nope. Not in any group.
 
 ALEX: Why not?
 
@@ -86,9 +86,9 @@ OLIA: Ha! So, not always.
 
 ALEX: [laughs] Fair enough. The paradox needs inequality. If everyone has the same number of friends, it disappears. The site even has a switch for it: a "fair" network where everyone has exactly four friends. And there, it's a draw for everyone.
 
-OLIA: One all.
+OLIA: Finally, a draw with my friends.
 
-ALEX: One all. But fair networks almost never happen in real life. Friends, followers, co-authors, flights between cities: everywhere there's a Martha.
+ALEX: Enjoy it, because fair networks almost never happen in real life. Friends, followers, co-authors, flights between cities: everywhere there's a Martha.
 
 OLIA: So where did this paradox come from?
 
@@ -146,22 +146,20 @@ OLIA: So if I'm launching a referral programme, I don't hunt for stars. I ask a 
 
 ALEX: And start with the people they recommend. Then compare against a random pick, to check it actually worked.
 
-OLIA: Okay, let me sum up, and you check me. One: nearly everyone's friends are more popular than they are. About ninety percent.
+OLIA: Four things I'm telling my friends tonight. One: nearly everyone's friends are more popular than they are. About ninety percent.
 
-ALEX: Check.
+ALEX: Yep.
 
 OLIA: Two: it's not about me. A person with fifty friends is on fifty lists, so popular people turn up among friends more often.
 
-ALEX: Check.
+ALEX: Exactly.
 
 OLIA: Three: if everyone has the same number of friends, the paradox disappears. It needs inequality.
 
-ALEX: Your goal of the day. Check.
+ALEX: That one you proved to me with four school friends.
 
 OLIA: And four: if you want to find someone early, ask people about their friends. Whether it's flu or coupons.
 
-ALEX: Check. On the site there's a network of thirty-six people: tap anyone and compare them with their friends. You can also build networks of thousands and watch the paradox grow with inequality. The link is in the description.
+ALEX: And send them the link. On the site there's a network of thirty-six people: tap anyone and compare them with their friends. You can also build networks of thousands and watch the paradox grow with inequality. The link is in the description.
 
-OLIA: And I'm going to count my friends again. Actually, no. I'll count Martha's. [laughs]
-
-ALEX: Bye, Olia. And everyone else: don't hold it against your friends. They're not more popular. It's just the average.
+OLIA: You promised to offend me, and it went the other way: I'm not sore at my friends anymore. They're not more popular, it's just the average. Bye, everyone!

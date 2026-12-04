@@ -44,7 +44,7 @@ ALEX: The question: what's the chance you're really ill?
 
 OLIA: That's not even a question.
 
-ALEX: Hold on. You first, listening to us. The test is ninety-nine percent accurate, the result is positive. What's the chance the person is ill? Make your call. [pause] Three… two… one.
+ALEX: Hold on. Our listeners get to make their own diagnosis first. The test is ninety-nine percent accurate, the result is positive. What's the chance the person is ill? Make your call. [pause] Three… two… one.
 
 OLIA: Ninety-nine percent. The test is ninety-nine percent accurate, so I'm ninety-nine percent ill. I'm cancelling my vacation.
 
@@ -86,7 +86,7 @@ OLIA: And I don't know which half I'm in.
 
 ALEX: Exactly. Fifty-fifty.
 
-OLIA: Wait, I want to feel this myself. The ill are few, one in a hundred. The test almost never misses them, but there just aren't many of them! The healthy are a huge crowd, ninety-nine times bigger. The test is rarely wrong about them, one time in a hundred. But one in a hundred of a huge crowd is as many people as all the ill put together.
+OLIA: Let me put it in my own words. The ill are few, one in a hundred. The test almost never misses them, but there just aren't many of them! The healthy are a huge crowd, ninety-nine times bigger. The test is rarely wrong about them, one time in a hundred. But one in a hundred of a huge crowd is as many people as all the ill put together.
 
 ALEX: [excited] Exactly!
 
@@ -98,7 +98,7 @@ OLIA: And they sound so alike that the brain just glues them together.
 
 ALEX: It glues them together. And forgets how rare the disease is in the first place. So the takeaway is simple: a positive result from a test like this is worthless. It's a coin toss.
 
-OLIA: Uh, wait. No.
+OLIA: Sorry, doctor, but no.
 
 ALEX: Why not?
 
@@ -110,9 +110,9 @@ OLIA: And another thing. You said it yourself at the start: I was tested at a ro
 
 ALEX: [pause] Yeah, you're right. I set that condition myself and then forgot it. The answer depends on the chance you start from. If you came in with symptoms, you start somewhere else, and you end somewhere else.
 
-OLIA: Ha! One all.
+OLIA: It's fine, the patient isn't offended. Just read the chart first next time.
 
-ALEX: [laughs] One all. And one more thing. If after the first positive you take a second test, an independent one, and it's positive too, the chance jumps from fifty to ninety-nine percent.
+ALEX: [laughs] Promise. And one more thing. If after the first positive you take a second test, an independent one, and it's positive too, the chance jumps from fifty to ninety-nine percent.
 
 OLIA: Okay, then I'm allowed to worry.
 
@@ -158,26 +158,26 @@ OLIA: And the team stops reading the alerts.
 
 ALEX: They do. And the one real incident drowns among the false ones. Same puzzle: the event is rare, so even an accurate detector is mostly crying wolf.
 
-OLIA: Okay, let me sum up, and you check me. One: a test's accuracy is not your chance of being ill. It answers a different question.
+OLIA: Let me write myself a prescription for this one. One: a test's accuracy is not your chance of being ill. It answers a different question.
 
-ALEX: Check.
+ALEX: Yes.
 
 OLIA: Two: count people, not percentages. Ten thousand people: ninety-nine ill with a positive, ninety-nine healthy with a positive.
 
-ALEX: Check.
+ALEX: Right.
 
 OLIA: Three: a positive test is not a coin toss. It pushes the chance up a lot, and how far depends on where you start. A check-up and a doctor's visit with symptoms are different starting points.
 
-ALEX: Your goal of the day. Check.
+ALEX: And that one was your diagnosis of me. Accepted.
 
 OLIA: And four: the rarer the thing you're looking for, the more false alarms. At the clinic or at work.
 
-ALEX: Check. And one last thing: the formula that does all this is called Bayes' theorem. Thomas Bayes, an English minister and mathematician, died in seventeen sixty-one. His friend Richard Price found the work among his papers, and it was published two years later.
+ALEX: Agreed. And one last thing: the formula that does all this is called Bayes' theorem. Thomas Bayes, an English minister and mathematician, died in seventeen sixty-one. His friend Richard Price found the work among his papers, and it was published two years later.
 
 OLIA: So Bayes never got to see his own biggest result.
 
-ALEX: He didn't. But the result still works, in spam filters for example: every word in an email nudges the chance that it's spam. On the site you can test a crowd of a thousand people, pick random people with a positive result, and see who they really are. Or run a hundred thousand tests and play with how rare the disease is. The link is in the description.
+ALEX: He didn't. But the result still works, in spam filters for example: every word in an email nudges the chance that it's spam. On the site, test a crowd of a thousand people, pick random people with a positive result, and see who they really are. Or run a hundred thousand tests and play with how rare the disease is. The link is in the description.
 
-OLIA: And I'm off to un-cancel my vacation.
+OLIA: One last question, doctor: can I book my vacation now?
 
-ALEX: Bye, Olia. And everyone else: next time you hear "ninety-nine percent accurate," ask how many of us are really ill.
+ALEX: Book it. But get a second test first, with a different method.

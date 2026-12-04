@@ -32,13 +32,13 @@ ALEX: A colander. Now the catch. There's only enough armour for two of the five 
 
 OLIA: Fuselage and wings. Obviously. That's where the bullets go.
 
-ALEX: Hold on. Now you, listening. Where does the armour go? Make your call. [pause] Three… two… one.
+ALEX: Hold on. Everyone listening is a general today. Where does the armour go? Make your call. [pause] Three… two… one.
 
 OLIA: And I can explain. Armour is there to cover the holes. Most holes means most danger.
 
 ALEX: Great. That's how the military reasoned, according to the story. And the mathematician Abraham Wald would say: put it on the engines and the cockpit.
 
-OLIA: Where there are hardly any holes? Alex, that sounds like a joke.
+OLIA: Where there are hardly any holes? Alex, you must be joking.
 
 ALEX: [laughs] Let's push it to the extreme. Imagine any hit on an engine brings the plane down instantly. How many engine holes would you find on the planes that came back?
 
@@ -62,7 +62,7 @@ OLIA: And the other eighty-four?
 
 ALEX: Went down with their planes. These numbers are a model, by the way, not wartime statistics. But the logic is the same.
 
-OLIA: Hang on, let me do it myself. Every hole on a returning plane is like a receipt: "Got hit here, made it home." The fuselage is covered in receipts. So the fuselage survives hits. The engines have almost no receipts, because after an engine hit there's nobody left to bring the receipt back. [pause] [laughs] I just talked myself into it. And I'm a little embarrassed about my fuselage.
+OLIA: Here's how I see it. Every hole on a returning plane is like a receipt: "Got hit here, made it home." The fuselage is covered in receipts. So the fuselage survives hits. The engines have almost no receipts, because after an engine hit there's nobody left to bring the receipt back. [pause] [laughs] The general has changed her mind. And I'm a little embarrassed about my fuselage.
 
 ALEX: Don't be. You've just said the key thing: lots of holes means "you can survive this."
 
@@ -70,13 +70,13 @@ OLIA: Okay. So what's the rule?
 
 ALEX: Simple. Wherever there are the fewest holes, that's where the armour goes. Look at the diagram, find the cleanest spot, armour it.
 
-OLIA: Uh, wait. It's not that simple.
+OLIA: No, no, it's not that simple.
 
 ALEX: Why not?
 
 OLIA: Because the cockpit is small. However evenly the bullets fly, a small part gets hit less. If a part is the size of your hand, of course it has few holes. That doesn't prove anything.
 
-ALEX: [pause] Hmm… Fair point. You compare holes with area, not with each other.
+ALEX: [pause] Hmm… Good shot. You compare holes with area, not with each other.
 
 OLIA: Ha!
 
@@ -86,9 +86,9 @@ OLIA: So it's got even more than it should. Because all those planes made it hom
 
 ALEX: Right. And one more condition: the bullets have to land evenly. If the enemy were deliberately aiming at the engines, holes would be missing there for other reasons.
 
-OLIA: One all.
+OLIA: So your rule had a few holes in it too.
 
-ALEX: [laughs] One all. Now, about Wald himself. He worked in the Statistical Research Group at Columbia University. In nineteen forty-three he wrote eight technical memoranda on how to estimate a plane's vulnerability from the damage on the ones that survived.
+ALEX: [laughs] But it made it back to base. Now, about Wald himself. He worked in the Statistical Research Group at Columbia University. In nineteen forty-three he wrote eight technical memoranda on how to estimate a plane's vulnerability from the damage on the ones that survived.
 
 OLIA: And they say: "Armour the engines"?
 
@@ -138,22 +138,22 @@ OLIA: [laughs] So "used the feature" is just the planes that came back.
 
 ALEX: Same planes. So you compare people who stayed equally long. And to prove the feature keeps people, you need an experiment: show it to only part of the new users.
 
-OLIA: Okay, let me sum up, and you check me. One: holes on the planes that came back are hits the plane survived. The armour goes where holes are missing.
+OLIA: Flight debrief. One: holes on the planes that came back are hits the plane survived. The armour goes where holes are missing.
 
-ALEX: Check.
+ALEX: Spot on.
 
 OLIA: Two: compare holes with area, not with each other. A small part with few holes proves nothing by itself.
 
-ALEX: Your goal of the day. Check.
+ALEX: And that hole in my rule, you found it.
 
 OLIA: Three: Wald calculated vulnerability. The armour advice and the red dots were added to his story later.
 
-ALEX: Check.
+ALEX: Sadly, yes.
 
 OLIA: And four: cats, funds, users. Before you trust the data, ask who's missing from it.
 
-ALEX: Check. On the site you can pick where to put the armour yourself, send a hundred bombers on a mission, and see where the ones that didn't come back were hit. The link is in the description.
+ALEX: Smooth landing. The site lets you choose where the armour goes, send a hundred bombers on a mission, and see where the ones that didn't come back were hit. The link is in the description.
 
-OLIA: And I'm off to check the window by my cat. I don't want him ending up in anyone's sample. [laughs]
+OLIA: I need to check the window by my cat. I don't want him ending up in anyone's sample.
 
-ALEX: Bye, Olia. And everyone else: next time someone shows you a success story, remember the planes that didn't come back.
+ALEX: Go. And for everyone else, a question for the road. When someone shows you a success story, ask: who didn't make it back?
