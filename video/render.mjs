@@ -1,9 +1,10 @@
 // node render.mjs <scene> [uk|en|all] [--frames t1,t2,...]
-// Fits the scene to its narration clips, renders 1080x1920 frames with @napi-rs/canvas,
+// node render.mjs <long-scene> en --dub uk: a second-language audio track for YouTube, laid on the en picture's timeline
+// Fits the scene to its narration clips, renders its frames (1080x1920 shorts, 1920x1080 long videos) with @napi-rs/canvas,
 // synthesises the sound track from the scene's cues, and mixes voice + sound + video
 // with ffmpeg into out/<scene>-<lang>.mp4.
 import { createCanvas, GlobalFonts } from '@napi-rs/canvas';
-import { spawn } from 'child_process';
+import { spawn, spawnSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -28,13 +29,48 @@ fs.mkdirSync(`${dir}/out`, { recursive: true });
 
 const canvas = createCanvas(W, H), ctx = canvas.getContext('2d');
 
+// --dub <lang>: the other language's narration on this language's picture, as an audio-only file of the same length
+// (YouTube's extra audio tracks must match the video). Each line starts with its own beat, or right after the
+// previous line if that ran over; the take is sped up a little (TEMPO) so it keeps pace. The text must already fit.
+const di = process.argv.indexOf('--dub');
+if (di > 0) {
+  const base = langs[0], dub = process.argv[di + 1], TEMPO = 1.05;
+  const S = scene.setTimeline((await clips(dir, name, base, scene.VOICE[base], scene.CHUNKS)).map(v => v.dur));
+  const DURATION = scene.DURATION, beat = [...S.voice];
+  const wav = `${dir}/out/${name}-${base}.wav`;
+  fs.writeFileSync(wav, soundtrack(scene.cues(base), DURATION));
+  const voice = await clips(dir, name, dub, scene.VOICE[dub], scene.CHUNKS);
+  // a line that would still overrun its beat is sped up a bit more, alone, up to MAX
+  const MAX = 1.12, next = i => (i + 1 < beat.length ? beat[i + 1] : DURATION) - .1;
+  let end = 0;
+  const tempo = [], starts = voice.map((v, i) => {
+    const s = Math.max(beat[i], end + .1);
+    tempo[i] = Math.min(MAX, Math.max(TEMPO, v.dur / Math.max(.1, next(i) - s)));
+    end = s + v.dur / tempo[i]; return s;
+  });
+  tempo.forEach((k, i) => k > TEMPO + .001 && console.log(`  line ${i + 1} at ${k.toFixed(2)}x`));
+  const lags = starts.map((s, i) => s - beat[i]);
+  console.log(`${dub} on ${base}: ${DURATION}s, last line ends ${end.toFixed(1)}s, max lag ${Math.max(...lags).toFixed(1)}s`);
+  lags.forEach((l, i) => l > .6 && console.log(`  line ${i + 1} starts ${l.toFixed(1)}s late`));
+  const out = `${dir}/out/${name}-${base}-dub-${dub}.m4a`;
+  const r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', wav, ...voice.flatMap(v => ['-i', v.file]),
+    '-filter_complex', mix(voice, starts, 1, tempo), '-map', '[a]', '-t', String(DURATION), '-c:a', 'aac', '-b:a', '192k', out], { stdio: 'inherit' });
+  fs.unlinkSync(wav);
+  if (r.status) throw new Error('ffmpeg');
+  console.log(out);
+  process.exit(0);
+}
+
 for (const lang of langs) {
-  const voice = await clips(dir, name, lang, scene.VOICE[lang]);
+  const voice = await clips(dir, name, lang, scene.VOICE[lang], scene.CHUNKS);
   const S = scene.setTimeline(voice.map(v => v.dur));
   const DURATION = scene.DURATION;
   console.log(`${lang}: ${DURATION}s, voice: ${[...new Set(voice.map(v => v.source))].join(' + ')}`);
   if (fi > 0) {                              // stills for review
-    for (const t of process.argv[fi + 1].split(',').map(Number)) {
+    // `--frames beats`: one still per beat, late in it (pictures built up), for a long video's review
+    const arg = process.argv[fi + 1];
+    const times = arg === 'beats' ? S.start.map((s, i) => +(s + .8 * (S.end[i] - s)).toFixed(2)) : arg.split(',').map(Number);
+    for (const t of times) {
       scene.draw(ctx, t, lang);
       fs.writeFileSync(`${dir}/out/${name}-${lang}-${t}.png`, canvas.toBuffer('image/png'));
     }
@@ -46,7 +82,7 @@ for (const lang of langs) {
   const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error',
     '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${W}x${H}`, '-r', String(FPS), '-i', '-',
     '-i', wav, ...voice.flatMap(v => ['-i', v.file]),
-    '-filter_complex', mix(voice, S.voice), '-map', '0:v', '-map', '[a]',
+    '-filter_complex', mix(voice, S.voice, 2), '-map', '0:v', '-map', '[a]',
     '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'medium',
     '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out], { stdio: ['pipe', 'inherit', 'inherit'] });
   const frames = Math.round(DURATION * FPS);
@@ -62,12 +98,14 @@ for (const lang of langs) {
 }
 
 // sound track ducked under the voice; each clip placed at its start time
-function mix(voice, starts) {
-  const parts = ['[1:a]volume=0.5[m]'];
+// first: the input number of the first voice clip (the sound track is the one before it)
+function mix(voice, starts, first = 2, tempo = 1) {
+  const k = i => (Array.isArray(tempo) ? tempo[i] : tempo);
+  const parts = [`[${first - 1}:a]volume=0.5[m]`];
   voice.forEach((_, i) => {
     const ms = Math.round(starts[i] * 1000);
-    parts.push(`[${i + 2}:a]aresample=48000,aformat=channel_layouts=stereo,adelay=${ms}|${ms},volume=1.0[v${i}]`);
+    parts.push(`[${i + first}:a]aresample=48000,aformat=channel_layouts=stereo,${k(i) !== 1 ? `atempo=${k(i).toFixed(3)},` : ''}adelay=${ms}|${ms},volume=1.0[v${i}]`);
   });
-  parts.push(`[m]${voice.map((_, i) => `[v${i}]`).join('')}amix=inputs=${voice.length + 1}:normalize=0:duration=first,alimiter=limit=0.8[a]`);
+  parts.push(`[m]${voice.map((_, i) => `[v${i}]`).join('')}amix=inputs=${voice.length + 1}:normalize=0:duration=first,alimiter=limit=0.8${scene.HEADROOM ? `,volume=${scene.HEADROOM}` : ''}[a]`);
   return parts.join(';');
 }

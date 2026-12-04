@@ -94,6 +94,8 @@ Extra, while «Sunrise on the Reaping» is in cinemas (a second short that day, 
 
 Second extra on 12-01, 13:00 Lisbon: reel #22 movie-hunger-games-reaping (section 1, the reaping: insight with the answer, then «pick your family» in the article).
 
+First long horizontal video, 12-03: long-hunger-games (the whole blog/hunger-games-game-theory article, 11 min) on YouTube https://www.youtube.com/watch?v=jXG1htIDBlo, English with a Ukrainian dub track (`node render.mjs long-hunger-games en --dub uk`), Ukrainian title, description with chapters and cover in Studio → Мови. One channel for both languages, no separate UA channel.
+
 Two shorts about one problem stay at least a week apart (birthday 11-15 / 11-28, Monty Hall 11-15 / 11-21 / 11-30, tanks 11-18 / 11-29).
 
 ## Captions (English)

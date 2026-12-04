@@ -28,3 +28,13 @@ Vertical shorts (1080×1920, 30 fps, uk + en) in the site's style, rendered from
 4. Render stills of every scene (`VOICE=draft node render.mjs <slug> uk --frames …`: system voice, no ElevenLabs calls while the text changes) in both languages and look at them: text inside 80–1000 px across and 230–1540 px down (Shorts/Reels/TikTok cover the rest), nothing cut off, English lines wrap.
 5. Add `COVER` (a frame with the signature object, a hook of 2–6 words) and render the covers; look at them next to the others: one series, each in its own colour.
 6. Render both mp4s, check `max_volume` stays below 0 dB, and send them to Dmytro: he checks the Ukrainian stress and the voice by ear. A wrong word: rephrase the line or record it into `voice/`.
+
+## Long videos
+
+Horizontal (1920×1080) videos that tell a whole blog article: `long.mjs` builds them, `long-<slug>.mjs` is one video (`long-hunger-games.mjs` is the first). A spec is a list of beats `{ say, show, chapter? }`: the narration runs as one take with no added silence, except a breath before each chapter and the 4 s guess pause after a question; `show` takes footage (`clip`, several shots back to back, slowed to half speed at most, then held), a chapter card (`part`), a title, a caption over the footage, and pictures (`slips`, `bars`, `curve`, `matrix`, `ring`, `stat`, `cards`, `list`, `stats`, `truel`, `berries`). Chapters start new ElevenLabs requests (`CHUNKS`), so an edited line re-reads only its chapter.
+
+1. Write the English script first and review it in drafts: `VOICE=draft node render.mjs long-<slug> en --frames beats` writes one still per beat; `VOICE=draft node render.mjs long-<slug> en` a draft mp4 with the system voice (cached by text). ElevenLabs only once the draft is approved.
+2. Answers to the site's puzzles stay on the site; what the article folds behind «open once you have tried it» stays in the article.
+3. Then the Ukrainian script, the real voice for both, and the uploads (YouTube: the second language as an extra audio track in Studio, if the channel has it).
+4. Ukrainian dub track for YouTube: `node render.mjs long-<slug> en --dub uk` lays the uk takes on the en timeline (lines start with their beat, a line that would overrun speeds up to 1.12×) and writes `out/long-<slug>-en-dub-uk.m4a`; convert to mp3 under 10 MB and add it in Studio → Мови → Українська → Аудіо, with the uk title, description and cover.
+5. Put the video on the article: `"video"` in `blog/<slug>/meta.json` and covers `assets/video-<lang>.jpg` (README «Блог», «Відео-версія статті»). Plan a subscribe moment around the middle.
