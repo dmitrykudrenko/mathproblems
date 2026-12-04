@@ -205,6 +205,10 @@ figcaption { color: var(--muted); font-size: .9rem; }
 #fd-cv { width: 100%; height: 250px; display: block; }
 .tally { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
 .tally div { display: grid; gap: 2px; }
+#ch-tally { grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: end; }
+@media (max-width: 700px) { #ch-tally { grid-template-columns: 1fr 1fr; } }
+#ch-say { margin: 0; color: var(--muted); font-size: .92rem; }
+#ch-say:empty { display: none; }
 .tally span { color: var(--muted); font-size: .82rem; }
 .tally b { font-variant-numeric: tabular-nums; font-size: 1.1rem; }
 .seg .btn.sm { padding: 4px 12px; font-size: .88rem; }
@@ -354,7 +358,8 @@ footer { margin-top: 56px; padding-block: 24px 48px; color: var(--muted); font-s
         </div>
         <svg id="ch-svg" class="chart" viewBox="0 0 400 270" role="img" aria-label="A column of 40 cars coloured by speed, and below it the lowest speed each car reached"></svg>
         <div class="legend"><span><i style="background:#2E9E6B"></i><span class="en">29&nbsp;km/h</span></span><span><i style="background:#E9A300"></i><span class="en">15</span></span><span><i style="background:#E5484D"></i><span class="en">standing</span></span><span><i style="background:transparent;border:2px solid var(--you)"></i><span class="en">you</span></span><span><i style="background:var(--ink);width:8px;height:8px;border-radius:50%"></i><span class="en">speed now</span></span><span><i style="background:transparent;border:1px solid #B5B5B5"></i><span class="en">earlier try</span></span></div>
-        <div class="readout"><b id="ch-out"></b><span id="ch-say"></span></div>
+        <div class="tally" id="ch-tally"></div>
+        <p id="ch-say"></p>
         <figcaption><span class="en">The model: each driver keeps a gap of about 6&nbsp;m and reacts to the car ahead 0.35&nbsp;s late. It's the "intelligent driver" model, as in the phantom-jam puzzle, but there the reaction is 0.2&nbsp;s: here it is slower so the wave has room to grow over 40 cars rather than 80. "Harder, to be safe": you brake one and a half times as hard as the car ahead. "Bigger gap, gentler": you keep 15&nbsp;m more and drive at the car ahead's average speed over the last 10&nbsp;s. "And someone cuts in": at second 2 a car from the next lane pulls into the middle of your gap. At the top is the road from above, each car coloured by its speed now. Below, the same cars stand as bars in the same order: the bar's height is the lowest speed the car has braked to, and the dot is its speed now. A bar can only fall, so you see the braking travel back along the column and where it turns into a stop. Grey outlines are your earlier tries.</span></figcaption>
       </figure>
       
@@ -427,7 +432,17 @@ footer { margin-top: 56px; padding-block: 24px 48px; color: var(--muted); font-s
         <figcaption><span class="en">The model: eight lights 350–450&nbsp;m apart, a 70&nbsp;s cycle with 35&nbsp;s of green. The car accelerates at 2&nbsp;m/s², brakes before a red and waits for the green. Up is distance, right is time: the steeper the line, the faster the car; a flat segment is a stop.</span></figcaption>
       </figure>
       
-      <p class="en">A wave works in one direction. The other way the shifts between lights run "the wrong way", and a two-way green wave only works for certain distances between junctions and cycle lengths. So one street has a wave and the next doesn't, and the driver can't see which.</p>
+      <p class="en">A wave works in one direction. A light gives green to both directions of the main street at once, because it stops the cross street for both, so you can't set the shift "there" and the shift "back" separately.</p>
+      <div class="blk blk-calc"><span class="blk-tag"><span class="en">The maths</span></span>
+      
+      
+      
+      <p class="en">Say a car takes τ seconds from one junction to the next. For a wave "there", the next light must turn green τ later than the first. For a wave "back", τ earlier. Both conditions agree only when 2τ is a whole number of light cycles (a cycle is green plus red):</p>
+      <p class="en"><b>τ = half a cycle or τ = a whole cycle</b></p>
+      <p class="en">With a 60&nbsp;s cycle at 50&nbsp;km/h, that means junctions 417&nbsp;m apart (neighbouring lights run opposite: by the time you arrive, red turns green) or 833&nbsp;m apart (they all switch together). At any other distance, a wave one way means extra reds the other way.</p>
+      </div>
+      
+      <p class="en">So engineers choose: they give the wave to the busier direction (into the centre in the morning, out in the evening), fit the cycle to the distance, make a narrower wave both ways, or split traffic into pairs of one-way streets, like the avenues of Manhattan. That's why one street has a wave and the next doesn't, and the driver can't see which.</p>
       <div class="blk blk-fact"><span class="blk-tag"><span class="en">Fact</span></span>
         
         <p class="en">In Germany such streets get a "Grüne Welle bei 50&nbsp;km/h" plate with the speed the wave is set for. And since 2007 Copenhagen has run a green wave for cyclists on Nørrebrogade, at 20&nbsp;km/h. Cyclists' average speed there rose from about 15 to 20&nbsp;km/h, and stops at lights fell to almost none.</p>
@@ -927,14 +942,19 @@ document.querySelectorAll('#lang a').forEach(a => a.setAttribute('aria-current',
       lab((W + L) / 2, bot + 18, T('← гальмування йде назад', '← braking travels back'), { 'text-anchor': 'middle' });
       say();
     }
+    // live numbers in tiles: the time, where the braking is now, the stops behind you, the last car's lowest speed
     function say() {
-      if (!S) { $('ch-out').textContent = T('Оберіть, як гальмуєте ви', 'Choose how you brake'); $('ch-say').textContent = ''; return; }
-      const behind = S.minv.slice(S.you + 1), stopped = behind.filter(q => q * 3.6 < 1).length, last = S.minv[S.minv.length - 1] * 3.6;
-      $('ch-out').textContent = T('Зупинилися повністю: ' + stopped + ' ' + ukCars(stopped) + ' позаду вас', 'Came to a full stop: ' + stopped + ' cars behind you');
-      let reach = 0; S.v.forEach((q, i) => { if (q < V0 - .3) reach = i; });
-      $('ch-say').textContent = (S.t < TEND ? T('Минуло ' + Math.floor(S.t) + ' с. ' + (reach ? 'Гальмування дійшло до машини №' + (reach + 1) + '. ' : ''), Math.floor(S.t) + ' s so far. ' + (reach ? 'The braking has reached car no. ' + (reach + 1) + '. ' : '')) : '')
-        + (S.cut > 0 ? T('На 2-й секунді у ваш проміжок вклинилася машина з сусідньої смуги (пунктирна рамка). ', 'At second 2 a car from the next lane cut into your gap (dashed frame). ') : '')
-        + T('Найнижча швидкість останньої машини: ' + num(last, 0) + ' км/год.', 'Lowest speed of the last car: ' + num(last, 0) + ' km/h.');
+      const tile = (k, v, c) => '<div><span>' + k + '</span><b' + (c ? ' style="color:' + c + '"' : '') + '>' + v + '</b></div>';
+      if (!S) { $('ch-tally').innerHTML = ''; $('ch-say').textContent = T('Оберіть, як гальмуєте ви.', 'Choose how you brake.'); return; }
+      const n = S.minv.length, behind = S.minv.slice(S.you + 1), stopped = behind.filter(q => q * 3.6 < 1).length, last = S.minv[n - 1];
+      let reach = 0; S.v.forEach((q, i) => { if (q < V0 - .56) reach = i; });   // slower by 2 km/h or more
+      const wave = reach ? T('на машині №' + (reach + 1), 'at car no. ' + (reach + 1)) : S.t < 3.5 ? T('ще не почалася', 'not yet') : last < V0 - .56 ? T('пройшла всю колону', 'went through the column') : T('погасла', 'died out');
+      $('ch-tally').innerHTML =
+        tile(T('Минуло', 'Time'), Math.floor(S.t) + T(' с з ', ' s of ') + TEND) +
+        tile(T('Хвиля гальмування зараз', 'The braking wave now'), wave, reach ? INK : GREEN) +
+        tile(T('Зупинилися позаду вас', 'Stopped behind you'), stopped + (EN ? (stopped === 1 ? ' car' : ' cars') : ' ' + ukCars(stopped)), stopped ? STOP : GREEN) +
+        tile(T('Найнижча швидкість останньої машини', 'The last car\'s lowest speed'), num(last * 3.6, 0) + T(' км/год', ' km/h'), speedCol(last));
+      $('ch-say').textContent = S.cut > 0 ? T('На 2-й секунді у ваш проміжок вклинилася машина з сусідньої смуги (пунктирна рамка).', 'At second 2 a car from the next lane cut into your gap (dashed frame).') : '';
     }
     function frame(ts) {
       const dt = prev ? Math.min(.1, (ts - prev) / 1000) : 0; prev = ts;
