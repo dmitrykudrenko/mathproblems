@@ -2343,7 +2343,7 @@ def build_podcast_feeds(base):
                 f"      <itunes:episodeType>full</itunes:episodeType>\n      <itunes:explicit>false</itunes:explicit>\n    </item>")
         owner = (f"    <itunes:owner>\n      <itunes:name>{e(AUTHOR_NAME[lang])}</itunes:name>\n"
                  f"      <itunes:email>{e(data['owner_email'])}</itunes:email>\n    </itunes:owner>\n") if data.get("owner_email") else ""
-        cover = base + "podcast-cover.png" if (ROOT / "podcast" / "cover.png").exists() else base + f"og-{lang}.png"
+        cover = base + f"podcast-cover-{lang}.png" if (ROOT / "podcast" / f"cover-{lang}.png").exists() else base + f"og-{lang}.png"
         (DOCS / PODCAST_FEED[lang]).parent.mkdir(parents=True, exist_ok=True)
         (DOCS / PODCAST_FEED[lang]).write_text(
             '<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -2357,8 +2357,9 @@ def build_podcast_feeds(base):
             f"    <itunes:explicit>false</itunes:explicit>\n    <itunes:type>episodic</itunes:type>\n"
             + "\n".join(items) + "\n  </channel>\n</rss>\n", encoding="utf-8")
         print(f"{PODCAST_FEED[lang]} ({len(items)} episodes)")
-    if (ROOT / "podcast" / "cover.png").exists():
-        shutil.copy(ROOT / "podcast" / "cover.png", DOCS / "podcast-cover.png")
+    for lang in LANGS:  # the show covers (podcast/cover.mjs)
+        if (ROOT / "podcast" / f"cover-{lang}.png").exists():
+            shutil.copy(ROOT / "podcast" / f"cover-{lang}.png", DOCS / f"podcast-cover-{lang}.png")
 
 
 PODCAST_STATE = (None, {l: [] for l in LANGS})  # (episodes.json, live episodes per language), set by build()

@@ -41,8 +41,8 @@ scripts, but the shows use library voices.
 - `/podcast/`: every live episode from #1, a topic select (the problem's `topics`), one player bar that goes on
   to the next shown episode: the site's own playlist.
 - RSS with the iTunes tags for Spotify, Apple Podcasts and YouTube; item descriptions carry the page's `share`
-  question and its link, never the answer. Cover: `podcast/cover.png` (3000×3000) once it exists, the site's
-  OG image until then. `owner_email` in `episodes.json` goes into `<itunes:owner>` (Apple and Spotify send the
+  question and its link, never the answer. Covers: `podcast/cover-<lang>.png` (3000×3000, drawn by
+  `node podcast/cover.mjs`: the brand's three doors over a waveform; needs `cd video && npm ci` once). `owner_email` in `episodes.json` goes into `<itunes:owner>` (Apple and Spotify send the
   verification code there).
 - The stats worker counts `mp-podcast` with keys `<lang>.<n>.play`, `.half`, `.end`.
 - No live episode: no page, no feed, no player.
