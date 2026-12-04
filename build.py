@@ -2206,6 +2206,48 @@ def build_books(problems, base, books):
 BLOG = ROOT / "blog"
 
 
+# "video" in a post's meta.json = the article's video version on YouTube: {"youtube": id, "duration": "PT11M5S",
+# "uploaded": "YYYY-MM-DD", "dub": ["uk"]} ("dub" = audio tracks added to that same video, besides its own language).
+# The build puts a small card at the top of the <article> (cover from blog/<slug>/assets/video-<lang>.jpg, length, a
+# subscribe link); the player (youtube-nocookie) loads only on click, so the page stays as light as before, and a
+# VideoObject goes into the JSON-LD. One standard block for every post, nothing to write in page.html.
+VIDEO_TEXT = {
+    "uk": ("Відео-версія статті", "Дивитися відео-версію", "Підписатися на канал",
+           "українська озвучка: ⚙ → «Звукова доріжка»"),
+    "en": ("Video version of this article", "Watch the video version", "Subscribe to the channel", ""),
+}
+
+
+def video_block(video, slug, lang, base):
+    yt, t = video["youtube"], VIDEO_TEXT[lang]
+    m = re.fullmatch(r"PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?", video["duration"])
+    mins = round((int(m[1] or 0) * 3600 + int(m[2] or 0) * 60 + int(m[3] or 0)) / 60)
+    length = f"{mins} {'хв' if lang == 'uk' else 'min'}"
+    dub = t[3] if lang in video.get("dub", []) else ""
+    img = base + f"blog/{slug}/assets/video-{lang}.jpg"
+    sub = next(u for n, u in SOCIAL[lang] if n == "YouTube") + "?sub_confirmation=1"
+    return (f'<figure class="vid" id="video">\n'
+            f'  <button class="vid-play" type="button" data-yt="{yt}" data-hl="{lang}" aria-label="{t[1]} ({length})">'
+            f'<img src="{img}" alt="" width="640" height="360"><span class="vid-btn" aria-hidden="true"></span></button>\n'
+            f'  <figcaption><b>{t[0]}</b><span>{length}{" · " + dub if dub else ""}</span>'
+            f'<a href="{sub}" target="_blank" rel="noopener">{t[2]}</a></figcaption>\n'
+            f'</figure>\n'
+            '<script>document.querySelector(".vid-play").addEventListener("click", function () {\n'
+            '  var f = document.createElement("iframe"), b = this;\n'
+            '  f.src = "https://www.youtube-nocookie.com/embed/" + b.dataset.yt + "?autoplay=1&rel=0&hl=" + b.dataset.hl + "&cc_lang_pref=" + b.dataset.hl;\n'
+            '  f.title = b.getAttribute("aria-label"); f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; f.allowFullscreen = true;\n'
+            '  b.closest(".vid").classList.add("on"); b.replaceWith(f);\n'
+            '});</script>\n')
+
+
+def video_ld(video, slug, lang, base, title, description):
+    yt = video["youtube"]
+    return {"@type": "VideoObject", "name": title, "description": description, "inLanguage": "en",
+            "thumbnailUrl": base + f"blog/{slug}/assets/video-{lang}.jpg", "uploadDate": video["uploaded"],
+            "duration": video["duration"], "embedUrl": f"https://www.youtube-nocookie.com/embed/{yt}",
+            "url": f"https://www.youtube.com/watch?v={yt}"}
+
+
 def post_image(slug, lang, base):
     """A post's preview (blog/<slug>/assets/og-<lang>.png, drawn by tools/og.py), or None."""
     return base + f"blog/{slug}/assets/og-{lang}.png" if (BLOG / slug / "assets" / f"og-{lang}.png").exists() else None
@@ -2318,7 +2360,13 @@ def build_blog(problems, base):
             img = post_image(slug, lang, base)
             if img:
                 ld["@graph"][0]["image"] = img
-            page(lang, urls, src, m["title"], m["description"], img or base + f"og-{lang}.png", ld, "blog/" + slug,
+            body = src
+            if meta.get("video"):
+                if not (BLOG / slug / "assets" / f"video-{lang}.jpg").exists():
+                    raise SystemExit(f"blog/{slug}: \"video\" needs assets/video-{lang}.jpg (the video's cover)")
+                body = src.replace("<article>", "<article>\n" + video_block(meta["video"], slug, lang, base), 1)
+                ld["@graph"][0]["video"] = video_ld(meta["video"], slug, lang, base, m["title"], m["description"])
+            page(lang, urls, body, m["title"], m["description"], img or base + f"og-{lang}.png", ld, "blog/" + slug,
                  robots="noindex" if meta.get("unlisted") else None)
         if not meta.get("unlisted"):
             out.append((urls, meta["updated"]))

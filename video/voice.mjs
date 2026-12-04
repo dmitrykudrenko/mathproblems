@@ -49,12 +49,13 @@ async function eleven(key, voiceId, text, prev, next, file) {
 }
 
 // The whole script in one request; the character timings tell where each line starts and ends.
-async function elevenWhole(key, voiceId, lines, file) {
+async function elevenWhole(key, voiceId, lines, file, prev = '', next = '') {
   const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}/with-timestamps?output_format=mp3_44100_128`, {
     method: 'POST',
     headers: { 'xi-api-key': key, 'content-type': 'application/json' },
     body: JSON.stringify({
       text: lines.join(' '), model_id: MODEL,
+      ...(prev && { previous_text: prev }), ...(next && { next_text: next }),   // a chunk of a long script
       voice_settings: SETTINGS,
     }),
   });
@@ -64,10 +65,21 @@ async function elevenWhole(key, voiceId, lines, file) {
   fs.writeFileSync(file.replace(/\.mp3$/, '.json'), JSON.stringify(j.alignment));
 }
 
-async function whole(dir, name, lang, lines, key, voiceId) {
+// A long script (long.mjs) is read in chunks, one per chapter (`breaks`: the first line of each new chunk), each
+// request told what comes before and after it so the intonation carries on; a chunk is cached by its own text,
+// so an edit re-reads only its chapter.
+async function whole(dir, name, lang, lines, key, voiceId, breaks = []) {
+  const at = [0, ...breaks.filter(i => i > 0 && i < lines.length), lines.length], out = [];
+  for (let g = 0; g + 1 < at.length; g++)
+    out.push(...await take(dir, name, lang, lines.slice(at[g], at[g + 1]), key, voiceId,
+      lines.slice(Math.max(0, at[g] - 3), at[g]).join(' '), lines.slice(at[g + 1], at[g + 1] + 2).join(' ')));
+  return out;
+}
+
+async function take(dir, name, lang, lines, key, voiceId, prev, next) {
   const h = crypto.createHash('sha1').update([MODEL, voiceId, ...TAG, ...lines].join('|')).digest('hex').slice(0, 10);
   const base = `${dir}/out/tts/${name}-${lang}-whole-${h}`;
-  if (!fs.existsSync(`${base}.json`)) await elevenWhole(key, voiceId, lines, `${base}.mp3`);
+  if (!fs.existsSync(`${base}.json`)) await elevenWhole(key, voiceId, lines, `${base}.mp3`, prev, next);
   const al = JSON.parse(fs.readFileSync(`${base}.json`, 'utf8'));
   const st = al.character_start_times_seconds, en = al.character_end_times_seconds;
   if (al.characters.join('') !== lines.join(' ')) throw new Error('ElevenLabs alignment does not match the script');
@@ -90,11 +102,11 @@ async function whole(dir, name, lang, lines, key, voiceId) {
   });
 }
 
-export async function clips(dir, name, lang, lines) {
+export async function clips(dir, name, lang, lines, breaks = []) {
   fs.mkdirSync(`${dir}/out/tts`, { recursive: true });
   const E = env(dir), key = E.ELEVENLABS_API_KEY, voiceId = E[`ELEVENLABS_VOICE_${lang.toUpperCase()}`];
   if (key && voiceId && E.VOICE !== 'lines' && E.VOICE !== 'draft' && !lines.some((_, i) => ['wav', 'm4a', 'mp3', 'aiff'].some(e => fs.existsSync(`${dir}/voice/${name}-${lang}-${i}.${e}`))))
-    return whole(dir, name, lang, lines, key, voiceId);
+    return whole(dir, name, lang, lines, key, voiceId, breaks);
   const out = [];
   for (const [i, line] of lines.entries()) {
     const base = `${dir}/voice/${name}-${lang}-${i}`;
@@ -107,8 +119,11 @@ export async function clips(dir, name, lang, lines) {
       source = 'elevenlabs';
     }
     if (!file) {
-      file = `${dir}/out/tts/${name}-${lang}-${i}.aiff`;
-      execFileSync('say', ['-v', SYSTEM[lang], '-o', file, line]);
+      // cached by text, so a long script re-reads only the lines that changed; say can stall, so it gets a timeout
+      const h = crypto.createHash('sha1').update([SYSTEM[lang], line].join('|')).digest('hex').slice(0, 10);
+      file = `${dir}/out/tts/${name}-${lang}-${i}-sys-${h}.aiff`;
+      for (let k = 0; !fs.existsSync(file) && k < 3; k++)
+        try { execFileSync('say', ['-v', SYSTEM[lang], '-o', `${file}.tmp.aiff`, line], { timeout: 60000 }); fs.renameSync(`${file}.tmp.aiff`, file); } catch (e) { if (k === 2) throw e; }
       source = 'system';
     }
     out.push({ file, dur: duration(file), source });
