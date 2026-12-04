@@ -2073,6 +2073,7 @@ REEL_SERIES = {
     "word": {"uk": "Словник", "en": "Glossary"}, "story": {"uk": "Історія", "en": "True story"},
     "try": {"uk": "Перевірте", "en": "Try it"}, "cost": {"uk": "Дорога помилка", "en": "Costly mistake"},
     "movie": {"uk": "Математика кіно", "en": "Movie maths"},
+    "holiday": {"uk": "Святковий парадокс", "en": "Holiday paradox"},
 }
 
 

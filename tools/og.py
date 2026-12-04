@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 INK, SIGNAL, SOFT, MUTED = "#151515", "#D9318F", "#FBE3F0", "#6B6B6B"
-TINT = {"monty-hall": "#EEEAFF", "birthday": "#E6F8D8", "false-positive": "#FFEEDD", "secretary-problem": "#E3F1FF", "simpson-paradox": "#E8F6F3", "two-children": "#FCE4EC", "buffon-needle": "#FFF6CC", "friendship-paradox": "#F5E6F0", "duckweed-lake": "#EAF0D8", "rope-around-earth": "#D9F2F5", "hundred-prisoners": "#F0E6DC", "cognitive-reflection": "#FFE3D3", "coupon-collector": "#E2F5E9", "regression-to-mean": "#EDEDF7", "two-envelopes": "#FDF0DE", "coin-streaks": "#E5EEF0", "bertrand-paradox": "#F3F7D9", "penney-game": "#FBE9E1", "inspection-paradox": "#FCEFC7", "german-tank-problem": "#E6EBDD", "st-petersburg-paradox": "#E9E3F3", "benford-law": "#E0ECF6", "poisoned-wine": "#F3E3EA", "election-poll": "#E2E8F3", "two-eggs": "#FFF3D1", "twelve-coins": "#E6EDF2", "hats-parity": "#EFE3F6", "pirates-gold": "#F9E7C4", "blue-eyed-islanders": "#DDEBFA", "twenty-five-horses": "#E5EFD2", "bridge-and-torch": "#FCE6D2", "braess-paradox": "#E8E0D0", "survivorship-bias": "#DCE6E1", "sleeping-beauty": "#E1E2FA", "gamblers-ruin": "#D8EDE2", "berkson-paradox": "#EAE6DC", "ab-test": "#EAF4E2", "ab-test-peeking": "#F6E7D8", "multiple-testing": "#E3F3EE", "course-ab-testing": "#EAF4E2", "course-ab-basics": "#EEF2E0", "course-auctions": "#EFE9D2", "course-game-theory": "#E6E2F0", "course-ab-testing--check": "#EAF4E2", "course-interview-puzzles": "#E7F0F7", "course-interview-puzzles--trainer": "#E7F0F7", "course-data-traps": "#F2EBDD", "course-feature-impact": "#EFEDE6", "course-feature-impact--trust": "#EFEDE6", "lake-escape": "#D7ECEF", "winners-curse": "#F2E4D9", "small-numbers": "#E4E6EE", "multi-armed-bandit": "#F8E3EC", "will-rogers": "#E6F1EA", "persuadables": "#F4EEDC", "truel": "#F0DCD4", "guess-two-thirds": "#E7DDF0", "dollar-auction": "#DDEADF", "hotelling-beach": "#F6EAD3", "fly-between-trains": "#E6F3F7", "hilbert-hotel": "#DFE4F2", "parrondo-paradox": "#E9DCEC", "axelrod-tournament": "#D6E6F7", "travelers-dilemma": "#E8D9CF", "prosecutors-fallacy": "#F3E8E4", "ant-rubber-rope": "#F5E9DF", "hat-check": "#EDE4D8", "broken-stick": "#F1E9DC", "elevator-paradox": "#F4E9E4", "revenue-equivalence": "#DCE9F0", "keep-waiting": "#EAE8F7", "newcomb-paradox": "#E3ECF7", "zeno-paradox": "#F2EEDB", "missing-square": "#EDF4E4", "ergodicity": "#EEF3D6", "unexpected-hanging": "#DEEFEA", "coin-rotation": "#F7EFD6", "condorcet-paradox": "#F0E6E9", "alabama-paradox": "#E4E9F7", "intransitive-dice": "#E3EEF3", "potato-paradox": "#EEE6D3", "coastline-paradox": "#DAF0EC", "raven-paradox": "#E9E9F0", "bingo-paradox": "#F7E7DC", "pythagorean-comma": "#EFDDE0", "wild-card-poker": "#E4EFE0", "compound-interest": "#EEDFC0", "solar-system-scale": "#F3E1C9", "blog-product-hunt-game-theory": "#FFE7DC", "blog-hunger-games-game-theory": "#F3E4C4", "blog-squid-game-game-theory": "#DCEFE6", "blog-chasing-competitors": "#E4ECF7", "blog-holiday-paradoxes": "#F5E3E1", "hub": "#EEEAFF"}
+TINT = {"monty-hall": "#EEEAFF", "birthday": "#E6F8D8", "false-positive": "#FFEEDD", "secretary-problem": "#E3F1FF", "simpson-paradox": "#E8F6F3", "two-children": "#FCE4EC", "buffon-needle": "#FFF6CC", "friendship-paradox": "#F5E6F0", "duckweed-lake": "#EAF0D8", "rope-around-earth": "#D9F2F5", "hundred-prisoners": "#F0E6DC", "cognitive-reflection": "#FFE3D3", "coupon-collector": "#E2F5E9", "regression-to-mean": "#EDEDF7", "two-envelopes": "#FDF0DE", "coin-streaks": "#E5EEF0", "bertrand-paradox": "#F3F7D9", "penney-game": "#FBE9E1", "inspection-paradox": "#FCEFC7", "german-tank-problem": "#E6EBDD", "st-petersburg-paradox": "#E9E3F3", "benford-law": "#E0ECF6", "poisoned-wine": "#F3E3EA", "election-poll": "#E2E8F3", "two-eggs": "#FFF3D1", "twelve-coins": "#E6EDF2", "hats-parity": "#EFE3F6", "pirates-gold": "#F9E7C4", "blue-eyed-islanders": "#DDEBFA", "twenty-five-horses": "#E5EFD2", "bridge-and-torch": "#FCE6D2", "braess-paradox": "#E8E0D0", "survivorship-bias": "#DCE6E1", "sleeping-beauty": "#E1E2FA", "gamblers-ruin": "#D8EDE2", "berkson-paradox": "#EAE6DC", "ab-test": "#EAF4E2", "ab-test-peeking": "#F6E7D8", "multiple-testing": "#E3F3EE", "course-ab-testing": "#EAF4E2", "course-ab-basics": "#EEF2E0", "course-auctions": "#EFE9D2", "course-game-theory": "#E6E2F0", "course-ab-testing--check": "#EAF4E2", "course-interview-puzzles": "#E7F0F7", "course-interview-puzzles--trainer": "#E7F0F7", "course-data-traps": "#F2EBDD", "course-feature-impact": "#EFEDE6", "course-feature-impact--trust": "#EFEDE6", "lake-escape": "#D7ECEF", "winners-curse": "#F2E4D9", "small-numbers": "#E4E6EE", "multi-armed-bandit": "#F8E3EC", "will-rogers": "#E6F1EA", "persuadables": "#F4EEDC", "truel": "#F0DCD4", "guess-two-thirds": "#E7DDF0", "dollar-auction": "#DDEADF", "hotelling-beach": "#F6EAD3", "fly-between-trains": "#E6F3F7", "hilbert-hotel": "#DFE4F2", "parrondo-paradox": "#E9DCEC", "axelrod-tournament": "#D6E6F7", "travelers-dilemma": "#E8D9CF", "prosecutors-fallacy": "#F3E8E4", "ant-rubber-rope": "#F5E9DF", "hat-check": "#EDE4D8", "broken-stick": "#F1E9DC", "elevator-paradox": "#F4E9E4", "revenue-equivalence": "#DCE9F0", "keep-waiting": "#EAE8F7", "newcomb-paradox": "#E3ECF7", "zeno-paradox": "#F2EEDB", "missing-square": "#EDF4E4", "ergodicity": "#EEF3D6", "unexpected-hanging": "#DEEFEA", "coin-rotation": "#F7EFD6", "condorcet-paradox": "#F0E6E9", "alabama-paradox": "#E4E9F7", "intransitive-dice": "#E3EEF3", "potato-paradox": "#EEE6D3", "coastline-paradox": "#DAF0EC", "raven-paradox": "#E9E9F0", "bingo-paradox": "#F7E7DC", "pythagorean-comma": "#EFDDE0", "wild-card-poker": "#E4EFE0", "compound-interest": "#EEDFC0", "solar-system-scale": "#F3E1C9", "phantom-traffic-jam": "#DDE6E9", "blog-product-hunt-game-theory": "#FFE7DC", "blog-hunger-games-game-theory": "#F3E4C4", "blog-squid-game-game-theory": "#DCEFE6", "blog-chasing-competitors": "#E4ECF7", "blog-holiday-paradoxes": "#F5E3E1", "blog-road-paradoxes": "#EDE8D5", "hub": "#EEEAFF"}
 FONT = "Helvetica Neue, Arial, sans-serif"
 BLOG_LABEL = {"uk": "ПАРАДОКСИ В ЖИТТІ · БЛОГ", "en": "PARADOXES IN REAL LIFE · BLOG"}
 
@@ -226,6 +226,10 @@ TEXT = {
         "uk": (["ГНАТИСЯ", "ЗА КОНКУРЕНТОМ?"], "Чи можна наздогнати лідера?"),
         "en": (["CHASING A", "COMPETITOR?"], "Can you catch the leader?"),
     },
+    "blog-road-paradoxes": {
+        "uk": (["ЧОМУ СУСІДНЯ", "СМУГА ШВИДША?"], "Затор, смуги, зелена хвиля"),
+        "en": (["WHY IS THE NEXT", "LANE FASTER?"], "Jams, lanes, the green wave"),
+    },
     "blog-holiday-paradoxes": {
         "uk": (["СВЯТКОВІ", "ПАРАДОКСИ"], "Санта, рахунок, черга. Вгадаєте?"),
         "en": (["HOLIDAY", "PARADOXES"], "Santa, the bill, the queue. Guess?"),
@@ -385,6 +389,10 @@ TEXT = {
     "compound-interest": {
         "uk": (["ВІДСОТКИ", "ЩОСЕКУНДИ"], "100 % на рік щосекунди. Скільки?"),
         "en": (["INTEREST", "EVERY SECOND"], "100% a year, every second. How much?"),
+    },
+    "phantom-traffic-jam": {
+        "uk": (["ФАНТОМНА", "ПРОБКА"], "Один водій не наздоганяє. І що?"),
+        "en": (["THE PHANTOM", "TRAFFIC JAM"], "One driver stops chasing. So what?"),
     },
     "solar-system-scale": {
         "uk": (["СОНЯЧНА СИСТЕМА", "У МАСШТАБІ"], "Земля 5 см. Скільки паперу?"),
@@ -1461,6 +1469,20 @@ def extra_visual(kind, x, y, lang="en"):
         out.append(f'<line x1="{X(1) - 6}" y1="{Y(2613) - 14}" x2="{X(1) - 6}" y2="{y + 64}" stroke="{SIGNAL}" stroke-width="3" stroke-dasharray="6 6"/>')
         out.append(f'<text x="{X(1) - 6}" y="{y + 58}" text-anchor="middle" font-family="{FONT}" font-weight="800" font-size="50" fill="{SIGNAL}">?</text>')
         out.append(f'<text x="{X(0)}" y="{y + 50}" font-family="{FONT}" font-weight="700" font-size="18" fill="{INK}">{"1 000" if lang == "uk" else "1,000"} · 100%</text>')
+    elif kind == "phantom-traffic-jam":
+        # a ring road with 22 cars: a red cluster stands in a jam, the rest move; one car is ringed and asked about
+        out.append(f'<rect x="{x + 10}" y="{y + 10}" width="380" height="300" rx="18" fill="#fff"/>')
+        cx, cy, R = x + 200, y + 160, 112
+        out.append(f'<circle cx="{cx}" cy="{cy}" r="{R}" fill="none" stroke="#C9D0DC" stroke-width="30"/>')
+        out.append(f'<circle cx="{cx}" cy="{cy}" r="{R}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="9 11"/>')
+        jam = {3: "#E5484D", 4: "#E5484D", 5: "#E5484D", 6: "#E5484D", 7: "#E5484D", 2: "#E9A300", 8: "#E9A300", 9: "#9BB040"}
+        for i in range(22):
+            th = 2 * math.pi * i / 22 - math.pi / 2 + (-(i - 5.5) * 0.05 if 2 <= i <= 9 else 0)
+            px, py = cx + R * math.cos(th), cy + R * math.sin(th)
+            ang = math.degrees(th) + 90
+            out.append(f'<rect x="{px - 12:.1f}" y="{py - 8:.1f}" width="24" height="16" rx="4" fill="{jam.get(i, "#2E9E6B")}" transform="rotate({ang:.1f} {px:.1f} {py:.1f})"{' stroke="' + SIGNAL + '" stroke-width="4"' if i == 16 else ''}/>')
+        out.append(f'<text x="{cx}" y="{cy + 18}" text-anchor="middle" font-family="{FONT}" font-weight="800" font-size="54" fill="{SIGNAL}">?</text>')
+        out.append(f'<text x="{cx}" y="{cy - 30}" text-anchor="middle" font-family="{FONT}" font-weight="700" font-size="18" fill="{INK}">{"22 машини · 230 м" if lang == "uk" else "22 cars · 230 m"}</text>')
     elif kind == "solar-system-scale":
         # the edge of the 5.5 m Sun at the left, a 5 cm Earth beside it, and a dashed line running off to a "?" where Neptune would be
         out.append(f'<rect x="{x + 10}" y="{y + 10}" width="380" height="300" rx="18" fill="#fff"/>')
@@ -1508,6 +1530,19 @@ def extra_visual(kind, x, y, lang="en"):
         out.append('<path d="M' + " L".join(f"{px:.1f} {py:.1f}" for px, py in pts[::8]) + f'" fill="none" stroke="{INK}" stroke-width="5" stroke-dasharray="12 10" stroke-linecap="round"/>')
         px, py = pts[-1]
         out.append(f'<circle cx="{px:.1f}" cy="{py:.1f}" r="13" fill="#fff" stroke="{INK}" stroke-width="5"/>')
+    elif kind == "blog-road-paradoxes":
+        # two lanes from above with stop-and-go stretches shifted between them; your car is blue, a "?" asks who is faster
+        out.append(f'<rect x="{x + 10}" y="{y + 30}" width="380" height="250" rx="18" fill="#fff"/>')
+        for k in range(2):
+            for i in range(5):
+                slow = (i + k) % 2 == 0
+                out.append(f'<rect x="{x + 26 + i * 70}" y="{y + 52 + k * 110}" width="64" height="96" rx="10" fill="{'#F2C9C4' if slow else '#CFE8D6'}"/>')
+        out.append(f'<line x1="{x + 26}" y1="{y + 155}" x2="{x + 370}" y2="{y + 155}" stroke="#C9C9C9" stroke-width="3" stroke-dasharray="14 10"/>')
+        cars = [(40, 70), (52, 108), (160, 80), (176, 118), (300, 74), (316, 112), (118, 224), (236, 182), (252, 222), (44, 186)]
+        for cx_, cy_ in cars:
+            out.append(f'<rect x="{x + cx_}" y="{y + cy_}" width="30" height="18" rx="4" fill="{INK}"/>')
+        out.append(f'<rect x="{x + 108}" y="{y + 188}" width="30" height="18" rx="4" fill="#2A6FD1"/>')
+        out.append(f'<text x="{x + 200}" y="{y + 316}" text-anchor="middle" font-family="{FONT}" font-weight="800" font-size="40" fill="{SIGNAL}">?</text>')
     elif kind == "blog-holiday-paradoxes":
         # Secret Santa: ten people in a ring, arrows from each giver to the recipient, all in one circle
         import math
@@ -1569,7 +1604,7 @@ def svg(kind, lang):
                   "two-eggs", "twelve-coins", "hats-parity", "pirates-gold", "blue-eyed-islanders",
                   "twenty-five-horses", "bridge-and-torch", "braess-paradox", "survivorship-bias", "sleeping-beauty", "gamblers-ruin", "berkson-paradox",
                   "ab-test", "ab-test-peeking", "multiple-testing", "course-ab-testing", "course-ab-testing--check", "course-ab-basics", "course-auctions", "course-game-theory", "course-interview-puzzles", "course-interview-puzzles--trainer", "course-data-traps", "course-feature-impact", "course-feature-impact--trust", "lake-escape",
-                  "winners-curse", "small-numbers", "multi-armed-bandit", "will-rogers", "persuadables", "truel", "guess-two-thirds", "dollar-auction", "hotelling-beach", "fly-between-trains", "hilbert-hotel", "parrondo-paradox", "axelrod-tournament", "travelers-dilemma", "prosecutors-fallacy", "ant-rubber-rope", "hat-check", "broken-stick", "elevator-paradox", "revenue-equivalence", "keep-waiting", "newcomb-paradox", "zeno-paradox", "missing-square", "ergodicity", "unexpected-hanging", "coin-rotation", "condorcet-paradox", "alabama-paradox", "intransitive-dice", "potato-paradox", "coastline-paradox", "raven-paradox", "bingo-paradox", "pythagorean-comma", "wild-card-poker", "compound-interest", "solar-system-scale", "blog-product-hunt-game-theory", "blog-hunger-games-game-theory", "blog-squid-game-game-theory", "blog-chasing-competitors", "blog-holiday-paradoxes"):
+                  "winners-curse", "small-numbers", "multi-armed-bandit", "will-rogers", "persuadables", "truel", "guess-two-thirds", "dollar-auction", "hotelling-beach", "fly-between-trains", "hilbert-hotel", "parrondo-paradox", "axelrod-tournament", "travelers-dilemma", "prosecutors-fallacy", "ant-rubber-rope", "hat-check", "broken-stick", "elevator-paradox", "revenue-equivalence", "keep-waiting", "newcomb-paradox", "zeno-paradox", "missing-square", "ergodicity", "unexpected-hanging", "coin-rotation", "condorcet-paradox", "alabama-paradox", "intransitive-dice", "potato-paradox", "coastline-paradox", "raven-paradox", "bingo-paradox", "pythagorean-comma", "wild-card-poker", "compound-interest", "solar-system-scale", "phantom-traffic-jam", "blog-product-hunt-game-theory", "blog-hunger-games-game-theory", "blog-squid-game-game-theory", "blog-chasing-competitors", "blog-holiday-paradoxes", "blog-road-paradoxes"):
         parts.append(extra_visual(kind, 740, 165, lang))
     elif kind == "duckweed-lake":
         parts.append(lake(740, 130))

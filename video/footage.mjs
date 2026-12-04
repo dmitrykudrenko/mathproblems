@@ -6,6 +6,7 @@
 //   clip: { src: 'trailer.mp4', at: 12.4, len: 2.5, x: .5, label: 'pedestals' }
 //   cuts: [[a, b], …] instead of at/len joins several pieces of the trailer (len must be their total).
 //   held: true continues an earlier beat's clip already frozen on its last frame.
+//   box: 'iw:ih:0:0' skips the black-bar search (stock footage has none, and dark shots fool it).
 //   at: the trailer timecode in seconds; len: how long it plays; x: the crop centre across the wide frame (0–1).
 import { Image } from '@napi-rs/canvas';
 import { spawnSync } from 'child_process';
@@ -36,7 +37,7 @@ export function frames(c, w = W, h = H) {
   const cuts = c.cuts || [[c.at, c.at + c.len]];
   const src = path.join(dir, 'footage', c.src);
   if (!fs.existsSync(src)) return null;
-  const bx = box(src), key = `${c.src}-${cuts.flat().join('_')}-${c.x ?? .5}-${bx}${w === W && h === H ? '' : `-${w}x${h}`}`;
+  const bx = c.box || box(src), key = `${c.src}-${cuts.flat().join('_')}-${c.x ?? .5}-${bx}${w === W && h === H ? '' : `-${w}x${h}`}`;
   if (cut.has(key)) return cut.get(key);
   const out = path.join(dir, 'out', 'footage', key.replace(/[^\w.-]/g, '_'));
   if (!fs.existsSync(path.join(out, 'done'))) {

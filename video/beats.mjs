@@ -29,10 +29,11 @@ export const FORMATS = {
   cost:  { kicker: 'A COSTLY MISTAKE', tint: '#E3DCFA', tintSoft: '#EDEAF6', accent: '#5B3FD1', intro: '#A99BFF' },
   poll:  { kicker: 'WHAT VISITORS CHOSE', tint: '#D7E3FF', tintSoft: '#E8EDF8', accent: '#2A3DD1', intro: '#8FA8FF' },
   movie: { kicker: 'GAME THEORY AT THE MOVIES', tint: '#F3E4C4', tintSoft: '#F3EDE2', accent: '#C2410C', intro: '#FF8A4C' },
+  holiday: { kicker: 'HOLIDAY PARADOXES', tint: '#D6EEDF', tintSoft: '#E9F2EC', accent: '#C8283C', intro: '#FF6B6B' },
 };
 // beats over film footage (show.clip) swap to light text on the darkened frame
 const ON_CLIP = { ink: '#FBF6EC', muted: '#D9CBB2', line: 'rgba(255,255,255,.4)', surface: 'rgba(28,18,10,.72)', paper: '#141A30' };
-const CLIP_ACCENT = { movie: '#FF8A4C' };
+const CLIP_ACCENT = { movie: '#FF8A4C', holiday: '#FF7A85' };
 
 const GAP = 0.55;                       // silence after each line
 const ABCD = 'ABCDE';
@@ -218,6 +219,7 @@ export function makeShort(spec) {
       if (s.visual?.kind === 'icons') s.visual.items.forEach((it, k) => c.push([t0 + .2 + (it.at ?? k * Math.min(.45, (dur * .6) / s.visual.items.length)), 'pop', k % 8]));
       if (s.visual?.kind === 'arena') c.push([t0 + .3, 'pluck', 0], [t0 + dur * .7, 'chime']);
       if (s.visual?.kind === 'dots') (s.visual.marks || []).forEach(m => c.push([t0 + m.at * dur, 'chime']));
+      if (s.visual?.cues) c.push(...s.visual.cues.map(([f, snd, k]) => [t0 + f * dur, snd, k || 0]));
       if (s.steps) s.steps.forEach((_, k) => c.push([t0 + .3 + k * Math.max(.7, (dur - 1) / s.steps.length), 'tick', k]));
     });
     return c;
