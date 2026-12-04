@@ -1569,6 +1569,41 @@ def extra_visual(kind, x, y, lang="en"):
     return "".join(out)
 
 
+def panel(kind, lang):
+    """The picture on the tinted card (x 700..1160, y 40..590 of the 1200x630 image): the problem's own visual."""
+    out = []
+    if kind == "monty-hall":
+        out.append(f'<rect x="752" y="150" width="356" height="330" rx="24" fill="none"/>' + doors(760, 240))
+    elif kind == "birthday":
+        out.append(f'<rect x="740" y="220" width="390" height="190" rx="18" fill="#fff"/>' + calendar(752, 232))
+    elif kind == "false-positive":
+        out.append(people(780, 160))
+    elif kind == "secretary-problem":
+        out.append(f'<rect x="740" y="190" width="390" height="260" rx="18" fill="#fff"/>' + candidates(752, 215))
+    elif kind == "simpson-paradox":
+        out.append(f'<rect x="740" y="160" width="390" height="300" rx="18" fill="#fff"/>' + simpson(775, 190, lang))
+    elif kind == "two-children":
+        out.append(kids(762, 170))
+    elif kind == "buffon-needle":
+        out.append(needles(740, 165))
+    elif kind in ("rope-around-earth", "hundred-prisoners", "cognitive-reflection", "coupon-collector",
+                  "regression-to-mean", "two-envelopes", "coin-streaks", "bertrand-paradox", "penney-game",
+                  "inspection-paradox", "german-tank-problem", "st-petersburg-paradox", "benford-law", "poisoned-wine", "election-poll",
+                  "two-eggs", "twelve-coins", "hats-parity", "pirates-gold", "blue-eyed-islanders",
+                  "twenty-five-horses", "bridge-and-torch", "braess-paradox", "survivorship-bias", "sleeping-beauty", "gamblers-ruin", "berkson-paradox",
+                  "ab-test", "ab-test-peeking", "multiple-testing", "course-ab-testing", "course-ab-testing--check", "course-ab-basics", "course-auctions", "course-game-theory", "course-interview-puzzles", "course-interview-puzzles--trainer", "course-data-traps", "course-feature-impact", "course-feature-impact--trust", "lake-escape",
+                  "winners-curse", "small-numbers", "multi-armed-bandit", "will-rogers", "persuadables", "truel", "guess-two-thirds", "dollar-auction", "hotelling-beach", "fly-between-trains", "hilbert-hotel", "parrondo-paradox", "axelrod-tournament", "travelers-dilemma", "prosecutors-fallacy", "ant-rubber-rope", "hat-check", "broken-stick", "elevator-paradox", "revenue-equivalence", "keep-waiting", "newcomb-paradox", "zeno-paradox", "missing-square", "ergodicity", "unexpected-hanging", "coin-rotation", "condorcet-paradox", "alabama-paradox", "intransitive-dice", "potato-paradox", "coastline-paradox", "raven-paradox", "bingo-paradox", "pythagorean-comma", "wild-card-poker", "compound-interest", "solar-system-scale", "phantom-traffic-jam", "blog-product-hunt-game-theory", "blog-hunger-games-game-theory", "blog-squid-game-game-theory", "blog-chasing-competitors", "blog-holiday-paradoxes", "blog-road-paradoxes"):
+        out.append(extra_visual(kind, 740, 165, lang))
+    elif kind == "duckweed-lake":
+        out.append(lake(740, 130))
+    elif kind == "friendship-paradox":
+        out.append(network(740, 165))
+    else:
+        out.append(f'<g transform="translate(-6,-80) scale(.92)">{doors(800, 180)}</g>')
+        out.append(f'<rect x="740" y="330" width="390" height="190" rx="18" fill="#fff"/>' + calendar(752, 342))
+    return "".join(out)
+
+
 def svg(kind, lang):
     lines, sub = TEXT[kind][lang]
     big = min(84, int(590 / (max(len(l) for l in lines) * 0.68)))
@@ -1584,35 +1619,7 @@ def svg(kind, lang):
         parts.append(f'<rect x="72" y="{y - 62}" width="112" height="78" rx="16" fill="#fff" stroke="{SIGNAL}" stroke-width="3" stroke-dasharray="9 7"/>')
         parts.append(f'<text x="128" y="{y}" text-anchor="middle" font-family="{FONT}" font-weight="800" font-size="56" fill="{SIGNAL}">?</text>')
         parts.append(f'<text x="206" y="{y - 12}" font-family="{FONT}" font-weight="700" font-size="22" fill="{MUTED}">{ASK[lang].upper()}</text>')
-    if kind == "monty-hall":
-        parts.append(f'<rect x="752" y="150" width="356" height="330" rx="24" fill="none"/>' + doors(760, 240))
-    elif kind == "birthday":
-        parts.append(f'<rect x="740" y="220" width="390" height="190" rx="18" fill="#fff"/>' + calendar(752, 232))
-    elif kind == "false-positive":
-        parts.append(people(780, 160))
-    elif kind == "secretary-problem":
-        parts.append(f'<rect x="740" y="190" width="390" height="260" rx="18" fill="#fff"/>' + candidates(752, 215))
-    elif kind == "simpson-paradox":
-        parts.append(f'<rect x="740" y="160" width="390" height="300" rx="18" fill="#fff"/>' + simpson(775, 190, lang))
-    elif kind == "two-children":
-        parts.append(kids(762, 170))
-    elif kind == "buffon-needle":
-        parts.append(needles(740, 165))
-    elif kind in ("rope-around-earth", "hundred-prisoners", "cognitive-reflection", "coupon-collector",
-                  "regression-to-mean", "two-envelopes", "coin-streaks", "bertrand-paradox", "penney-game",
-                  "inspection-paradox", "german-tank-problem", "st-petersburg-paradox", "benford-law", "poisoned-wine", "election-poll",
-                  "two-eggs", "twelve-coins", "hats-parity", "pirates-gold", "blue-eyed-islanders",
-                  "twenty-five-horses", "bridge-and-torch", "braess-paradox", "survivorship-bias", "sleeping-beauty", "gamblers-ruin", "berkson-paradox",
-                  "ab-test", "ab-test-peeking", "multiple-testing", "course-ab-testing", "course-ab-testing--check", "course-ab-basics", "course-auctions", "course-game-theory", "course-interview-puzzles", "course-interview-puzzles--trainer", "course-data-traps", "course-feature-impact", "course-feature-impact--trust", "lake-escape",
-                  "winners-curse", "small-numbers", "multi-armed-bandit", "will-rogers", "persuadables", "truel", "guess-two-thirds", "dollar-auction", "hotelling-beach", "fly-between-trains", "hilbert-hotel", "parrondo-paradox", "axelrod-tournament", "travelers-dilemma", "prosecutors-fallacy", "ant-rubber-rope", "hat-check", "broken-stick", "elevator-paradox", "revenue-equivalence", "keep-waiting", "newcomb-paradox", "zeno-paradox", "missing-square", "ergodicity", "unexpected-hanging", "coin-rotation", "condorcet-paradox", "alabama-paradox", "intransitive-dice", "potato-paradox", "coastline-paradox", "raven-paradox", "bingo-paradox", "pythagorean-comma", "wild-card-poker", "compound-interest", "solar-system-scale", "phantom-traffic-jam", "blog-product-hunt-game-theory", "blog-hunger-games-game-theory", "blog-squid-game-game-theory", "blog-chasing-competitors", "blog-holiday-paradoxes", "blog-road-paradoxes"):
-        parts.append(extra_visual(kind, 740, 165, lang))
-    elif kind == "duckweed-lake":
-        parts.append(lake(740, 130))
-    elif kind == "friendship-paradox":
-        parts.append(network(740, 165))
-    else:
-        parts.append(f'<g transform="translate(-6,-80) scale(.92)">{doors(800, 180)}</g>')
-        parts.append(f'<rect x="740" y="330" width="390" height="190" rx="18" fill="#fff"/>' + calendar(752, 342))
+    parts.append(panel(kind, lang))
     body = "".join(parts)
     # Quick Look renders square thumbnails, so draw on a 1200x1200 canvas and crop the middle band
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 1200 1200">'
