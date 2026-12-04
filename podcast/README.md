@@ -31,6 +31,14 @@ scripts, but the shows use library voices.
 - `publish.py`: `python3 podcast/publish.py <page> <lang> <mp3> --date YYYY-MM-DD` tags the mp3, uploads it to
   the R2 bucket `mathparadoxes-media` (served at `media.mathparadoxes.com`) and fills the language's entry in
   `episodes.json`. `--dry` only tags and measures.
+- `video.py`: `python3 podcast/video.py [<page> ...]` makes the YouTube upload in `out/yt/`:
+  - `<NNN>-<page>.mp4`: English audio over a still in the site's look (tint, title, question, the og.py visual, a
+    magenta «PODCAST · #N» pill, a waveform; never the answer), with a «subscribe» plaque for 12 s mid-episode;
+  - `-uk.m4a`: the Ukrainian track, padded to the video's length;
+  - `.jpg` / `-uk.jpg`: the thumbnails;
+  - `.json`: the titles and descriptions.
+
+  Audio is AAC 96 kbps, so every file stays under 10 MB. macOS only (Quick Look).
 - `out/`: renders (git-ignored).
 
 ## What the build does (`build.py` «Podcast»)
@@ -66,8 +74,14 @@ python3 build.py --out /tmp/site --base-url http://localhost:8765/ --podcast-jso
 4. Render both languages; Dmytro listens (Ukrainian stress, jokes, pace).
 5. `publish.py` per language with the release date, `python3 build.py`, `python3 tools/check.py`, commit
    `docs/` with `episodes.json`.
-6. YouTube: if the channel cannot read the RSS, upload the episode as a video (cover and waveform) to the
-   language's podcast playlist and put its link in the episode's `links.youtube`.
+6. YouTube: one video per episode, English the original and Ukrainian an added audio track.
+   1. Run `python3 podcast/video.py <page>`.
+   2. Upload the mp4 with the English texts from the `.json` and the `.jpg`. Add it to the playlist
+      «Math Paradoxes Podcast» (`links.youtube` of the show). Set it as not made for kids, with altered or
+      synthetic content: yes.
+   3. Studio → Languages → Ukrainian: add the title and description, the `-uk.m4a` track and the `-uk.jpg`
+      thumbnail.
+   4. Put the watch link in the episode's `links.youtube` (both languages).
 
 ## One-time setup (Dmytro)
 
