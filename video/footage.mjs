@@ -32,11 +32,12 @@ function box(src) {
   return boxes.get(src);
 }
 
-function frames(c) {
+// w × h: the frame to fill (the vertical shorts by default; the long horizontal videos pass 1920 × 1080)
+export function frames(c, w = W, h = H) {
   const cuts = c.cuts || [[c.at, c.at + c.len]];
   const src = path.join(dir, 'footage', c.src);
   if (!fs.existsSync(src)) return null;
-  const bx = c.box || box(src), key = `${c.src}-${cuts.flat().join('_')}-${c.x ?? .5}-${bx}`;
+  const bx = c.box || box(src), key = `${c.src}-${cuts.flat().join('_')}-${c.x ?? .5}-${bx}${w === W && h === H ? '' : `-${w}x${h}`}`;
   if (cut.has(key)) return cut.get(key);
   const out = path.join(dir, 'out', 'footage', key.replace(/[^\w.-]/g, '_'));
   if (!fs.existsSync(path.join(out, 'done'))) {
@@ -45,18 +46,23 @@ function frames(c) {
     const x = c.x ?? .5;
     // one or more pieces of the trailer, joined back to back
     const pick = cuts.map(([a, b]) => `between(t,${a},${b})`).join('+');
+    // the vertical shorts renumber the frames at 30 fps (24 fps trailers play 1.25× fast: kept, the published
+    // shorts were cut that way); other sizes keep the film's own frames at its own rate, and the long videos
+    // blend neighbouring frames, so slow motion stays smooth instead of repeating frames unevenly
+    const pts = w === W && h === H ? `N/${FPS}/TB,fps=${FPS}` : 'N/FRAME_RATE/TB';
     const r = spawnSync('ffmpeg', ['-loglevel', 'error', '-ss', String(Math.max(0, cuts[0][0] - 1)), '-i', src, '-an', '-copyts',
-      '-vf', `select='${pick}',setpts=N/${FPS}/TB,fps=${FPS},crop=${bx},scale=-2:${H}:flags=lanczos,crop=${W}:${H}:(iw-${W})*${x}:0`,
+      '-vf', `select='${pick}',setpts=${pts},crop=${bx},scale=${w}:${h}:force_original_aspect_ratio=increase:flags=lanczos,crop=${w}:${h}:(iw-${w})*${x}:(ih-${h})/2`,
       '-q:v', '2', '-t', String(cuts.reduce((d, [a, b]) => d + b - a, 0)), path.join(out, '%04d.jpg')]);
     if (r.status) throw new Error(`ffmpeg: ${r.stderr}`);
     fs.writeFileSync(path.join(out, 'done'), '');
   }
-  const list = fs.readdirSync(out).filter(f => f.endsWith('.jpg')).sort().map(f => path.join(out, f));
+  const list = fs.readdirSync(out).filter(f => /^\d+\.jpg$/.test(f))   // only ffmpeg's own frames: iCloud leaves copies like «0001 2.jpg»
+    .sort().map(f => path.join(out, f));
   cut.set(key, list);
   return list;
 }
 
-function load(file) {
+export function load(file) {
   if (!img.has(file)) {
     if (img.size > 8) img.delete(img.keys().next().value);
     const i = new Image(); i.src = fs.readFileSync(file); img.set(file, i);
