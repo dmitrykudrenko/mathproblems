@@ -2261,14 +2261,23 @@ def listen_block(lang, page, base):
             f'{PODCAST_SCRIPT % json.dumps(STATS_API)}\n')
 
 
+# small line icons for the meta row above a problem's title, drawn like the level bars (ink, 14px)
+META_ICON = {k: f'<svg class="mp-mi" viewBox="0 0 16 16" aria-hidden="true">{v}</svg>' for k, v in {
+    "podcast": '<path d="M2.5 10V8a5.5 5.5 0 0 1 11 0v2"/><rect x="1.8" y="9" width="3" height="5" rx="1.2"/><rect x="11.2" y="9" width="3" height="5" rx="1.2"/>',
+    "course": '<path d="M1.5 6 8 3l6.5 3L8 9z"/><path d="M4.5 7.6v3.2c1 1 2.2 1.5 3.5 1.5s2.5-.5 3.5-1.5V7.6"/>',
+    "blog": '<rect x="2.5" y="2" width="11" height="12" rx="1.5"/><path d="M5 5.5h6M5 8h6M5 10.5h4"/>',
+}.items()}
+
+
 def podcast_strip(lang, page):
-    """One quiet line above a problem's title: 'Podcast · 9 min, after you answer ↓', down to the player. The player
+    """One quiet item above a problem's title: 'Podcast · 9 min' (the tooltip: after you answer), down to the player. The player
     sits after the answer, so before it the link takes the reader to the guess (PODCAST_SCRIPT)."""
     hit = next((v for x, v in PODCAST_STATE[1][lang] if x["page"] == page), None)
     if not hit:
         return ""
     t = PODCAST_TEXT[lang]
-    return f'<a class="mp-course mp-pod-link" href="#listen"><b>{t["eyebrow"]}</b> · {podcast_minutes(hit)} {t["min"]}, {t["after"]} ↓</a>'
+    return (f'<a class="mp-course mp-pod-link" href="#listen" title="{t["after"].capitalize()}">{META_ICON["podcast"]}'
+            f'<b>{t["eyebrow"]}</b> · {podcast_minutes(hit)} {t["min"]}</a>')
 
 
 def with_listen(body, lang, page, base, where):
@@ -3013,13 +3022,13 @@ BLOG_REFS_TEXT = {
 
 
 def blog_strip(lang, slug, base):
-    """One quiet line above a problem's title: 'Paradoxes in real life · 2 posts ↓', down to the posts block."""
+    """One quiet line above a problem's title: 'Paradoxes in real life · 2 posts', down to the posts block."""
     n = len(BLOG_REFS.get(slug, []))
     if not n:
         return ""
     forms = BLOG_REFS_TEXT[lang][2]
     word = forms[0] if n % 10 == 1 and n % 100 != 11 else forms[1] if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14 else forms[2]
-    return f'<a class="mp-course" href="#blog"><b>{NAV_TEXT[lang]["blog"]}</b> · {n} {word} ↓</a>'
+    return f'<a class="mp-course" href="#blog">{META_ICON["blog"]}<b>{NAV_TEXT[lang]["blog"]}</b> · {n} {word}</a>'
 
 
 def blog_block(lang, slug, base):
@@ -3055,7 +3064,7 @@ def with_blog(body, block):
 
 
 def course_strip(lang, slug, base):
-    """'Course «…» · chapter k of N →' lines for a problem page, one per course that sends readers to it. Each takes a
+    """'Course «…» · chapter k of N' lines for a problem page, one per course that sends readers to it. Each takes a
     row of its own under the short items (level, podcast, blog), so the hero's meta never wraps mid-way."""
     out = []
     for name, meta in COURSE_LIST:
@@ -3064,7 +3073,7 @@ def course_strip(lang, slug, base):
             if slug in ch.get("problems", []):
                 t = COURSE_TEXT[lang]
                 out.append(f'<a class="mp-course mp-course-line" href="{course_url(base, lang, name)}#{ch["id"]}">'
-                           f'<b>{t["course"]} «{e(meta[lang]["name"])}»</b> · {t["chapter"] % (i + 1, len(chs))} →</a>')
+                           f'{META_ICON["course"]}<b>{t["course"]} «{e(meta[lang]["name"])}»</b> · {t["chapter"] % (i + 1, len(chs))}</a>')
                 break
     return "".join(out)
 
