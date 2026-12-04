@@ -1820,9 +1820,11 @@ def with_site_nav(doc, lang, path):
     here = "blogmenu" if rel[0] == "blog" else rel[0] if rel[0] in ("courses", "glossary", "podcast") else "problems" if home or me else ""
     words = e(json.dumps({"cont": t["continue"], "course": t["course"]}, ensure_ascii=False))
     links = [("problems", base + LANG_PATH[lang] + "#all"), ("courses", course_url(base, lang)), ("glossary", glossary_url(base, lang)), ("blogmenu", base + LANG_PATH[lang] + "blog/")]
-    if PODCAST_STATE[1][lang]:  # the podcast once the language has a live episode
+    if PODCAST_STATE[1][lang]:  # the podcast once the language has a live episode (bottom menu only)
         links.append(("podcast", base + PODCAST_PAGE[lang]))
-    items = "".join(f'<a href="{u}"{" aria-current=\"page\"" if k == here else ""}>{t[k]}</a>' for k, u in links)
+    link = lambda k, u: f'<a href="{u}"{" aria-current=\"page\"" if k == here else ""}>{t[k]}</a>'
+    items = "".join(link(k, u) for k, u in links if k != "podcast")  # the top bar stays short: podcast only below
+    foot_items = "".join(link(k, u) for k, u in links)
     data = f' data-slug="{me["s"]}" data-me="{e(json.dumps(me, ensure_ascii=False))}"' if me else ""
     nav = (f'<nav class="mp-nav" aria-label="{t["nav"]}" data-t="{words}"{data}>'
            f'<button type="button" class="mp-burger" aria-expanded="false" aria-label="{t["menu"]}"><i></i><i></i><i></i></button>'
@@ -1832,7 +1834,7 @@ def with_site_nav(doc, lang, path):
     if not n:
         return doc
     social = "".join(f'<a href="{u}" rel="me noopener">{n}</a>' for n, u in SOCIAL[lang])
-    foot = (f'<nav class="mp-fnav" aria-label="{t["nav"]}">{items}<span class="mp-social">{social}</span></nav>\n'
+    foot = (f'<nav class="mp-fnav" aria-label="{t["nav"]}">{foot_items}<span class="mp-social">{social}</span></nav>\n'
             f'{NAV_SCRIPT}\n{SEARCH_SCRIPT}\n')
     i = doc.rindex("</body>")
     return doc[:i] + foot + doc[i:]
@@ -1871,7 +1873,7 @@ def build_problem(slug, base, metas, books, related):
                       f'<a class="brand" href="{hub[lang]}" style="text-decoration:none">{BRAND_MARK}{SITE_NAME[lang]}</a>', body, count=1)
         style = body[:body.index("</style>") + len("</style>")]
         body = body[len(style):]
-        body = body.replace('<header class="hero">\n  <div>', '<header class="hero">\n  <div>\n    <div class="mp-meta">' + level_badge(lang, meta["level"], hub[lang]) + course_strip(lang, slug, base) + blog_strip(lang, slug, base) + podcast_strip(lang, slug) + "</div>", 1)
+        body = body.replace('<header class="hero">\n  <div>', '<header class="hero">\n  <div>\n    <div class="mp-meta">' + level_badge(lang, meta["level"], hub[lang]) + podcast_strip(lang, slug) + blog_strip(lang, slug, base) + course_strip(lang, slug, base) + "</div>", 1)
         ld = {"@context": "https://schema.org", "@graph": [
             {
                 "@type": ["WebPage", "LearningResource"],
@@ -3053,14 +3055,15 @@ def with_blog(body, block):
 
 
 def course_strip(lang, slug, base):
-    """'Course «…» · chapter k of N →' lines for a problem page, one per course that sends readers to it."""
+    """'Course «…» · chapter k of N →' lines for a problem page, one per course that sends readers to it. Each takes a
+    row of its own under the short items (level, podcast, blog), so the hero's meta never wraps mid-way."""
     out = []
     for name, meta in COURSE_LIST:
         chs = meta["chapters"]
         for i, ch in enumerate(chs):
             if slug in ch.get("problems", []):
                 t = COURSE_TEXT[lang]
-                out.append(f'<a class="mp-course" href="{course_url(base, lang, name)}#{ch["id"]}">'
+                out.append(f'<a class="mp-course mp-course-line" href="{course_url(base, lang, name)}#{ch["id"]}">'
                            f'<b>{t["course"]} «{e(meta[lang]["name"])}»</b> · {t["chapter"] % (i + 1, len(chs))} →</a>')
                 break
     return "".join(out)
