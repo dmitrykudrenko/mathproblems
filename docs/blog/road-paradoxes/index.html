@@ -362,7 +362,9 @@ footer { margin-top: 56px; padding-block: 24px 48px; color: var(--muted); font-s
       <h3><span class="en">Take the wheel yourself</span></h3>
       <div class="blk blk-sim"><span class="blk-tag"><span class="en">Try it yourself</span></span>
       
-      <p class="en">The same ring as in the Japanese experiment: 22 cars, 230 metres, and the jam is already there. The blue car is yours. Drive like everyone, then try "Calm": pick a speed and hold it steadily, and the car will ease off gently by itself when it catches up. Why it works and how much it gives is in the full walkthrough of <a href="https://mathparadoxes.com/phantom-traffic-jam/">"The phantom traffic jam"</a>.</p>
+      
+      <p class="en">The same ring as in the Japanese experiment: 22 cars, 230 metres, and the jam is already there. The blue car is yours. First drive "Like everyone": on the gas as soon as there's room ahead, on the brake when the car ahead brakes.</p>
+      <p class="en">Then switch on "Steady speed". It isn't cruise control but a way of driving you can copy yourself: pick a speed a little below the one the flow keeps speeding up to, hold it steadily and don't close up on the car ahead, and when you catch up, ease off early and gently. "Flow speed" does the same, but the car picks the speed itself: the average over the last minute. That is how the automated car drove in the Tucson experiment. Why it works and how much it gives is in the full walkthrough of <a href="https://mathparadoxes.com/phantom-traffic-jam/">"The phantom traffic jam"</a>.</p>
       </div>
       <figure class="w">
         <div class="seg" id="pj-mode" role="group" aria-label="Your car drives"></div>
@@ -377,7 +379,7 @@ footer { margin-top: 56px; padding-block: 24px 48px; color: var(--muted); font-s
         <div class="legend"><span><i style="background:linear-gradient(90deg,#E5484D,#E9A300,#2E9E6B);width:42px"></i><span class="en">standing → 15 → 30&nbsp;km/h</span></span><span><i style="background:transparent;border:2px solid var(--you)"></i><span class="en">you</span></span></div>
         <p class="readout"><span id="pj-msg" aria-live="polite"></span></p>
         <div class="btns"><span class="seg" id="pj-x"></span><button type="button" class="btn" id="pj-reset"><span class="en">Jam again</span></button></div>
-        <figcaption><span class="en">The puzzle's model: an ordinary driver is the intelligent driver model (Treiber et al., 2000), reacting 0.2&nbsp;s late with a little wobble on the pedal; a calm one follows the FollowerStopper rule (Stern et al., 2018). The ring's speed is the average over the last 30&nbsp;s.</span></figcaption>
+        <figcaption><span class="en">The puzzle's model: an ordinary driver is the intelligent driver model (Treiber et al., 2000), reacting 0.2&nbsp;s late with a little wobble on the pedal; "Steady speed" follows the FollowerStopper rule (Stern et al., 2018), and "Flow speed" is the same rule at the last minute's average speed plus 1&nbsp;km/h. The ring's speed is the average over the last 30&nbsp;s.</span></figcaption>
       </figure>
       <div class="blk blk-fact"><span class="blk-tag"><span class="en">Fact</span></span>
       
@@ -967,7 +969,7 @@ document.querySelectorAll('#lang a').forEach(a => a.setAttribute('aria-current',
       const u = () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
       return { u, g() { if (spare !== null) { const r = spare; spare = null; return r; } let a, b, r; do { a = 2 * u() - 1; b = 2 * u() - 1; r = a * a + b * b; } while (!r || r >= 1); const f = Math.sqrt(-2 * Math.log(r) / r); spare = b * f; return a * f; } };
     }
-    // mode[i]: 'h' ordinary, 'c' calm autopilot (own last-minute average + 1 km/h), 'p' calm at the reader's cruise
+    // mode[i]: 'h' ordinary, 'c' flow speed (own last-minute average + 1 km/h), 'p' steady speed at the reader's cruise
     function Ring(n, seed) {
       const R = rnd(seed), v0 = veq(RING / n - CAR);
       const r = { n, t: 0, x: new Float64Array(n), v: new Float64Array(n).fill(v0), a: new Float64Array(n), mode: Array(n).fill('h'), cruise: v0,
@@ -1014,7 +1016,7 @@ document.querySelectorAll('#lang a').forEach(a => a.setAttribute('aria-current',
     const label = (ctx, txt, x, y, o = {}) => { ctx.save(); ctx.fillStyle = o.color || MUTED; ctx.font = (o.weight || '') + ' ' + (o.size || 11) + 'px ' + FONT; ctx.textAlign = o.align || 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x, y); ctx.restore(); };
     const kmhv = ms => num(ms * 3.6, 0) + T(' км/год', ' km/h');
     const G = { r: null, tr: null, x: 4, hist: [], raf: 0, prev: 0, acc: 0, vis: false, mode: 'h', calmFor: 0 };
-    const MODES = [['h', 'Як усі', 'Like everyone'], ['p', 'Спокійно', 'Calm'], ['c', 'Автопілот спокою', 'Calm autopilot']];
+    const MODES = [['h', 'Як усі', 'Like everyone'], ['p', 'Рівна швидкість', 'Steady speed'], ['c', 'Швидкість потоку', 'Flow speed']];
     const XS = [[1, '×1'], [4, '×4'], [10, '×10']];
     const cruise = $('pj-cruise');
     function reset() {
@@ -1033,7 +1035,7 @@ document.querySelectorAll('#lang a').forEach(a => a.setAttribute('aria-current',
       $('pj-mode').innerHTML = MODES.map(m => '<button type="button" class="btn" data-m="' + m[0] + '" aria-pressed="' + (m[0] === G.mode) + '">' + T(m[1], m[2]) + '</button>').join('');
       $('pj-x').innerHTML = XS.map(m => '<button type="button" class="btn sm" data-x="' + m[0] + '" aria-pressed="' + (m[0] === G.x) + '">' + m[1] + '</button>').join('');
       cruise.disabled = G.mode !== 'p';
-      $('pj-cv').textContent = G.mode === 'p' ? kmh(+cruise.value) : T('лише в режимі «Спокійно»', 'only in "Calm" mode');
+      $('pj-cv').textContent = G.mode === 'p' ? kmh(+cruise.value) : T('лише в режимі «Рівна швидкість»', 'only in "Steady speed" mode');
     }
     function paintRing(cv, r, you, big, small) {
       const s = setup(cv); if (!s) return;
@@ -1073,9 +1075,9 @@ document.querySelectorAll('#lang a').forEach(a => a.setAttribute('aria-current',
         '<div><span>' + T('Ваша швидкість', 'Your speed') + '</span><b>' + kmhv(r.v[0]) + '</b></div>' +
         '<div><span>' + T('Ваш проміжок', 'Your gap') + '</span><b>' + num(r.gap(0), 0) + T(' м', ' m') + '</b></div>';
       let msg;
-      if (G.mode === 'h') msg = T('Ви їдете як усі: наздоганяєте машину попереду і гальмуєте разом з нею. Затор живе. Увімкніть «Спокійно».', 'You drive like everyone: chase the car ahead and brake with it. The jam lives on. Switch on "Calm".');
-      else if (G.mode === 'c') msg = G.calmFor > 30 ? T('Автопілот тримає середню швидкість останньої хвилини плюс 1 км/год. Зупинок немає.', 'The autopilot holds the last minute\'s average speed plus 1 km/h. There are no stops.')
-        : T('Автопілот їде рівно із середньою швидкістю і заздалегідь м\'яко скидає газ, коли наздоганяє. Стежте за червоними машинами.', 'The autopilot drives evenly at the average speed and eases off early when catching up. Watch the red cars.');
+      if (G.mode === 'h') msg = T('Ви їдете як усі: наздоганяєте машину попереду і гальмуєте разом з нею. Затор живе. Увімкніть «Рівна швидкість».', 'You drive like everyone: chase the car ahead and brake with it. The jam lives on. Switch on "Steady speed".');
+      else if (G.mode === 'c') msg = G.calmFor > 30 ? T('Машина сама тримає середню швидкість останньої хвилини плюс 1 км/год. Зупинок немає.', 'The car itself holds the last minute\'s average speed plus 1 km/h. There are no stops.')
+        : T('Машина сама їде рівно із середньою швидкістю і заздалегідь м\'яко скидає газ, коли наздоганяє. Стежте за червоними машинами.', 'The car itself drives evenly at the average speed and eases off early when catching up. Watch the red cars.');
       else if (st > 0 && cr > sp * 1.35 + 0.5) msg = T('Крейсерська ' + kmhv(cr) + ' помітно вища за середню швидкість потоку ' + kmhv(sp) + ': ви наздоганяєте хвіст затору і мусите гальмувати. Зменште її.', 'Cruising at ' + kmhv(cr) + ' is well above the flow\'s average of ' + kmhv(sp) + ': you catch up with the tail of the jam and have to brake. Lower it.');
       else if (st > 0) msg = T('Тримайте рівно. Проміжок перед вами то росте, то скорочується: саме так він ковтає хвилю.', 'Hold steady. The gap in front of you grows and shrinks: that is how it swallows the wave.');
       else if (G.calmFor > 20 && cr < r.v0 - 0.5) msg = T('Зупинок немає. Тепер піднімайте крейсерську потроху, на 1–2 км/год за хвилину. Підніміть різко, і хвиля повернеться.', 'No stops. Now raise the cruise little by little, 1–2 km/h a minute. Jump too fast, and the wave comes back.');
