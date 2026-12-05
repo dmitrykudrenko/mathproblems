@@ -96,6 +96,8 @@ Second extra on 12-01, 13:00 Lisbon: reel #22 movie-hunger-games-reaping (sectio
 
 First long horizontal video, 12-03: long-hunger-games (the whole blog/hunger-games-game-theory article, 11 min) on YouTube https://www.youtube.com/watch?v=jXG1htIDBlo, English with a Ukrainian dub track (`node render.mjs long-hunger-games en --dub uk`), Ukrainian title, description with chapters and cover in Studio → Мови. One channel for both languages, no separate UA channel.
 
+Second long video, 12-05: long-road-paradoxes (blog/road-paradoxes, 10:15) on YouTube https://www.youtube.com/watch?v=M0oLUODw4BE, English (Lowell) with a Ukrainian dub track (Maksym), library voices, not the clone; the descriptions say the voice is AI and the «AI used» box is ticked. Covers from `node thumb.mjs long-road-paradoxes`.
+
 HOLIDAY PARADOX, from blog/holiday-paradoxes (reels #23–28, proposed one a day 12-05…12-10, 17:00 Lisbon): holiday-santa, holiday-bill, holiday-dance, holiday-queue, holiday-lights, holiday-drive. Each asks one question of the article with real-life footage from Pexels and its own animated picture; the answers stay in the article.
 
 Two shorts about one problem stay at least a week apart (birthday 11-15 / 11-28, Monty Hall 11-15 / 11-21 / 11-30, tanks 11-18 / 11-29).
