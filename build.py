@@ -2883,7 +2883,7 @@ COURSE_LIST = []  # [(name, meta)], filled by build() before the problem pages
 COURSE_TEXT = {
     "uk": {"courses": "Курси", "course": "Курс", "chapter": "розділ %d з %d", "solved": "розв'язано ✓", "todo": "ще не розв'язано",
            "progress": "Пройдено <b>0</b> з %d розділів", "problems": "Задач з каталогу розв'язано: <b>0</b> з %d",
-           "reset": "Почати курс спочатку", "show": "Показати висновок", "resume": "Продовжити з розділу", "start": "Почати з розділу 1",
+           "reset": "Почати курс спочатку", "show": "Показати висновок", "resume": "Продовжити · розділ", "start": "Почати з розділу 1",
            "gains": "Після курсу ви зможете", "how": "Як це проходить", "about": "Що всередині, докладно",
            "steps": [("Вгадуєте", "Розділ починається з живої ситуації. Спершу ваша відповідь."),
                      ("Перевіряєте", "Інтерактивний кейс чи симуляція на сторінці показує, як буває насправді."),
@@ -2896,7 +2896,7 @@ COURSE_TEXT = {
            "hub": "Тематичні шляхи для різних читачів: історія, адаптовані кейси, задачі з каталогу і терміни зі словника."},
     "en": {"courses": "Courses", "course": "Course", "chapter": "chapter %d of %d", "solved": "solved ✓", "todo": "not solved yet",
            "progress": "Done <b>0</b> of %d chapters", "problems": "Catalogue puzzles solved: <b>0</b> of %d",
-           "reset": "Start the course over", "show": "Show the takeaway", "resume": "Continue from chapter", "start": "Start with chapter 1",
+           "reset": "Start the course over", "show": "Show the takeaway", "resume": "Continue · chapter", "start": "Start with chapter 1",
            "gains": "After the course you'll be able to", "how": "How it works", "about": "What's inside, in detail",
            "steps": [("Guess", "Each chapter opens with a real situation. Your answer comes first."),
                      ("Check", "An interactive case or a simulation on the page shows what really happens."),
@@ -2960,7 +2960,14 @@ COURSE_SCRIPT = """<script>
       var next = ch.filter(function (c) { return d.indexOf(c) === -1; })[0], res = P.querySelector(".cs-resume");
       if (res) {
         res.hidden = !n || !next;
-        if (next) { var a = document.querySelector('.cs-toc a[href="#' + next + '"]'); res.href = "#" + next; res.textContent = T.resume + " " + (a ? a.textContent.replace(/^\\s*(\\d+)\\s*/, "$1 · ") : next) + " →"; }
+        if (next) {
+          // two lines: a small "Continue · chapter N" label and the chapter title, the arrow on the right, so a long
+          // title wraps inside its own line instead of pushing the arrow onto a line of its own
+          var a = document.querySelector('.cs-toc a[href="#' + next + '"]'), mt = a ? a.textContent.match(/^\\s*(\\d+)\\s*([\\s\\S]*)$/) : null;
+          res.href = "#" + next;
+          res.querySelector(".cs-r-lab").textContent = T.resume + (mt ? " " + mt[1] : "");
+          res.querySelector(".cs-r-t").textContent = mt ? mt[2].trim() : next;
+        }
       }
       var st = document.querySelector(".cs-start"); if (st) st.hidden = !!n;
     }
@@ -3269,7 +3276,7 @@ def build_courses(problems, base):
             body = body.replace("<!--PROGRESS-->", f'<div class="cs-progress" data-course="{name}" data-chapters="{" ".join(chs)}" data-slugs="{" ".join(slugs)}">'
                                                    f'<span class="cs-pc">{t["progress"] % len(chs)}</span><span class="cs-bar"><i></i></span>'
                                                    f'<span class="cs-pp">{t["problems"] % len(slugs)}</span>'
-                                                   f'<a class="cs-resume" href="#" hidden></a><button type="button" class="cs-reset">{t["reset"]}</button></div>')
+                                                   f'<a class="cs-resume" href="#" hidden><span class="cs-r-lab"></span><span class="cs-r-t"></span><span class="cs-r-go" aria-hidden="true">↓</span></a><button type="button" class="cs-reset">{t["reset"]}</button></div>')
             # the pitch before the first task: why take the course (hook), what the reader will be able to do (gains),
             # how a chapter goes and what it takes (facts), then the start button; the long contents lead folds below it.
             # The start button hides once the reader has progress (the resume link takes over) and its click is counted
