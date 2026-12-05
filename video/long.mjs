@@ -4,7 +4,7 @@
 // Every text (say, chapter, titles, captions, labels, even a whole array or a formatter) can be a pair
 // { en, uk }: the beats are resolved once per language, so both videos share one plan and one set of shots.
 // `say` is one spoken line. The narration is read as one take (voice.mjs), and the lines follow each other
-// with no added silence, except a breath before a new chapter and the guess pause after a question.
+// with no added silence, except a breath before a new chapter, the guess pause after a question and a beat's `hold`.
 // `chapter: 'The reaping'` on a beat starts a new part: its name stays in the top-right corner.
 // `show` is what the screen holds while the line is said (any combination that makes sense):
 //   clip: { src, at, len, x } or a list of them   footage over the whole frame, played back to back
@@ -44,6 +44,10 @@ const UI = {
 export function makeLong(spec) {
   const LIGHT = { ...BASE, tint: spec.tint || '#F3E4C4', accent: spec.accent || '#C2410C' };
   const DARK = { ...LIGHT, ...ON_CLIP, accent: spec.accentOnClip || '#FF8A4C' };
+  // a video's own pictures join the shared ones (visuals-road.mjs for the road video)
+  const VISX = { ...VIS, ...(spec.vis || {}) };
+  // the background's slow motion: rising embers (the Hunger Games' fire) or drifting lane dashes (roads)
+  const MOTIF = spec.motif || 'embers', GLOW = spec.glow || '255,138,76';
   const BY = { en: loc(spec.beats, 'en'), uk: loc(spec.beats, 'uk') }, URL = { en: loc(spec.url, 'en'), uk: loc(spec.url, 'uk') };
   let beats = BY.en, lang = 'en', url = URL.en;
   const use = l => { if (l !== lang) { lang = l; beats = BY[l]; url = URL[l]; } };
@@ -61,6 +65,7 @@ export function makeLong(spec) {
       S.start[i] = Math.max(0, v - LEAD);
       v += d[i];
       if (b.show.question) { S.count[i] = v + .3; v = S.count[i] + GUESS + .5; }
+      v += b.hold || 0;                            // silent seconds to read what's on screen (a list of rules)
       v += GAP;
     });
     beats.forEach((_, i) => { S.end[i] = i < beats.length - 1 ? S.start[i + 1] : v + 6; });
@@ -80,9 +85,15 @@ export function makeLong(spec) {
     g.addColorStop(0, LIGHT.tint); g.addColorStop(.55 + .08 * Math.sin(t / 17), LIGHT.paper); g.addColorStop(1, LIGHT.paper);
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     const glow = ctx.createRadialGradient(W * (.75 + .1 * Math.sin(t / 13)), H * (1.05 + .05 * Math.cos(t / 11)), 0, W * .75, H, W * .55);
-    glow.addColorStop(0, 'rgba(255,138,76,.16)'); glow.addColorStop(1, 'rgba(255,138,76,0)');
+    glow.addColorStop(0, `rgba(${GLOW},.16)`); glow.addColorStop(1, `rgba(${GLOW},0)`);
     ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
     ctx.save();
+    if (MOTIF === 'road') {
+      // faint lane markings drifting past, as if seen from a slow car
+      ctx.strokeStyle = LIGHT.accent; ctx.lineWidth = 6; ctx.setLineDash([80, 70]);
+      [.2, .5, .8].forEach((y, k) => { ctx.globalAlpha = .07; ctx.lineDashOffset = t * (40 + 25 * k); ctx.beginPath(); ctx.moveTo(0, H * y); ctx.lineTo(W, H * y + 40); ctx.stroke(); });
+      ctx.restore(); return;
+    }
     for (const e of EMBERS) {
       const y = ((e.y * (H + 80) - t * e.v) % (H + 80) + H + 80) % (H + 80) - 40;
       const x = e.x * W + 26 * Math.sin(t / 3 + e.w);
@@ -231,7 +242,7 @@ export function makeLong(spec) {
       const below = s.title ? title(ctx, C, s, tc, t, a, !!s.visual && !s.visual.wide) : 260;
       if (s.visual) {
         const box = wide ? { x: M, y: Math.max(below, 240), w: W - 2 * M, h: H - 110 - Math.max(below, 240) } : { x: 860, y: 190, w: W - 860 - M, h: H - 330 };
-        VIS[s.visual.kind](ctx, C, s.visual, box, tc, t, a, t1 - tc);
+        VISX[s.visual.kind](ctx, C, s.visual, box, tc, t, a, t1 - tc);
       }
       if (s.question) question(ctx, C, s.question, i, tc, t, a);
       if (s.end) end(ctx, C, s.end, tc, t, a);
@@ -267,6 +278,7 @@ export function makeLong(spec) {
     W, H,
     VOICE: { en: BY.en.map(b => b.say), uk: BY.uk.map(b => b.say) },
     // chapters start new ElevenLabs requests: an edit re-reads one chapter, not the whole film
+    VOICES: spec.voices || {},
     CHUNKS: BY.en.map((b, i) => (i && b.chapter ? i : -1)).filter(i => i > 0),
     get DURATION() { return DURATION; },
     get TIMELINE() { return S; },

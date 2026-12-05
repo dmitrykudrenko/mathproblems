@@ -83,7 +83,8 @@ async function take(dir, name, lang, lines, key, voiceId, prev, next) {
   const al = JSON.parse(fs.readFileSync(`${base}.json`, 'utf8'));
   const st = al.character_start_times_seconds, en = al.character_end_times_seconds;
   if (al.characters.join('') !== lines.join(' ')) throw new Error('ElevenLabs alignment does not match the script');
-  if (!fs.existsSync(`${base}.wav`)) execFileSync('ffmpeg', ['-loglevel', 'error', '-i', `${base}.mp3`, `${base}.wav`]);
+  // voices differ in level (the library voices come out ~15 dB below the clone): level each take to one loudness
+  if (!fs.existsSync(`${base}.wav`)) execFileSync('ffmpeg', ['-loglevel', 'error', '-i', `${base}.mp3`, '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '44100', `${base}.wav`]);
   const total = duration(`${base}.wav`);
   // each line's first and last spoken character; cut in the middle of the pause between lines
   let at = 0;
@@ -102,9 +103,10 @@ async function take(dir, name, lang, lines, key, voiceId, prev, next) {
   });
 }
 
-export async function clips(dir, name, lang, lines, breaks = []) {
+// voices: { en, uk } voice ids for this video (e.g. the podcast's library voices); otherwise ELEVENLABS_VOICE_<LANG>
+export async function clips(dir, name, lang, lines, breaks = [], voices = {}) {
   fs.mkdirSync(`${dir}/out/tts`, { recursive: true });
-  const E = env(dir), key = E.ELEVENLABS_API_KEY, voiceId = E[`ELEVENLABS_VOICE_${lang.toUpperCase()}`];
+  const E = env(dir), key = E.ELEVENLABS_API_KEY, voiceId = voices[lang] || E[`ELEVENLABS_VOICE_${lang.toUpperCase()}`];
   if (key && voiceId && E.VOICE !== 'lines' && E.VOICE !== 'draft' && !lines.some((_, i) => ['wav', 'm4a', 'mp3', 'aiff'].some(e => fs.existsSync(`${dir}/voice/${name}-${lang}-${i}.${e}`))))
     return whole(dir, name, lang, lines, key, voiceId, breaks);
   const out = [];
