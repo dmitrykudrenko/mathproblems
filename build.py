@@ -2884,6 +2884,11 @@ COURSE_TEXT = {
     "uk": {"courses": "Курси", "course": "Курс", "chapter": "розділ %d з %d", "solved": "розв'язано ✓", "todo": "ще не розв'язано",
            "progress": "Пройдено <b>0</b> з %d розділів", "problems": "Задач з каталогу розв'язано: <b>0</b> з %d",
            "reset": "Почати курс спочатку", "show": "Показати висновок", "resume": "Продовжити з розділу", "start": "Почати з розділу 1",
+           "gains": "Після курсу ви зможете", "how": "Як це проходить", "about": "Що всередині, докладно",
+           "steps": [("Вгадуєте", "Розділ починається з живої ситуації. Спершу ваша відповідь."),
+                     ("Перевіряєте", "Інтерактивний кейс чи симуляція на сторінці показує, як буває насправді."),
+                     ("Забираєте", "Коротке правило в кожному розділі, наприкінці іспит і чекліст.")],
+           "free": "Безкоштовно і без реєстрації; прогрес зберігається у вашому браузері.",
            "needs": "Тут знадобиться те, що ви ще не пройшли:", "needs_ch": "розділ %d «%s»",
            "gate": "Висновок відкриється, коли ви розв'яжете задачу вище. Або", "gate_ch": "Висновок відкриється після вашої відповіді вище. Або",
            "more": "Що далі", "all": "Усі курси",
@@ -2892,6 +2897,11 @@ COURSE_TEXT = {
     "en": {"courses": "Courses", "course": "Course", "chapter": "chapter %d of %d", "solved": "solved ✓", "todo": "not solved yet",
            "progress": "Done <b>0</b> of %d chapters", "problems": "Catalogue puzzles solved: <b>0</b> of %d",
            "reset": "Start the course over", "show": "Show the takeaway", "resume": "Continue from chapter", "start": "Start with chapter 1",
+           "gains": "After the course you'll be able to", "how": "How it works", "about": "What's inside, in detail",
+           "steps": [("Guess", "Each chapter opens with a real situation. Your answer comes first."),
+                     ("Check", "An interactive case or a simulation on the page shows what really happens."),
+                     ("Keep", "A short rule in every chapter; an exam and a checklist at the end.")],
+           "free": "Free, no sign-up; your progress is saved in your browser.",
            "needs": "This builds on what you haven't done yet:", "needs_ch": "chapter %d, “%s”",
            "gate": "The takeaway opens once you solve the puzzle above. Or", "gate_ch": "The takeaway opens once you answer above. Or",
            "more": "What next", "all": "All courses",
@@ -3260,10 +3270,23 @@ def build_courses(problems, base):
                                                    f'<span class="cs-pc">{t["progress"] % len(chs)}</span><span class="cs-bar"><i></i></span>'
                                                    f'<span class="cs-pp">{t["problems"] % len(slugs)}</span>'
                                                    f'<a class="cs-resume" href="#" hidden></a><button type="button" class="cs-reset">{t["reset"]}</button></div>')
-            # a start button above the long lead: on a phone the first chapter is several screens down; hidden once
-            # the reader has progress (the resume link takes over), the click is counted as the course event "start"
-            body = body.replace('<p class="lead', f'<p class="cs-start"><a href="#{chs[0]}" style="display:inline-block;background:var(--ink);color:#fff;'
-                                                  f'text-decoration:none;border-radius:999px;padding:12px 22px;font-weight:600">{t["start"]} ↓</a></p>\n    <p class="lead', 1)
+            # the pitch before the first task: why take the course (hook), what the reader will be able to do (gains),
+            # how a chapter goes and what it takes (facts), then the start button; the long contents lead folds below it.
+            # The start button hides once the reader has progress (the resume link takes over) and its click is counted
+            # as the course event "start". Texts: meta.json uk/en "pitch" {hook, gains[3], facts[3]}; no spoilers there.
+            pt = m.get("pitch")
+            if not pt or len(pt.get("gains", [])) != 3 or len(pt.get("facts", [])) != 3 or not pt.get("hook"):
+                raise SystemExit(f"courses/{name}/meta.json: {lang}.pitch needs hook, 3 gains and 3 facts")
+            pitch = (f'<div class="cs-pitch"><p class="cs-hook">{pt["hook"]}</p>'
+                     f'<div class="cs-gains"><h2>{t["gains"]}</h2><ul>' + "".join(f"<li>{g}</li>" for g in pt["gains"]) + '</ul></div>'
+                     f'<div class="cs-how"><h2>{t["how"]}</h2><ol>' + "".join(f"<li><b>{a}</b><span>{b}</span></li>" for a, b in t["steps"]) + '</ol></div>'
+                     f'<ul class="cs-facts">' + "".join(f"<li>{x}</li>" for x in pt["facts"]) + f'</ul><p class="cs-free">{t["free"]}</p>'
+                     f'<p class="cs-start"><a href="#{chs[0]}">{t["start"]} ↓</a></p></div>\n    ')
+            body, nlead = re.subn(r'<p class="lead[^"]*">.*?</p>',
+                                  lambda mo: pitch + f'<details class="cs-about"><summary>{t["about"]}</summary>{mo.group(0)}</details>',
+                                  body, count=1, flags=re.S)
+            if not nlead:
+                raise SystemExit(f"courses/{name}/page.html: no lead paragraph for the pitch")
             more = (f'<section class="cs-ch cs-more"><h2>{t["more"]}</h2><p class="mp-related-all">'
                     f'<a href="{course_url(base, lang)}">{t["all"]} →</a><a href="{glossary_url(base, lang)}">{t["glossary"]} →</a>'
                     f'<a href="{home[lang]}#problems">{t["catalogue"]} →</a></p></section>')
