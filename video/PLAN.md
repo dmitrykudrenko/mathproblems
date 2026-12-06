@@ -98,6 +98,8 @@ First long horizontal video, 12-03: long-hunger-games (the whole blog/hunger-gam
 
 HOLIDAY PARADOX, from blog/holiday-paradoxes (reels #23–28, proposed one a day 12-05…12-10, 17:00 Lisbon): holiday-santa, holiday-bill, holiday-dance, holiday-queue, holiday-lights, holiday-drive. Each asks one question of the article with real-life footage from Pexels and its own animated picture; the answers stay in the article.
 
+PUZZLE, voiced by the podcast's library voices (Maksym in Ukrainian, Lowell in English; not the clone; descriptions say the voice is AI), reels #29–33, proposed one a day 12-11…12-15, 17:00 Lisbon: potato-paradox, rope-around-earth, two-children, survivorship-bias, secretary-problem (queue #1, 2, 6, 7, 8). Each is a beats short in both languages (format `puzzle`, the page's own colour), with its signature picture from `visuals-puzzle.mjs`: hook → question → the page's options → 4 s pause → the page's hint → end card; the answers stay on the site.
+
 Two shorts about one problem stay at least a week apart (birthday 11-15 / 11-28, Monty Hall 11-15 / 11-21 / 11-30, tanks 11-18 / 11-29).
 
 ## Captions (English)

@@ -35,11 +35,11 @@ const canvas = createCanvas(W, H), ctx = canvas.getContext('2d');
 const di = process.argv.indexOf('--dub');
 if (di > 0) {
   const base = langs[0], dub = process.argv[di + 1], TEMPO = 1.05;
-  const S = scene.setTimeline((await clips(dir, name, base, scene.VOICE[base], scene.CHUNKS)).map(v => v.dur));
+  const S = scene.setTimeline((await clips(dir, name, base, scene.VOICE[base], scene.CHUNKS, scene.VOICES)).map(v => v.dur));
   const DURATION = scene.DURATION, beat = [...S.voice];
   const wav = `${dir}/out/${name}-${base}.wav`;
   fs.writeFileSync(wav, soundtrack(scene.cues(base), DURATION));
-  const voice = await clips(dir, name, dub, scene.VOICE[dub], scene.CHUNKS);
+  const voice = await clips(dir, name, dub, scene.VOICE[dub], scene.CHUNKS, scene.VOICES);
   // a line that would still overrun its beat is sped up a bit more, alone, up to MAX
   const MAX = 1.12, next = i => (i + 1 < beat.length ? beat[i + 1] : DURATION) - .1;
   let end = 0;
@@ -62,7 +62,7 @@ if (di > 0) {
 }
 
 for (const lang of langs) {
-  const voice = await clips(dir, name, lang, scene.VOICE[lang], scene.CHUNKS);
+  const voice = await clips(dir, name, lang, scene.VOICE[lang], scene.CHUNKS, scene.VOICES);
   const S = scene.setTimeline(voice.map(v => v.dur));
   const DURATION = scene.DURATION;
   console.log(`${lang}: ${DURATION}s, voice: ${[...new Set(voice.map(v => v.source))].join(' + ')}`);

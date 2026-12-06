@@ -2,6 +2,7 @@
 // middle of the frame, from `top` (below the title) down to about 1450 px. Each takes the beat's start t0,
 // its length dur, the frame time t, an alpha a and the format's colours C, and animates on its own clock.
 import { W, F, clamp, prog, easeOut, easeInOut, back, rng, text, rrect } from './lib.mjs';
+import { PUZZLE_VISUALS } from './visuals-puzzle.mjs';
 
 const fmtNum = n => n.toLocaleString('en-US');
 
@@ -494,4 +495,4 @@ function road(ctx, v, t0, t, a, dur, C, top) {
   });
 }
 
-export const VISUALS = { dots, scatter, tower, icons, stack, histogram, arena, stats, ring, split, dance, busy, bulbs, road };
+export const VISUALS = { dots, scatter, tower, icons, stack, histogram, arena, stats, ring, split, dance, busy, bulbs, road, ...PUZZLE_VISUALS };
