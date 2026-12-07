@@ -104,23 +104,35 @@ def claspo_snippet(lang):
     name in the Claspo form and sent on to eSputnik as the contact's languageCode."""
     return CLASPO.replace("%LANG%", lang)
 
-# Cloudflare Web Analytics beacon on every page, 404 included (set CF_ANALYTICS_TOKEN = "" to turn it off).
-# No cookies, so no consent banner. The site is not proxied by Cloudflare, so the snippet is installed by hand.
-# The author's own browsers opt out: open any page once with ?notrack=1 (?notrack=0 undoes it).
-# The flag lives in localStorage, the parameter is removed from the address bar right away.
-CF_ANALYTICS_TOKEN = "adf9fd3e4773416fb45241d58aea741f"
-CF_ANALYTICS = """<script>(function () {
-  var q = new URLSearchParams(location.search).get('notrack'), off = false;
+# Who is not counted. The rule is the same on all of the author's sites (leanemailmarketing.com,
+# mathparadoxes.com, workshoparena.io):
+# - the author's browsers: ?notrack or ?notrack=1 stops counting in this browser, ?notrack=0 turns it back on;
+#   the flag lives in localStorage under "notrack", the parameter is removed from the address bar right away;
+# - not people: the browser Claude drives (its User-Agent has "Claude/"), automated and headless browsers
+#   (tests, Playwright, Puppeteer) and bots. They are left out with no setup.
+# The first script in <head> sets window.mpNoTrack; every counter (Cloudflare, answer stats, votes, podcast,
+# courses) checks it.
+NOTRACK_SCRIPT = """<script>(function () {
+  var K = 'notrack', q = new URLSearchParams(location.search).get(K), me = false;
   try {
-    if (q === '1') localStorage.setItem('mp-notrack', '1');
-    if (q === '0') localStorage.removeItem('mp-notrack');
-    off = localStorage.getItem('mp-notrack') === '1';
+    var s = localStorage;
+    if (s.getItem('mp-notrack') === '1') { s.setItem(K, '1'); s.removeItem('mp-notrack'); }
+    if (q !== null) { if (q === '0') s.removeItem(K); else s.setItem(K, '1'); }
+    me = s.getItem(K) === '1';
   } catch (e) {}
   if (q !== null) {
-    var u = new URL(location.href); u.searchParams.delete('notrack');
-    history.replaceState(null, '', u.pathname + u.search + u.hash);
+    var u = new URL(location.href); u.searchParams.delete(K);
+    history.replaceState(history.state, '', u.pathname + u.search + u.hash);
   }
-  if (off) return;
+  window.mpNoTrack = me || !!navigator.webdriver
+    || /\\bClaude\\/|HeadlessChrome|Electron\\/|bot\\/|crawler|spider|Lighthouse|PageSpeed/i.test(navigator.userAgent);
+})();</script>"""
+
+# Cloudflare Web Analytics beacon on every page, 404 included (set CF_ANALYTICS_TOKEN = "" to turn it off).
+# No cookies, so no consent banner. The site is not proxied by Cloudflare, so the snippet is installed by hand.
+CF_ANALYTICS_TOKEN = "adf9fd3e4773416fb45241d58aea741f"
+CF_ANALYTICS = """<script>(function () {
+  if (window.mpNoTrack) return;
   var s = document.createElement('script');
   s.defer = true; s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
   s.setAttribute('data-cf-beacon', '{"token": "%s"}');
@@ -206,7 +218,7 @@ LEVEL_VOTE_SCRIPT = """<script>
     if (!b) return;
     try { localStorage.setItem(KEY, b.dataset.vote); } catch (err) {}
     done();
-    if (get("mp-notrack") === "1") return;
+    if (window.mpNoTrack) return;
     fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" },
       body: JSON.stringify({ s: SLUG, k: b.dataset.vote + "." + LEVEL, h: 0 }) }).catch(function () {});
   });
@@ -586,7 +598,7 @@ CODE_SCRIPT = """<script>
   var API = %s, SLUG = %s, d = document.querySelector(".mp-code");
   if (!d) return;
   function count(k) {
-    var off = false; try { off = localStorage.getItem("mp-notrack") === "1"; } catch (e) {}
+    var off = !!window.mpNoTrack;
     if (!API || off || !window.fetch) return;
     fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ s: "mp-code", k: SLUG + "." + k, h: 0 }) }).catch(function () {});
   }
@@ -669,7 +681,7 @@ WORK_SCRIPT = """<script>
   var io = new IntersectionObserver(function (es) {
     if (!es.some(function (x) { return x.isIntersecting; })) return;
     io.disconnect();
-    var off = false; try { off = localStorage.getItem("mp-notrack") === "1"; } catch (e) {}
+    var off = !!window.mpNoTrack;
     if (!off && window.fetch) fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ s: SLUG, k: "seen", h: 0 }) }).catch(function () {});
   }, { threshold: 0.3 });
   io.observe(s);
@@ -727,7 +739,7 @@ LAYER_SCRIPT = """<script>
   function put(a) { try { localStorage.setItem(KEY, a.join(" ")); } catch (e) {} }
   function paint() { var h = get(); layers.forEach(function (l) { l.classList.toggle("off", h.indexOf(l.dataset.layer) >= 0); }); }
   function count(k) {
-    var off = false; try { off = localStorage.getItem("mp-notrack") === "1"; } catch (e) {}
+    var off = !!window.mpNoTrack;
     if (!API || off || !window.fetch) return;
     fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ s: SLUG, k: k, h: 0 }) }).catch(function () {});
   }
@@ -821,7 +833,7 @@ POLL_SCRIPT = """<script>
   if (d.classList.contains("solved") && !get(KEY)) set(KEY, "seen");
   document.addEventListener("solved", function (e) {
     var g = e.detail && e.detail.guess;
-    if (get(KEY) || g === undefined || g === null || get("mp-notrack") === "1" || d.classList.contains("rounds-open")) { if (!get(KEY)) set(KEY, "seen"); load(); return; }
+    if (get(KEY) || g === undefined || g === null || window.mpNoTrack || d.classList.contains("rounds-open")) { if (!get(KEY)) set(KEY, "seen"); load(); return; }
     var k = key(g), h = Math.min(9, Math.max(0, parseInt(get("mp-hints:" + SLUG), 10) || 0));
     set(KEY, "1");
     fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ s: SLUG, k: k, h: h }) })
@@ -1322,6 +1334,7 @@ def head(lang, urls, title, description, image, image_alt, ld, base, slug=None, 
     st, sd = share or (title, description)
     return f"""<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+{NOTRACK_SCRIPT}
 {lang_script(lang, urls, base)}
 {SPOIL_SCRIPT % json.dumps(slug)}
 {FX_SCRIPT if slug else ""}
@@ -2156,7 +2169,7 @@ PODCAST_SCRIPT = """<script>
   // and counts play / half / end per episode for the stats worker ("mp-podcast", key "<lang>.<n>.<event>")
   var API = %s, lang = document.documentElement.dataset.lang === "en" ? "en" : "uk";
   function count(n, k) {
-    var off = false; try { off = localStorage.getItem("mp-notrack") === "1"; } catch (e) {}
+    var off = !!window.mpNoTrack;
     if (!API || off || !window.fetch) return;
     fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ s: "mp-podcast", k: lang + "." + n + "." + k, h: 0 }) }).catch(function () {});
   }
@@ -2919,7 +2932,7 @@ COURSE_SCRIPT = """<script>
   // anonymous counters in the answer-stats worker, once per browser and key: "open", "<chapter>.r|w", page-defined events
   window.mpCourseEvent = function (k) {
     var mark = "mp-cev:" + NAME + ":" + k;
-    if (!API || !NAME || !window.fetch || get(mark) || get("mp-notrack") === "1") return;
+    if (!API || !NAME || !window.fetch || get(mark) || window.mpNoTrack) return;
     set(mark, "1");
     fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ s: "course-" + NAME, k: k, h: 0 }) }).catch(function () {});
   };
@@ -3118,7 +3131,7 @@ COURSE_EVENT_SCRIPT = """<script>
   function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   window.mpCourseEvent = function (k) {
     var mark = "mp-cev:" + NAME + ":" + k;
-    if (!API || !window.fetch || get(mark) || get("mp-notrack") === "1") return;
+    if (!API || !window.fetch || get(mark) || window.mpNoTrack) return;
     set(mark, "1");
     fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ s: "course-" + NAME, k: k, h: 0 }) }).catch(function () {});
   };
@@ -3383,6 +3396,7 @@ def build_404(problems, base):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+{NOTRACK_SCRIPT}
 <script>
 (function () {{
   var d = document.documentElement, uk = /^\\/uk(\\/|$)/.test(location.pathname);
