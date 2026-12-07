@@ -61,7 +61,7 @@ const canvas = createCanvas(W, H), ctx = canvas.getContext('2d');
 fs.mkdirSync(`${dir}/out`, { recursive: true });
 
 for (const lang of which === 'all' ? ['uk', 'en'] : [which]) {
-  const voice = await clips(dir, name, lang, scene.VOICE[lang]);
+  const voice = await clips(dir, name, lang, scene.VOICE[lang], [], scene.VOICES);
   scene.setTimeline(voice.map(v => v.dur));
   scene.draw(fctx, cfg.t, lang);
 

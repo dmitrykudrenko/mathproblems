@@ -21,8 +21,8 @@ const fitT = (v, from0, rate0, el, dur) => { const f = v.from ?? from0, e = Math
 function lanesVis(ctx, C, v, b, t0, t, a, dur) {
   const P = lanes(), q = easeOut(prog(t, t0, .6));
   const T = fitT(v, 400, 6, t - t0, dur);
-  const k = P.at(T), xc = P.X[k], span = 300, ppm = b.w / span, x0 = b.x;
-  const laneH = 130, yTop = b.y + 60, lanesY = [yTop + laneH * 1.5, yTop + laneH * .5];   // 0 yours (lower), 1 next (upper)
+  const k = P.at(T), xc = P.X[k], span = v.span || 300, ppm = b.w / span, x0 = b.x;   // span, laneH, dy: a closer view for shorts
+  const laneH = v.laneH || 130, yTop = b.y + 60 + (v.dy || 0), lanesY = [yTop + laneH * 1.5, yTop + laneH * .5];   // 0 yours (lower), 1 next (upper)
   const sx = x => x0 + (x - xc + span * .42) * ppm;
   ctx.save(); ctx.globalAlpha = a * q;
   ctx.beginPath(); ctx.rect(b.x, yTop - 10, b.w, laneH * 2 + 20); ctx.clip();
@@ -38,7 +38,7 @@ function lanesVis(ctx, C, v, b, t0, t, a, dur) {
   ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.setLineDash([36, 30]); ctx.lineDashOffset = (xc * ppm) % 66;
   ctx.beginPath(); ctx.moveTo(b.x, yTop + laneH); ctx.lineTo(b.x + b.w, yTop + laneH); ctx.stroke(); ctx.setLineDash([]);
   // cars: everyone follows the same path, a fixed time apart (dense in a jam, sparse in the freer flow)
-  const GAPT = 2.3, len = 5.2 * ppm, wid = laneH * .3;
+  const GAPT = 2.3, len = 5.2 * ppm, wid = v.carW || laneH * .3;
   for (let lane = 0; lane < 2; lane++) {
     for (let j = -60; j <= 60; j++) {
       if (lane === 0 && j === 0) continue;
@@ -54,6 +54,7 @@ function lanesVis(ctx, C, v, b, t0, t, a, dur) {
   const lab = v.labels || ['Your lane', 'Next lane'];
   text(ctx, lab[1], b.x, yTop - 24, { font: `600 26px ${F.mono}`, color: C.muted, alpha: a * q });
   text(ctx, `${lab[0]} · ${kmh(P.jam[k] ? LANES.VJ : LANES.VF)} ${v.unit || 'km/h'}`, b.x, yTop + laneH * 2 + 48, { font: `700 30px ${F.mono}`, color: YOU, alpha: a * q });
+  if (v.legend) text(ctx, v.legend, b.x, yTop + laneH * 2 + 120, { font: `500 30px ${F.mono}`, color: C.muted, alpha: a * q, maxW: b.w, lh: 42 });
   // the meter: how much of the time the next lane has been faster so far
   if (!v.meter) return;
   // the share since this beat began (the model has run for a while before it, so the waves are settled)
@@ -121,7 +122,7 @@ function ringVis(ctx, C, v, b, t0, t, a, dur) {
 // v: { cars: [{ kmh, hi, label }], tmax, xlabel, ylabel }
 function waveVis(ctx, C, v, b, t0, t, a, dur) {
   const q = easeOut(prog(t, t0, .6)), TM = v.tmax || 300, END = WAVE.X[WAVE.X.length - 1];
-  const L = b.x + 90, R = b.x + b.w - 330, Tp = b.y + 30, B = b.y + b.h - 80;
+  const L = b.x + 90, R = b.x + b.w - (v.rpad ?? 330), Tp = b.y + (v.top ?? 30), B = b.y + b.h - 80;   // rpad, top: room for a short
   const X = s => L + s / TM * (R - L), Y = d => B - d / END * (B - Tp);
   ctx.save(); ctx.globalAlpha = a * q;
   WAVE.X.forEach((d, i) => {
@@ -130,7 +131,7 @@ function waveVis(ctx, C, v, b, t0, t, a, dur) {
   });
   ctx.restore();
   text(ctx, v.xlabel || 'time →', R, B + 54, { font: `500 26px ${F.mono}`, color: C.muted, align: 'right', alpha: a * q });
-  text(ctx, v.ylabel || 'distance ↑', L - 20, Tp - 2, { font: `500 26px ${F.mono}`, color: C.muted, alpha: a * q });
+  text(ctx, v.ylabel || 'distance ↑', L - 20, Tp - (v.top ? 40 : 2), { font: `500 26px ${F.mono}`, color: C.muted, alpha: a * q });
   const p = easeInOut(prog(t, t0 + .6, Math.max(2, dur * (v.drawShare || .7))));
   v.cars.forEach((c, ci) => {
     const d = drive(c.kmh), upto = d.t * p;

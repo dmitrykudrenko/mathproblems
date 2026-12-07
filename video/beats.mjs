@@ -12,6 +12,10 @@
 //   { end: cta, play }                     the closing card with the page link (spec.url)
 // Each beat also takes `kicker` (default: the format's). The format sets the kicker and colours,
 // so every video of one format looks the same and the formats differ from each other.
+// Bilingual shorts: any text (say, titles, options, labels, url, intro, cover hook) can be a pair { en, uk };
+// the beats are resolved once per language. A short with no pair stays English only, as before.
+// `voices: { en, uk }` picks ElevenLabs voices for this short (library voices, not the clone);
+// `tint`/`tintSoft`/`accent`/`introTint` give a puzzle short the problem's own colour.
 import {
   W, H, F, ROW, clamp, prog, easeOut, easeInOut, back, life, text, rrect, wrap,
   background, kicker, optionsGrid, countdown, optionCues, countdownCues,
@@ -29,20 +33,41 @@ export const FORMATS = {
   cost:  { kicker: 'A COSTLY MISTAKE', tint: '#E3DCFA', tintSoft: '#EDEAF6', accent: '#5B3FD1', intro: '#A99BFF' },
   poll:  { kicker: 'WHAT VISITORS CHOSE', tint: '#D7E3FF', tintSoft: '#E8EDF8', accent: '#2A3DD1', intro: '#8FA8FF' },
   movie: { kicker: 'GAME THEORY AT THE MOVIES', tint: '#F3E4C4', tintSoft: '#F3EDE2', accent: '#C2410C', intro: '#FF8A4C' },
+  puzzle: { kicker: 'GUESS FIRST', tint: '#E3E0FA', tintSoft: '#ECEAF6', accent: '#5B3FD1', intro: '#A99BFF' },
   holiday: { kicker: 'HOLIDAY PARADOXES', tint: '#D6EEDF', tintSoft: '#E9F2EC', accent: '#C8283C', intro: '#FF6B6B' },
 };
 // beats over film footage (show.clip) swap to light text on the darkened frame
 const ON_CLIP = { ink: '#FBF6EC', muted: '#D9CBB2', line: 'rgba(255,255,255,.4)', surface: 'rgba(28,18,10,.72)', paper: '#141A30' };
 const CLIP_ACCENT = { movie: '#FF8A4C', holiday: '#FF7A85' };
 
+// the format kickers in Ukrainian
+const KICKER_UK = {
+  wrong: 'БІЛЬШІСТЬ ПОМИЛЯЄТЬСЯ', word: 'ОДНЕ СЛОВО, 40 СЕКУНД', story: 'СПРАВЖНЯ ІСТОРІЯ', try: 'ПЕРЕВІРТЕ САМІ',
+  cost: 'ДОРОГА ПОМИЛКА', poll: 'ЩО ОБРАЛИ ВІДВІДУВАЧІ', movie: 'ТЕОРІЯ ІГОР У КІНО', holiday: 'СВЯТКОВІ ПАРАДОКСИ', puzzle: 'СПЕРШУ ВГАДАЙТЕ',
+};
+const PAUSE = { en: 'Pause and make your guess', uk: 'Зупиніть відео і вгадайте' };
+// { en, uk } → the one for this language, all the way down (arrays and objects too)
+const isPair = x => x && typeof x === 'object' && !Array.isArray(x) && Object.keys(x).length === 2 && 'en' in x && 'uk' in x;
+const loc = (x, l) => isPair(x) ? x[l] : Array.isArray(x) ? x.map(y => loc(y, l))
+  : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, loc(v, l)])) : x;
+const hasUk = x => isPair(x) || (Array.isArray(x) ? x.some(hasUk) : x && typeof x === 'object' && Object.values(x).some(hasUk));
+
+// the podcast hosts' library voices (not Dmytro's clone): Lowell in English, Maksym in Ukrainian
+export const LIBRARY = { en: 'XxGp0QgHUscY6yYqUxAi', uk: 'qvhL3dhtQNNhpYU0Ey9w' };
+
 const GAP = 0.55;                       // silence after each line
 const ABCD = 'ABCDE';
 
 export function makeShort(spec) {
-  const fmt = FORMATS[spec.format], LIGHT = { ...BASE, ...fmt, day: fmt.accent };
+  const own = Object.fromEntries(['tint', 'tintSoft', 'accent'].filter(k => spec[k]).map(k => [k, spec[k]]));
+  const fmt = { ...FORMATS[spec.format], ...own, ...(spec.introTint && { intro: spec.introTint }) };
+  const LIGHT = { ...BASE, ...fmt, day: fmt.accent };
   const DARK = { ...LIGHT, ...ON_CLIP, accent: CLIP_ACCENT[spec.format] || fmt.intro };
   let C = LIGHT;
-  const beats = spec.beats;
+  const LANGS = hasUk(spec.beats) ? ['en', 'uk'] : ['en'];
+  const BY = Object.fromEntries(LANGS.map(l => [l, loc(spec.beats, l)]));
+  let lang = 'en', beats = BY.en;
+  const use = l => { lang = BY[l] ? l : 'en'; beats = BY[lang]; };
   let S = { start: [], voice: [], end: [] }, DURATION = 30;
 
   function setTimeline(d) {
@@ -130,7 +155,7 @@ export function makeShort(spec) {
       optionsGrid(ctx, C, s.options, at, t, a, { y0: y, h: cardH });
       y += rows * cardH + (rows - 1) * 30 + 70;
     } else y = Math.max(y + 60, 900);
-    if (s.countdown) countdown(ctx, C, s.pause || 'Pause and make your guess', t, S.count[i], S.count[i] + 4, a * easeOut(prog(t, S.count[i] - .3, .3)), { y: Math.min(y, 1360) });
+    if (s.countdown) countdown(ctx, C, s.pause || PAUSE[lang], t, S.count[i], S.count[i] + 4, a * easeOut(prog(t, S.count[i] - .3, .3)), { y: Math.min(y, 1360) });
   }
 
   function bars(ctx, s, t0, t, a, dur) {
@@ -168,7 +193,7 @@ export function makeShort(spec) {
     const pu = easeOut(prog(t, t0 + 1, .5));
     text(ctx, s.play || '', W / 2, 1180, { font: `500 42px ${F.body}`, color: C.muted, align: 'center', alpha: a * pu, maxW: 900, lh: 56 });
     if (pu <= 0) return;
-    const url = spec.url;
+    const url = loc(spec.url, lang);
     ctx.save(); ctx.globalAlpha = a * pu;
     let px = 46;
     for (; px > 24; px -= 2) { ctx.font = `600 ${px}px ${F.mono}`; if (ctx.measureText(url).width + 70 <= W - 160) break; }
@@ -178,7 +203,8 @@ export function makeShort(spec) {
     text(ctx, url, W / 2, 1290 + px * .34, { font: `600 ${px}px ${F.mono}`, color: C.paper, align: 'center', alpha: a * pu });
   }
 
-  function draw(ctx, t, lang) {
+  function draw(ctx, t, l) {
+    use(l);
     C = LIGHT;
     background(ctx, C, t);
     beats.forEach((b, i) => {
@@ -192,7 +218,7 @@ export function makeShort(spec) {
       C = s.clip ? DARK : LIGHT;
       if (s.clip) clip(ctx, s.clip, t0c, t, a, C);
       const t0 = s.clip && !s.clip.held ? t0c + s.clip.len : t0c, dur = t1 - t0;
-      kicker(ctx, C, b.kicker || fmt.kicker, a);
+      kicker(ctx, C, b.kicker || (lang === 'uk' ? KICKER_UK[spec.format] : fmt.kicker), a);
       // a title sits on top; any one visual below it
       const below = s.title ? title(ctx, s, t0, t, a) : 560;
       if (s.visual) VISUALS[s.visual.kind](ctx, s.visual, t0, t, a, dur, C, Math.max(below + 30, 640));
@@ -205,7 +231,8 @@ export function makeShort(spec) {
     });
   }
 
-  function cues() {
+  function cues(l = 'en') {
+    use(l);
     const c = [];
     beats.forEach((b, i) => {
       const s = b.show, t0 = S.start[i] + (s.clip && !s.clip.held ? s.clip.len : 0), dur = S.end[i] - t0;
@@ -227,15 +254,16 @@ export function makeShort(spec) {
 
   const cover = spec.cover && {
     crop: spec.cover.crop || [560, 1560],
-    en: { hook: spec.cover.hook },
+    en: { hook: loc(spec.cover.hook, 'en') }, uk: { hook: loc(spec.cover.hook, 'uk') },
     // `at`: how far into the beat the frame is taken (default the middle; later for pictures that build up)
     get t() { const b = spec.cover.beat, f = spec.cover.at ?? .5; return T0 + S.start[b] + (S.end[b] - S.start[b]) * f; },
   };
 
   return {
     W, H,
-    VOICE: { en: beats.map(b => b.say) },
-    INTRO: { tint: fmt.intro, series: spec.format, en: { title: spec.intro } },
+    VOICE: Object.fromEntries(LANGS.map(l => [l, BY[l].map(b => b.say)])),
+    VOICES: spec.voices || {},
+    INTRO: { tint: fmt.intro, series: spec.series || spec.format, en: { title: loc(spec.intro, 'en') }, uk: { title: loc(spec.intro, 'uk') } },
     COVER: cover,
     get DURATION() { return DURATION; },
     setTimeline, draw, cues,
