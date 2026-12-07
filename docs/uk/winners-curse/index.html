@@ -3,6 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>(function () {
+  var K = 'notrack', q = new URLSearchParams(location.search).get(K), me = false;
+  try {
+    var s = localStorage;
+    if (s.getItem('mp-notrack') === '1') { s.setItem(K, '1'); s.removeItem('mp-notrack'); }
+    if (q !== null) { if (q === '0') s.removeItem(K); else s.setItem(K, '1'); }
+    me = s.getItem(K) === '1';
+  } catch (e) {}
+  if (q !== null) {
+    var u = new URL(location.href); u.searchParams.delete(K);
+    history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+  }
+  window.mpNoTrack = me || !!navigator.webdriver
+    || /\bClaude\/|HeadlessChrome|Electron\/|bot\/|crawler|spider|Lighthouse|PageSpeed/i.test(navigator.userAgent);
+})();</script>
 <script>
 (function () {
   var COOKIE = "mp_lang", PATH = "/", HERE = "uk", ALT = {"uk": "/uk/winners-curse/", "en": "/winners-curse/"};
@@ -515,7 +530,7 @@ footer { padding-block: 36px 48px; border-top: 1px solid var(--line); color: var
   if (d.classList.contains("solved") && !get(KEY)) set(KEY, "seen");
   document.addEventListener("solved", function (e) {
     var g = e.detail && e.detail.guess;
-    if (get(KEY) || g === undefined || g === null || get("mp-notrack") === "1" || d.classList.contains("rounds-open")) { if (!get(KEY)) set(KEY, "seen"); load(); return; }
+    if (get(KEY) || g === undefined || g === null || window.mpNoTrack || d.classList.contains("rounds-open")) { if (!get(KEY)) set(KEY, "seen"); load(); return; }
     var k = key(g), h = Math.min(9, Math.max(0, parseInt(get("mp-hints:" + SLUG), 10) || 0));
     set(KEY, "1");
     fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ s: SLUG, k: k, h: h }) })
@@ -767,7 +782,7 @@ footer { padding-block: 36px 48px; border-top: 1px solid var(--line); color: var
   function put(a) { try { localStorage.setItem(KEY, a.join(" ")); } catch (e) {} }
   function paint() { var h = get(); layers.forEach(function (l) { l.classList.toggle("off", h.indexOf(l.dataset.layer) >= 0); }); }
   function count(k) {
-    var off = false; try { off = localStorage.getItem("mp-notrack") === "1"; } catch (e) {}
+    var off = !!window.mpNoTrack;
     if (!API || off || !window.fetch) return;
     fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ s: SLUG, k: k, h: 0 }) }).catch(function () {});
   }
@@ -887,7 +902,7 @@ footer { padding-block: 36px 48px; border-top: 1px solid var(--line); color: var
   var io = new IntersectionObserver(function (es) {
     if (!es.some(function (x) { return x.isIntersecting; })) return;
     io.disconnect();
-    var off = false; try { off = localStorage.getItem("mp-notrack") === "1"; } catch (e) {}
+    var off = !!window.mpNoTrack;
     if (!off && window.fetch) fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ s: SLUG, k: "seen", h: 0 }) }).catch(function () {});
   }, { threshold: 0.3 });
   io.observe(s);
@@ -996,7 +1011,7 @@ footer { padding-block: 36px 48px; border-top: 1px solid var(--line); color: var
     if (!b) return;
     try { localStorage.setItem(KEY, b.dataset.vote); } catch (err) {}
     done();
-    if (get("mp-notrack") === "1") return;
+    if (window.mpNoTrack) return;
     fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" },
       body: JSON.stringify({ s: SLUG, k: b.dataset.vote + "." + LEVEL, h: 0 }) }).catch(function () {});
   });
@@ -1527,17 +1542,7 @@ heroStart();
     }(window, document, 'script', '3C669B8434174669B9FC04D110EE78ED');
 </script><script>claspo('addVariables', { page_lang: 'uk' }); claspo('init');</script>
 <script>(function () {
-  var q = new URLSearchParams(location.search).get('notrack'), off = false;
-  try {
-    if (q === '1') localStorage.setItem('mp-notrack', '1');
-    if (q === '0') localStorage.removeItem('mp-notrack');
-    off = localStorage.getItem('mp-notrack') === '1';
-  } catch (e) {}
-  if (q !== null) {
-    var u = new URL(location.href); u.searchParams.delete('notrack');
-    history.replaceState(null, '', u.pathname + u.search + u.hash);
-  }
-  if (off) return;
+  if (window.mpNoTrack) return;
   var s = document.createElement('script');
   s.defer = true; s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
   s.setAttribute('data-cf-beacon', '{"token": "adf9fd3e4773416fb45241d58aea741f"}');
