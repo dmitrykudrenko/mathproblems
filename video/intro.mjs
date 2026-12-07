@@ -97,7 +97,7 @@ function drawIntro(ctx, time, lang, cfg, W, H) {
 export function withIntro(scene) {
   const cfg = scene.INTRO, { W, H } = scene;
   return {
-    W, H, VOICE: scene.VOICE,
+    W, H, VOICE: scene.VOICE, VOICES: scene.VOICES || {},
     get DURATION() { return scene.DURATION + T0; },
     setTimeline(d) {
       const S = scene.setTimeline(d);
