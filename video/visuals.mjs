@@ -3,6 +3,7 @@
 // its length dur, the frame time t, an alpha a and the format's colours C, and animates on its own clock.
 import { W, F, clamp, prog, easeOut, easeInOut, back, rng, text, rrect } from './lib.mjs';
 import { PUZZLE_VISUALS } from './visuals-puzzle.mjs';
+import { ROAD_VIS } from './visuals-road.mjs';
 
 const fmtNum = n => n.toLocaleString('en-US');
 
@@ -495,4 +496,9 @@ function road(ctx, v, t0, t, a, dur, C, top) {
   });
 }
 
-export const VISUALS = { dots, scatter, tower, icons, stack, histogram, arena, stats, ring, split, dance, busy, bulbs, road, ...PUZZLE_VISUALS };
+// the long road video's pictures (visuals-road.mjs) in a short: the same models, drawn in the box below the title
+// (80 px margins, down to 1450 px); kinds lanes, column, wave, amber
+const ROAD_SHORT = Object.fromEntries(['lanes', 'column', 'wave', 'amber'].map(k => [k,
+  (ctx, v, t0, t, a, dur, C, top) => ROAD_VIS[k](ctx, C, v, { x: 80, y: top, w: 920, h: (v.h || 1450) - top }, t0, t, a, dur)]));
+
+export const VISUALS = { dots, scatter, tower, icons, stack, histogram, arena, stats, ring, split, dance, busy, bulbs, road, ...PUZZLE_VISUALS, ...ROAD_SHORT };
