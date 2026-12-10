@@ -46,7 +46,7 @@ export function makeLong(spec) {
   const DARK = { ...LIGHT, ...ON_CLIP, accent: spec.accentOnClip || '#FF8A4C' };
   // a video's own pictures join the shared ones (visuals-road.mjs for the road video)
   const VISX = { ...VIS, ...(spec.vis || {}) };
-  // the background's slow motion: rising embers (the Hunger Games' fire) or drifting lane dashes (roads)
+  // the background's slow motion: rising embers (the Hunger Games' fire), drifting lane dashes (roads) or falling snow (holidays)
   const MOTIF = spec.motif || 'embers', GLOW = spec.glow || '255,138,76';
   const BY = { en: loc(spec.beats, 'en'), uk: loc(spec.beats, 'uk') }, URL = { en: loc(spec.url, 'en'), uk: loc(spec.url, 'uk') };
   let beats = BY.en, lang = 'en', url = URL.en;
@@ -88,6 +88,16 @@ export function makeLong(spec) {
     glow.addColorStop(0, `rgba(${GLOW},.16)`); glow.addColorStop(1, `rgba(${GLOW},0)`);
     ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
     ctx.save();
+    if (MOTIF === 'snow') {
+      // slow snow: soft flakes drifting down, a few catching the warm light
+      for (const e of EMBERS) {
+        const y = ((e.y * (H + 80) + t * e.v * .8) % (H + 80) + H + 80) % (H + 80) - 40;
+        const x = e.x * W + 40 * Math.sin(t / 4 + e.w);
+        ctx.globalAlpha = e.a * .9;
+        ctx.fillStyle = e.w > 5.5 ? `rgb(${GLOW})` : LIGHT.accent; ctx.beginPath(); ctx.arc(x, y, e.s * .8, 0, 7); ctx.fill();
+      }
+      ctx.restore(); return;
+    }
     if (MOTIF === 'road') {
       // faint lane markings drifting past, as if seen from a slow car
       ctx.strokeStyle = LIGHT.accent; ctx.lineWidth = 6; ctx.setLineDash([80, 70]);
