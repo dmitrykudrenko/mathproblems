@@ -202,6 +202,10 @@ td .btn { padding: 6px 10px; font-size: .8rem; }
 .rr-grid div.me span { color: var(--day); font-weight: 600; }
 .mp-real-me select { font: inherit; color: var(--ink); padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); }
 .msg b.me { color: var(--day); }
+.calc { display: grid; gap: 14px; max-width: 720px; }
+.calc .result-row { margin-top: 0; }
+.calc .story, .calc .sum { margin: 0; }
+.calc input[type=number] { font: inherit; color: var(--ink); padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); width: 9em; max-width: 100%; }
 footer { padding-block: 36px 48px; border-top: 1px solid var(--line); color: var(--muted); font-size: .86rem; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 
 @media (max-width: 860px) {
@@ -248,6 +252,7 @@ footer { padding-block: 36px 48px; border-top: 1px solid var(--line); color: var
       <div class="odd"><b>23</b><span><span class="uk">людини → 50,7%</span><span class="en">people → 50.7%</span></span></div>
       <div class="odd hit"><b>70</b><span><span class="uk">людей → 99,9%</span><span class="en">people → 99.9%</span></span></div>
     </div>
+    <p class="note sp-after"><a href="#calc"><span class="uk">Калькулятор: шанс для вашої компанії</span><span class="en">Calculator: the odds for your own group</span></a></p>
   </div>
   <div class="hero-cal" aria-hidden="true">
     <div class="cal" id="hero-cal"></div>
@@ -339,6 +344,29 @@ footer { padding-block: 36px 48px; border-top: 1px solid var(--line); color: var
 
 <div class="sp-rounds">
 <p class="note rounds-on"><span class="uk">Ви обрали завжди показувати всі раунди.</span><span class="en">You chose to always show all rounds.</span> <button type="button" class="sp-skip" data-rounds="gate"><span class="uk">Ховати їх до відповіді</span><span class="en">Hide them until I answer</span></button></p>
+
+<!-- CALCULATOR: the chance for the reader's own group. It shows the answer, so it lives behind the gate, right after it -->
+<section class="round" id="calc">
+  <div class="round-head">
+    <span class="eyebrow"><span class="uk">Калькулятор</span><span class="en">Calculator</span></span>
+    <h2><span class="uk">Який шанс у вашій компанії?</span><span class="en">What are the odds in your group?</span></h2>
+    <p class="lead uk">Оберіть компанію або впишіть, скільки в ній людей. Рахуємо, як у задачі: 365 рівноймовірних днів, без 29 лютого.</p>
+    <p class="lead en">Pick a group or type how many people are in it. We count as in the puzzle: 365 equally likely days, without 29 February.</p>
+  </div>
+  <div class="card calc">
+    <div class="presets" id="cb-pick"></div>
+    <p class="story note" id="cb-story"></p>
+    <label class="ctl" for="cb-n"><span class="uk">Скільки людей</span><span class="en">How many people</span>
+      <input type="number" id="cb-n" min="1" max="100000" step="1" value="23" inputmode="numeric">
+    </label>
+    <div class="result-row">
+      <div><span class="k"><span class="uk">Хоча б двоє народились в один день</span><span class="en">At least two share a birthday</span></span><b class="big hit" id="cb-p" style="font-size:1.6rem">–</b></div>
+      <div><span class="k"><span class="uk">Хтось народився у ваш день</span><span class="en">Someone shares your birthday</span></span><b class="big" id="cb-me" style="font-size:1.6rem">–</b></div>
+    </div>
+    <p class="sum" id="cb-sum"></p>
+    <p class="note"><span class="uk">Скільки людей потрібно для шансу 50%: 23, для 90%: 41, для 99%: 57, для 99,9%: 70.</span><span class="en">People needed for a 50% chance: 23, for 90%: 41, for 99%: 57, for 99.9%: 70.</span></p>
+  </div>
+</section>
 
 <!-- ROUND 2: room -->
 <section class="round" id="room">
@@ -930,6 +958,49 @@ function presetText() {
   drawSqrt();
 }
 $('#presets').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; preset = +b.dataset.i; presetText(); });
+
+/* ---------- calculator: the chance for the reader's own group ---------- */
+const CBPRE = [
+  { uk: 'Футбольний матч', en: 'Football match', n: 23,
+    s: ['На полі 22 гравці і головний арбітр, разом 23 людини.', 'There are 22 players on the pitch and the referee: 23 people.'] },
+  { uk: 'Шкільний клас', en: 'School class', n: 30,
+    s: ['Клас на 30 учнів, без учителя.', 'A class of 30 pupils, not counting the teacher.'] },
+  { uk: 'Весілля', en: 'Wedding', n: 70,
+    s: ['Весілля на 70 гостей разом з молодятами.', 'A wedding with 70 guests, the couple included.'] },
+  { uk: 'Своя компанія', en: 'Your own group', own: true,
+    s: ['Впишіть, скільки людей у вашій команді, групі чи родинному чаті, рахуючи вас.', 'Type how many people are in your team, group or family chat, yourself included.'] }
+];
+let cbSel = 0;
+const ukMany = (k, one, few, many) => { const a = k % 10, b = k % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; };
+function cbPresetApply(i) {
+  cbSel = i; const p = CBPRE[i];
+  if (p.own) $('#cb-n').focus(); else $('#cb-n').value = p.n;
+  cbText();
+}
+function cbText() {
+  $('#cb-pick').innerHTML = CBPRE.map((p, i) => '<button type="button" data-i="' + i + '" aria-pressed="' + (i === cbSel) + '">' + p[lang] + (p.n ? ' · ' + p.n : '') + '</button>').join('');
+  $('#cb-story').textContent = L(CBPRE[cbSel].s[0], CBPRE[cbSel].s[1]);
+  const n = Math.floor(+$('#cb-n').value);
+  if (!(n >= 1 && n <= 100000)) {
+    $('#cb-p').textContent = $('#cb-me').textContent = '–';
+    $('#cb-sum').textContent = L('Впишіть кількість людей від 1 до 100 000.', 'Type a number of people from 1 to 100,000.');
+    return;
+  }
+  const p = pMatch(n), me = 1 - Math.pow(364 / 365, n - 1), pairs = n * (n - 1) / 2;
+  const show = x => x <= 0 ? '0%' : x >= 1 ? '100%' : x > 0.99 ? pctSafe(Math.min(x, 0.99999)) : pct(x, 1);
+  $('#cb-p').textContent = show(p);
+  $('#cb-me').textContent = show(me);
+  const base = pairs === 1 ? L('Двоє людей утворюють одну пару, і вона збігається з шансом 1/365.', 'Two people make one pair, and it matches with chance 1/365.')
+    : L('Серед ' + fmt(n) + ' ' + ukMany(n, 'людини', 'людей', 'людей') + ' ' + fmt(pairs) + ' ' + ukMany(pairs, 'пара', 'пари', 'пар') + ', і кожна пара збігається з шансом 1/365.',
+        'Among ' + fmt(n) + ' people there are ' + fmt(pairs) + ' pairs, and each pair matches with chance 1/365.');
+  // the "some match vs a match with you" contrast only reads right while the second chance is still small
+  const contrast = n >= 10 && me < 0.5 ? L(' Тому хоч якийсь збіг знайти легко, а збіг саме з вами набагато рідший: ви лише в ' + fmt(n - 1) + ' ' + ukMany(n - 1, 'парі', 'парах', 'парах') + '.',
+    ' That is why some match is easy to find, while a match with you is much less likely: you are in only ' + fmt(n - 1) + ' of those pairs.') : '';
+  $('#cb-sum').textContent = n === 1 ? L('Одна людина: збігатися нема з ким.', 'One person has nobody to share a birthday with.')
+    : base + contrast + (n > 365 ? L(' Людей більше, ніж днів у році, тож збіг гарантований.', ' There are more people than days in the year, so a match is certain.') : '');
+}
+$('#cb-pick').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) cbPresetApply(+b.dataset.i); });
+$('#cb-n').addEventListener('input', () => { const n = +$('#cb-n').value, i = CBPRE.findIndex(p => p.n === n); cbSel = i >= 0 ? i : CBPRE.length - 1; cbText(); });
 function drawSqrt() {
   const s = setupCanvas($('#sqrt')); if (!s) return;
   const { ctx, W, H } = s, l = 46, r = 12, t = 10, b = 26;
@@ -1039,7 +1110,7 @@ function applyLang() {
   if (!STATIC) document.title = L('Парадокс днів народження', 'The Birthday Paradox');
   $('#lang').querySelectorAll('a').forEach(a => a.setAttribute('aria-current', a.dataset.l === lang));
   heroCal.labels(); roomCal.labels();
-  meOptions(); realText(); guessText(); roomText(); statsText(); simText(); drawSim(); drawPairs(); drawProd(); presetText(); variantsText();
+  meOptions(); realText(); guessText(); roomText(); statsText(); simText(); drawSim(); drawPairs(); drawProd(); presetText(); variantsText(); cbText();
 }
 $('#lang').addEventListener('click', e => {
   const a = e.target.closest('a'); if (!a || STATIC) return;
