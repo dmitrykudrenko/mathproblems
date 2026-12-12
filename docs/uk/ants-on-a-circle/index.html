@@ -1,0 +1,1813 @@
+<!doctype html>
+<html lang="uk" data-lang="uk" data-static data-spoil>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>(function () {
+  var K = 'notrack', q = new URLSearchParams(location.search).get(K), me = false;
+  try {
+    var s = localStorage;
+    if (s.getItem('mp-notrack') === '1') { s.setItem(K, '1'); s.removeItem('mp-notrack'); }
+    if (q !== null) { if (q === '0') s.removeItem(K); else s.setItem(K, '1'); }
+    me = s.getItem(K) === '1';
+  } catch (e) {}
+  if (q !== null) {
+    var u = new URL(location.href); u.searchParams.delete(K);
+    history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+  }
+  window.mpNoTrack = me || !!navigator.webdriver
+    || /\bClaude\/|HeadlessChrome|Electron\/|bot\/|crawler|spider|Lighthouse|PageSpeed/i.test(navigator.userAgent);
+})();</script>
+<script>
+(function () {
+  var COOKIE = "mp_lang", PATH = "/", HERE = "uk", ALT = {"uk": "/uk/ants-on-a-circle/", "en": "/ants-on-a-circle/"};
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[hreflang]");
+    if (a && ALT[a.hreflang]) document.cookie = COOKIE + "=" + a.hreflang + "; path=" + PATH + "; max-age=31536000; SameSite=Lax";
+  });
+  if (/bot|crawl|spider|slurp|lighthouse|facebookexternalhit|embedly|preview|telegram|whatsapp|discord|vkshare/i.test(navigator.userAgent)) return;
+  var m = document.cookie.match(/(?:^|; )mp_lang=(uk|en)/), want = m && m[1];
+  if (!want && HERE === "uk") return;
+  if (!want) {
+    // the first uk/ru/be or en entry in the browser's preference order decides
+    var langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""];
+    for (var i = 0; i < langs.length && !want; i++) {
+      var p = String(langs[i]).toLowerCase().split("-")[0];
+      if (p === "uk" || p === "ru" || p === "be") want = "uk";
+      else if (p === "en") want = "en";
+    }
+    if (!want) {
+      var tz = ""; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (err) {}
+      want = /Kyiv|Kiev|Zaporozhye|Uzhgorod|Simferopol|Moscow|Minsk/.test(tz) ? "uk" : "en";
+    }
+  }
+  if (want !== HERE) location.replace(ALT[want] + location.search + location.hash);
+})();
+</script>
+<script>
+(function () {
+  var d = document.documentElement, SLUG = "ants-on-a-circle";
+  function key(s) { return "mp-solved:" + s; }
+  function seen(s) { try { return !!localStorage.getItem(key(s)); } catch (e) { return false; } }
+  function mark(s) { try { localStorage.setItem(key(s), "1"); } catch (e) {} }
+  function forget(s) { try { localStorage.removeItem(key(s)); localStorage.removeItem("mp-hints:" + s); } catch (e) {} }
+  function cards() { return [].slice.call(document.querySelectorAll("[data-spoil][id]")); }
+  function some() { d.classList.toggle("some-solved", cards().some(function (c) { return c.classList.contains("solved"); })); }
+  function hideBtn(cls) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "sp-skip sp-after " + cls; b.setAttribute("data-unsolve", "");
+    b.textContent = d.dataset.lang === "en" ? "Hide the answer" : "Сховати відповідь";
+    return b;
+  }
+  if (SLUG && seen(SLUG)) d.classList.add("solved");
+  // "always show all rounds": a visitor who doesn't mind spoilers sees every round on every page (.sp-rounds), the
+  // round-1 guess still works; data-rounds="open" turns it on, "gate" off. Such a browser no longer votes in the stats.
+  try { if (localStorage.getItem("mp-rounds") === "open") d.classList.add("rounds-open"); } catch (e) {}
+  // the gate card sits after round 1; once it hides, the browser would keep the bottom of the page in view, so jump to round 2
+  function toRounds(b) {
+    var r = b.closest(".sp-gate") && document.querySelector(".sp-rounds");
+    if (r) requestAnimationFrame(function () { r.scrollIntoView({ block: "start" }); });
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-rounds]");
+    if (!b) return;
+    var on = b.getAttribute("data-rounds") === "open";
+    d.classList.toggle("rounds-open", on);
+    try { if (on) localStorage.setItem("mp-rounds", "open"); else localStorage.removeItem("mp-rounds"); } catch (e2) {}
+    document.dispatchEvent(new Event("rounds"));
+    if (on) toRounds(b);
+  });
+  window.mpSolved = function () { return d.classList.contains("solved"); };
+  // a page passes the visitor's round-1 guess, if any; the answer-stats script reads it from the event
+  window.mpSolve = function (guess) {
+    if (!SLUG || window.mpSolved()) return;
+    d.classList.add("solved"); mark(SLUG);
+    document.dispatchEvent(new CustomEvent("solved", { detail: { guess: guess } }));
+  };
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-solve], [data-unsolve]");
+    if (!b) return;
+    var card = b.closest("[data-spoil][id]"), hide = b.hasAttribute("data-unsolve");
+    if (hide && b.getAttribute("data-unsolve") === "all") {
+      cards().forEach(function (c) { c.classList.remove("solved"); forget(c.id); });
+    } else if (card && card !== d) {
+      card.classList.toggle("solved", !hide);
+      if (hide) forget(card.id); else mark(card.id);
+    } else if (hide) {
+      // the page may already show a guess result or a played game, so start it over
+      forget(SLUG); scrollTo(0, 0); location.replace(location.pathname);
+      return;
+    } else { window.mpSolve(); toRounds(b); }
+    some();
+  });
+  document.addEventListener("DOMContentLoaded", function () {
+    if (SLUG) {
+      var go = document.querySelector(".hero .hero-go");
+      if (go) { var w = document.createElement("div"); w.className = "hero-go sp-after"; w.appendChild(hideBtn("")); go.parentNode.insertBefore(w, go.nextSibling); }
+      return;
+    }
+    cards().forEach(function (c) {
+      if (seen(c.id)) c.classList.add("solved");
+      var a = c.querySelector(".tz-ans");
+      if (a) a.parentNode.insertBefore(hideBtn("tz-hide"), a.nextSibling);
+    });
+    some();
+  });
+})();
+</script>
+<script>
+(function () {
+  function fit() {
+    document.querySelectorAll(".fx math").forEach(function (m) {
+      m.style.fontSize = "";
+      var w = m.clientWidth, s = m.scrollWidth;
+      if (s > w) m.style.fontSize = Math.max(0.7, (w - 2) / s) * parseFloat(getComputedStyle(m).fontSize) + "px";
+    });
+  }
+  var t;
+  function later() { clearTimeout(t); t = setTimeout(fit, 60); }
+  document.addEventListener("DOMContentLoaded", function () {
+    if (!document.querySelector(".fx")) return;
+    fit();
+    addEventListener("resize", later);
+    if (document.fonts) document.fonts.ready.then(fit);
+    document.querySelectorAll(".fx").forEach(function (f) { new MutationObserver(later).observe(f, { childList: true, subtree: true, characterData: true }); });
+  });
+})();
+</script>
+<title>Мурахи на колі: червона повертається на старт у 19,6 % випадків</title>
+<meta name="description" content="16 мурах на колі розвертаються при зустрічі. Через 100 с червона на старті з імовірністю 19,6 %, а не 1/16. Гра, симуляція і трюк із привидами.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="author" content="Дмитро Кудренко">
+<link rel="canonical" href="https://mathparadoxes.com/uk/ants-on-a-circle/">
+<link rel="alternate" hreflang="uk" href="https://mathparadoxes.com/uk/ants-on-a-circle/">
+<link rel="alternate" hreflang="en" href="https://mathparadoxes.com/ants-on-a-circle/">
+<link rel="alternate" hreflang="x-default" href="https://mathparadoxes.com/ants-on-a-circle/">
+<meta name="theme-color" content="#2A3DD1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="https://mathparadoxes.com/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="Математичні парадокси" href="https://mathparadoxes.com/uk/feed.xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Математичні парадокси">
+<meta property="og:title" content="Мурахи на колі">
+<meta property="og:description" content="16 мурах на колі повзуть у випадкові боки і розвертаються при кожній зустрічі. Яка ймовірність, що через 100 секунд червона стоїть там, звідки почала?">
+<meta property="og:url" content="https://mathparadoxes.com/uk/ants-on-a-circle/">
+<meta property="og:locale" content="uk_UA">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:image" content="https://mathparadoxes.com/ants-on-a-circle/og-uk.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Коло з 16 мурахами, одна червона, і позначка її старту. Мурахи розвертаються при зустрічі. Чи повернеться червона на своє місце через 100 секунд?">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Мурахи на колі">
+<meta name="twitter:description" content="16 мурах на колі повзуть у випадкові боки і розвертаються при кожній зустрічі. Яка ймовірність, що через 100 секунд червона стоїть там, звідки почала?">
+<meta name="twitter:image" content="https://mathparadoxes.com/ants-on-a-circle/og-uk.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": ["WebPage", "LearningResource"], "@id": "https://mathparadoxes.com/uk/ants-on-a-circle/#page", "url": "https://mathparadoxes.com/uk/ants-on-a-circle/", "name": "Мурахи на колі: червона повертається на старт у 19,6 % випадків", "description": "16 мурах на колі розвертаються при зустрічі. Через 100 с червона на старті з імовірністю 19,6 %, а не 1/16. Гра, симуляція і трюк із привидами.", "inLanguage": "uk", "isAccessibleForFree": true, "learningResourceType": ["interactive simulation", "game", "explanation"], "educationalLevel": "intermediate", "about": {"@type": "Thing", "name": "Ants on a circle puzzle", "sameAs": "https://en.wikipedia.org/wiki/Elastic_collision"}, "image": "https://mathparadoxes.com/ants-on-a-circle/og-uk.png", "datePublished": "2026-12-12", "dateModified": "2026-12-12", "isPartOf": {"@type": "WebSite", "name": "Математичні парадокси", "url": "https://mathparadoxes.com/uk/"}, "author": {"@id": "https://mathparadoxes.com/#author"}, "workTranslation": {"@id": "https://mathparadoxes.com/ants-on-a-circle/#page"}}, {"@type": "Person", "@id": "https://mathparadoxes.com/#author", "name": "Дмитро Кудренко", "alternateName": "Dmytro Kudrenko", "jobTitle": "Co-founder", "url": "https://mathparadoxes.com/uk/#author", "image": "https://mathparadoxes.com/author.jpg", "worksFor": [{"@type": "Organization", "name": "Stripo", "url": "https://stripo.email/"}, {"@type": "Organization", "name": "Claspo", "url": "https://claspo.io/"}, {"@type": "Organization", "name": "Yespo", "url": "https://yespo.io/"}, {"@type": "Organization", "name": "Reteno", "url": "https://reteno.com/"}, {"@type": "Organization", "name": "eSputnik", "url": "https://esputnik.com/"}]}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Математичні парадокси", "item": "https://mathparadoxes.com/uk/"}, {"@type": "ListItem", "position": 2, "name": "Мурахи на колі", "item": "https://mathparadoxes.com/uk/ants-on-a-circle/"}]}, {"@type": "FAQPage", "@id": "https://mathparadoxes.com/uk/ants-on-a-circle/#faq", "inLanguage": "uk", "mainEntity": [{"@type": "Question", "name": "Яка ймовірність, що червона мураха повернеться на старт через 100 секунд?", "acceptedAnswer": {"@type": "Answer", "text": "1609/8192 ≈ 19,6 %. Через 100 секунд 16 мурах займають ті самі 16 точок, що й на старті, лише зсунуті по колу на 2c − 16 місць, де c — кількість мурах, що дивилися за годинниковою стрілкою. Червона на старті при c = 0, 8 або 16: це 12 872 розклади напрямків із 65 536."}}, {"@type": "Question", "name": "Що таке трюк із мурахами-привидами?", "acceptedAnswer": {"@type": "Answer", "text": "Коли дві однакові мурахи зустрічаються й розвертаються, картина така сама, як якби вони пройшли одна крізь одну і помінялися іменами. Тому можна уявити «привидів», які повзуть рівно і ні з ким не стикаються. Кожен привид за 100 секунд проходить одне коло, отже набір місць повторюється, а порядок мурах по колу не змінюється."}}, {"@type": "Question", "name": "Чому відповідь не 1/16?", "acceptedAnswer": {"@type": "Answer", "text": "Червона справді стоїть на одному з 16 стартових місць, але не навмання. Місце задає кількість мурах, що дивилися за годинниковою стрілкою, а 8 із 16 — найімовірніший результат 16 монеток. Тому своє місце трапляється втричі частіше за 1/16 ≈ 6 %. Куди дивилася сама червона мураха, не важить."}}, {"@type": "Question", "name": "Чи пройде червона мураха повне коло, якщо дати їй більше часу?", "acceptedAnswer": {"@type": "Answer", "text": "За перші 100 секунд лише тоді, коли всі мурахи дивляться в один бік: 2 випадки з 65 536. Половина червоних мурах проходить коло приблизно за 650 секунд, а всі, хто взагалі може, не пізніше ніж за 800. Але в 19,6 % випадків, коли 8 на 8, вона не пройде коло ніколи: щосотні секунд знову на старті. А через 800 секунд на своїх місцях стоять усі мурахи, завжди."}}]}]}</script>
+<style>
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; }
+img { max-width: 100%; }
+[hidden] { display: none !important; }
+</style>
+<style>
+/* Layout: same running order as the other pages. A ring of 16 ants with one red ant and its start mark is this problem's signature object. */
+:root {
+  --tint: #E3EBDF;
+  --paper: #EFF1EA;
+  --surface: #FFFFFF;
+  --ink: #18201A;
+  --muted: #5B6559;
+  --line: #D5DBD0;
+  --day: #2F6B45;
+  --day-ink: #F1F7F2;
+  --hit: #A8661A;
+  --hit-soft: #FBEFD9;
+  --track: #D9DFD3;
+  --ant: #D2421F;
+  --ghost: #7F98B5;
+  --f-display: "Unbounded", "Arial Black", system-ui, sans-serif;
+  --f-body: "Onest", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --r: 14px;
+}
+:root:not([data-lang="en"]) .en, :root[data-lang="en"] .uk { display: none !important; }
+
+* { box-sizing: border-box; }
+body {
+  background: var(--paper); color: var(--ink);
+  font-family: var(--f-body); font-size: 16px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1080px; margin: 0 auto; }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; line-height: 1.12; letter-spacing: -0.01em; }
+h1 { font-size: clamp(2.1rem, 6vw, 4rem); font-weight: 800; }
+h2 { font-size: clamp(1.45rem, 3.4vw, 2.1rem); font-weight: 800; }
+h3 { font-size: 1.05rem; font-weight: 600; }
+p { margin: 0; }
+.lead { color: var(--muted); max-width: 62ch; font-size: 1.05rem; }
+.mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+a { color: var(--day); }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--hit); outline-offset: 3px; border-radius: 6px; }
+
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-block: 18px 0; }
+.brand { font-family: var(--f-mono); font-size: .78rem; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); }
+.seg button, .seg a { border: 0; background: none; padding: 8px 12px; cursor: pointer; font-size: .88rem; color: var(--ink); text-decoration: none; font-weight: 500; }
+.seg button[aria-pressed="true"], .seg a[aria-current="true"] { background: var(--ink); color: var(--paper); }
+.lang a { padding: 6px 12px; font-weight: 600; font-size: .82rem; }
+
+/* ---------- hero ---------- */
+.hero { padding-block: 48px 40px; display: grid; grid-template-columns: 1.15fr 1fr; gap: 40px; align-items: center; }
+.hero > div { min-width: 0; }
+.hero h1 .q { color: var(--day); }
+.hero h1 .kw { display: block; font-family: var(--f-mono); font-size: .8rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--hit); margin-bottom: 14px; }
+.hero .lead { margin-top: 20px; }
+.odds { display: flex; gap: 12px; margin-top: 24px; flex-wrap: wrap; }
+.odd { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 16px; }
+.odd b { font-family: var(--f-display); font-size: 1.5rem; display: block; line-height: 1.1; color: var(--c, var(--ink)); }
+.odd.sig b { color: var(--signal, #D9318F); }
+.odd > span { font-size: .82rem; color: var(--muted); }
+.hero-ring { display: grid; gap: 10px; }
+.hero-ring .cap { font-family: var(--f-mono); font-size: .76rem; color: var(--muted); min-height: 3.9em; }
+#hero-cv { height: 340px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+
+/* ---------- sections ---------- */
+section.round { padding-block: 56px; border-top: 1px solid var(--line); }
+.round-head { display: grid; gap: 12px; margin-bottom: 28px; }
+.eyebrow { font-family: var(--f-mono); font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--hit); font-weight: 600; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 22px; min-width: 0; }
+.kicker { font-family: var(--f-mono); font-size: .75rem; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+.note { font-size: .84rem; color: var(--muted); }
+.btn { border: 0; border-radius: 10px; padding: 11px 18px; font-weight: 600; cursor: pointer; background: var(--ink); color: var(--paper); font-size: .95rem; }
+.btn.pri { background: var(--day); color: var(--day-ink); }
+.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.btn:hover { filter: brightness(1.08); }
+.btn:disabled { opacity: .45; cursor: default; filter: none; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.ctl { display: grid; gap: 6px; font-size: .84rem; color: var(--muted); font-weight: 500; }
+.ctl input[type=range] { width: 320px; max-width: 100%; accent-color: var(--day); }
+.big { font-family: var(--f-display); font-weight: 800; font-size: clamp(2rem, 5vw, 3rem); line-height: 1.05; }
+.big.sig { color: var(--signal, #D9318F); }
+canvas { display: block; width: 100%; }
+/* a canvas's pixel width must not size the grid column it sits in */
+.stage, .why-grid .card, .esc-text, .ctl { grid-template-columns: minmax(0, 1fr); }
+.stage > * { min-width: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: .8rem; color: var(--muted); margin-top: 10px; }
+.legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.legend > span::before { content: ""; width: 10px; height: 10px; border-radius: 2px; background: var(--c); }
+.legend > span.dt::before { width: 9px; height: 9px; border-radius: 50%; }
+.legend > span.ring::before { width: 8px; height: 8px; border-radius: 50%; background: none; border: 2px solid var(--c); }
+.legend > span.ln::before { height: 3px; border-radius: 0; }
+.legend b { font-weight: inherit; }
+
+/* ---------- puzzle ---------- */
+.setup { display: grid; grid-template-columns: 1.45fr 1fr; gap: 24px; align-items: start; }
+.setup > * { min-width: 0; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; border-top: 1px solid var(--line); }
+.steps li { display: grid; grid-template-columns: 34px 1fr; gap: 16px; padding-block: 18px; border-bottom: 1px solid var(--line); }
+.steps li > div { display: grid; gap: 6px; min-width: 0; }
+.steps .n { font-family: var(--f-display); font-weight: 800; font-size: 1.3rem; color: var(--day); line-height: 1.1; }
+.steps p { color: var(--muted); font-size: .95rem; max-width: 60ch; }
+.side { display: grid; gap: 16px; }
+.ask { background: var(--hit-soft); border-color: transparent; display: grid; gap: 10px; }
+.ask .q { font-family: var(--f-display); font-weight: 800; font-size: 1.15rem; line-height: 1.25; text-wrap: balance; }
+.ask p:not(.q) { font-size: .93rem; }
+.rules { margin: 12px 0; padding-left: 20px; display: grid; gap: 6px; font-size: .93rem; }
+
+/* ---------- guess ---------- */
+.guess { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.guess > * { min-width: 0; }
+.opts { display: grid; gap: 10px; }
+.opts button { text-align: left; border: 1.5px solid var(--line); background: var(--surface); border-radius: 12px; padding: 12px 14px; cursor: pointer; font-weight: 600; display: grid; gap: 2px; }
+.opts button small { font-weight: 400; color: var(--muted); font-size: .84rem; }
+.opts button:hover { border-color: var(--ink); }
+.opts button[aria-pressed="true"] { border-color: var(--day); box-shadow: inset 0 0 0 1px var(--day); }
+.reveal { display: grid; gap: 12px; align-content: start; }
+.compare { display: grid; gap: 10px; }
+.crow { display: grid; grid-template-columns: 150px 1fr 70px; gap: 10px; align-items: center; font-size: .88rem; }
+.crow .bar { height: 14px; background: var(--paper); border: 1px solid var(--line); border-radius: 7px; position: relative; overflow: hidden; }
+.crow .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--c); border-radius: 7px; transition: width .6s ease; }
+.crow .mono { text-align: right; }
+
+/* ---------- play ---------- */
+.room { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; align-items: start; }
+.room > * { min-width: 0; }
+.room .stage { display: grid; gap: 14px; }
+#game-cv { height: 380px; cursor: pointer; touch-action: manipulation; }
+.msg { min-height: 4.6em; font-weight: 500; }
+.tally { display: grid; gap: 0; }
+.tally div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: .92rem; align-items: baseline; }
+.tally div span { color: var(--muted); }
+.tally div b { font-family: var(--f-mono); font-weight: 600; text-align: right; font-size: 1.1rem; }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; }
+.presets button { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 12px; cursor: pointer; font-size: .86rem; }
+.presets button[aria-pressed="true"] { border-color: var(--day); background: var(--day); color: #fff; }
+.pgroup { display: grid; gap: 8px; }
+.pgroup > span { font-size: .8rem; color: var(--muted); font-weight: 500; }
+.chk { display: inline-flex; gap: 8px; align-items: center; font-size: .9rem; cursor: pointer; }
+.chk input { accent-color: var(--ghost); width: 18px; height: 18px; }
+
+/* ---------- simulation ---------- */
+#hist-cv { height: 300px; }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+.tile { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; min-width: 0; }
+.tile .k { font-size: .82rem; color: var(--muted); }
+.tile .v { font-family: var(--f-display); font-size: 1.35rem; font-weight: 800; line-height: 1.15; color: var(--c, var(--ink)); overflow-wrap: anywhere; }
+.tile .s { font-family: var(--f-mono); font-size: .78rem; color: var(--muted); overflow-wrap: anywhere; }
+
+/* ---------- explanations ---------- */
+.why-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.why-grid .card { display: grid; gap: 14px; align-content: start; }
+.why-grid .wide { grid-column: 1 / -1; }
+.why-grid .card > p { color: var(--muted); font-size: .95rem; }
+#ghost-cv { height: 190px; }
+.mini-tbl { font-family: var(--f-mono); font-size: .86rem; }
+.mini-tbl td, .mini-tbl th { padding: 6px 8px; }
+
+/* ---------- going further ---------- */
+.esc { display: grid; gap: 20px; }
+.esc-block { display: grid; grid-template-columns: 1.1fr 1fr; gap: 20px; align-items: start; }
+.esc-block > * { min-width: 0; }
+.esc-block .stage { display: grid; gap: 14px; }
+.esc-text { display: grid; gap: 12px; align-content: start; }
+.esc-text p { color: var(--muted); font-size: .95rem; }
+.esc-text ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; color: var(--muted); font-size: .95rem; }
+.esc-text li b { color: var(--ink); }
+#n-cv { height: 250px; }
+#lap-cv { height: 260px; }
+.tbl-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: .78rem; }
+td.num, th.num { font-family: var(--f-mono); text-align: right; white-space: nowrap; }
+tr.hl td { font-weight: 700; color: var(--signal, #D9318F); }
+
+footer { padding-block: 36px 48px; border-top: 1px solid var(--line); color: var(--muted); font-size: .86rem; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+@media (max-width: 860px) {
+  .hero, .setup, .guess, .room, .why-grid, .esc-block { grid-template-columns: 1fr; }
+  .hero { padding-block: 32px 28px; gap: 28px; }
+  section.round { padding-block: 40px; }
+  #hero-cv { height: 300px; }
+}
+@media (max-width: 480px) {
+  .card { padding: 16px; }
+  .crow { grid-template-columns: 96px 1fr 62px; }
+  td, th { padding: 8px 6px; }
+  .tiles { grid-template-columns: 1fr; }
+  .tile .v { font-size: 1.15rem; }
+  #game-cv { height: 320px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+</style>
+<link rel="stylesheet" href="https://mathparadoxes.com/site.css?v=79cf45b0">
+</head>
+<body>
+<div class="wrap">
+
+<div class="topbar">
+  <a class="brand" href="https://mathparadoxes.com/uk/" style="text-decoration:none"><svg class="brand-mark" viewBox="0 0 114 90" aria-hidden="true"><path d="M3 84V31A14 14 0 0 1 31 31V84" fill="none" stroke="currentColor" stroke-width="8"/><path d="M43 84V31A14 14 0 0 1 71 31V84" fill="none" stroke="currentColor" stroke-width="8"/><path d="M83 84V31A14 14 0 0 1 111 31V84Z" fill="var(--signal)" stroke="var(--signal)" stroke-width="8" stroke-linejoin="round"/><path d="M0 87H114" stroke="currentColor" stroke-width="8"/></svg>Математичні парадокси</a></span>
+  <nav class="mp-nav" aria-label="Розділи" data-t="{&quot;cont&quot;: &quot;Продовжити&quot;, &quot;course&quot;: &quot;Продовжити курс&quot;}" data-slug="ants-on-a-circle" data-me="{&quot;s&quot;: &quot;ants-on-a-circle&quot;, &quot;n&quot;: {&quot;uk&quot;: &quot;Мурахи на колі&quot;, &quot;en&quot;: &quot;Ants on a circle&quot;}, &quot;u&quot;: {&quot;uk&quot;: &quot;https://mathparadoxes.com/uk/ants-on-a-circle/&quot;, &quot;en&quot;: &quot;https://mathparadoxes.com/ants-on-a-circle/&quot;}}"><button type="button" class="mp-burger" aria-expanded="false" aria-label="Меню"><i></i><i></i><i></i></button><div class="mp-nav-list"><a class="mp-cont" href="#" hidden>Продовжити: <b></b></a><a href="https://mathparadoxes.com/uk/#all" aria-current="page">Задачі</a><a href="https://mathparadoxes.com/uk/courses/">Курси</a><a href="https://mathparadoxes.com/uk/glossary/">Словник</a><a href="https://mathparadoxes.com/uk/blog/">Блог</a></div><button type="button" class="mp-sx-btn" aria-haspopup="dialog" aria-label="Пошук" data-src="https://mathparadoxes.com/uk/search.json" data-t="{&quot;btn&quot;: &quot;Пошук&quot;, &quot;ph&quot;: &quot;Задача, курс або термін&quot;, &quot;all&quot;: &quot;Усе&quot;, &quot;p&quot;: &quot;Задачі&quot;, &quot;c&quot;: &quot;Курси&quot;, &quot;g&quot;: &quot;Словник&quot;, &quot;recent&quot;: &quot;Нещодавно відкриті&quot;, &quot;try&quot;: &quot;Спробуйте&quot;, &quot;none&quot;: &quot;Нічого не знайшлося. Спробуйте інше слово або&quot;, &quot;every&quot;: &quot;подивіться всі задачі&quot;, &quot;keys&quot;: &quot;↑↓ вибрати · Enter відкрити · Esc закрити&quot;, &quot;solved&quot;: &quot;розв&#x27;язано&quot;, &quot;load&quot;: &quot;Завантаження…&quot;, &quot;fail&quot;: &quot;Не вдалося завантажити пошук. Перевірте з&#x27;єднання.&quot;, &quot;close&quot;: &quot;Закрити&quot;, &quot;course&quot;: &quot;Курс&quot;, &quot;chapter&quot;: &quot;розділ %d з %d&quot;, &quot;glossary&quot;: &quot;Словник&quot;, &quot;ideas&quot;: [&quot;ймовірність&quot;, &quot;A/B-тест&quot;, &quot;Монті Голл&quot;, &quot;медіана&quot;, &quot;співбесіда&quot;, &quot;аукціон&quot;]}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="mp-sx-lbl">Пошук</span><kbd>/</kbd></button></nav>
+  <nav class="seg lang" id="lang" aria-label="Мова / Language">
+    <a href="https://mathparadoxes.com/uk/ants-on-a-circle/" hreflang="uk" lang="uk" data-l="uk">UA</a>
+    <a href="https://mathparadoxes.com/ants-on-a-circle/" hreflang="en" lang="en" data-l="en">EN</a>
+  </nav>
+</div>
+
+<header class="hero">
+  <div>
+    <div class="mp-meta"><span class="mp-level"><button type="button" class="mp-level-btn" aria-expanded="false"><span class="mp-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></span>Шкільна математика</button><span class="mp-level-hint" hidden>Дроби, відсотки, проста ймовірність, степені<a href="https://mathparadoxes.com/uk/?l=2#all">Усі задачі цього рівня →</a></span></span></div>
+    <h1 class="uk"><span class="kw">Мурахи на колі</span> 16 мурах, десятки зіткнень. <span class="q sp-before">Чи повернеться червона на своє місце?</span><span class="q sp-after">Червона на старті в кожному п'ятому світі.</span></h1>
+    
+    <p class="lead uk sp-before">На колі завдовжки 1 метр у випадкових місцях сидять 16 мурах, одна з них червона. Кожна дивиться за годинниковою стрілкою або проти, як випаде монетка, і повзе 1&nbsp;см за секунду. Зустрівшись, дві мурахи миттєво розвертаються. Яка ймовірність, що через 100 секунд червона мураха стоїть точно там, звідки почала? Зафіксуйте відповідь, потім розставте мурах самі, запустіть симуляцію і прочитайте пояснення.</p>
+    <p class="lead uk sp-after">16 мурах на колі 1&nbsp;м повзуть 1&nbsp;см/с і розвертаються при кожній зустрічі. Червона за 100 секунд розвертається в середньому 15 разів, і здається, що вона може опинитися де завгодно. Насправді вона стоїть точно на старті з імовірністю 1609/8192 ≈ 19,6&nbsp;%. Усе вирішує одне число: скільки мурах дивилися за годинниковою стрілкою. Якщо 8 на 8, червона повертається завжди, куди б не дивилася вона сама.</p>
+    
+    
+    <div class="hero-go sp-before">
+      <a class="btn pri" href="#guess"><span class="uk">Вгадати відповідь</span></a>
+      <button type="button" class="sp-skip" data-solve><span class="uk">Одразу показати відповідь</span></button>
+    </div>
+    <div class="odds sp-after">
+      <div class="odd sig"><b><span class="uk">19,6&nbsp;%</span></b><span><span class="uk">червона на старті через 100&nbsp;с</span></span></div>
+      <div class="odd"><b>15</b><span><span class="uk">розворотів у середньому</span></span></div>
+      <div class="odd" style="--c:var(--day)"><b><span class="uk">800&nbsp;с</span></b><span><span class="uk">і на старті всі, завжди</span></span></div>
+    </div>
+  </div>
+  <div class="hero-ring" aria-hidden="true">
+    <canvas id="hero-cv"></canvas>
+    <p class="cap" id="hero-cap"></p>
+  </div>
+</header>
+
+<!-- THE PUZZLE -->
+<section class="round" id="puzzle">
+  <div class="round-head">
+    <span class="eyebrow"><span class="uk">Умова задачі</span></span>
+    <h2><span class="uk">Коло, 16 мурах і монетка для кожної</span></h2>
+    <p class="lead uk">Тут вистачить відстані, швидкості й простої ймовірності. Мурахи уявні: крапки на колі, які рухаються з однаковою швидкістю і не можуть одна одну обігнати.</p>
+    
+  </div>
+  <div class="setup">
+    <ol class="steps">
+      <li><span class="n">1</span><div><h3><span class="uk">16 мурах у випадкових місцях</span></h3>
+        <p class="uk">Коло завдовжки 1 метр. Кожну мураху садять у випадкову точку, незалежно від інших. Одна з 16 червона, і ми запам'ятовуємо, де вона почала.</p>
+        </div></li>
+      <li><span class="n">2</span><div><h3><span class="uk">Напрямок кидає монетка</span></h3>
+        <p class="uk">Для кожної мурахи окремо: орел&nbsp;— за годинниковою стрілкою, решка&nbsp;— проти. Усі повзуть 1&nbsp;см за секунду, ніхто не зупиняється.</p>
+        </div></li>
+      <li><span class="n">3</span><div><h3><span class="uk">Зустрілися&nbsp;— розвернулися</span></h3>
+        <p class="uk">Коли дві мурахи стикаються лобами, обидві миттєво розвертаються і повзуть назад з тією самою швидкістю. Обігнати одна одну вони не можуть.</p>
+        </div></li>
+      <li><span class="n">4</span><div><h3><span class="uk">Питання</span></h3>
+        <p class="uk">Минає 100 секунд: стільки, скільки одній мурасі треба, щоб без перешкод проповзти рівно одне коло. Яка ймовірність, що червона мураха стоїть точно в тій точці, звідки почала?</p>
+        </div></li>
+    </ol>
+    <div class="side">
+      <div class="card ask sp-after">
+        <span class="kicker"><span class="uk">Інтуїція каже</span></span>
+        <p class="q"><span class="uk">«Її штовхали п'ятнадцять разів. Точно на старт вона не потрапить»</span></p>
+        <p class="uk">Шлях червоної справді заплутаний. Але через 100 секунд усі 16 мурах займають ті самі 16 точок, що й на початку, лише зсунуті по колу. На скільки місць зсунулись, вирішує одне число: скільки мурах дивилися за годинниковою стрілкою. При 8 на 8 зсуву немає зовсім, і це найімовірніший розклад.</p>
+        
+      </div>
+      <div class="card">
+        <h3><span class="uk">Що ми припускаємо</span></h3>
+        <ul class="rules uk">
+          <li>Мурахи&nbsp;— точки: розміру немає, розворот миттєвий.</li>
+          <li>Місця і напрямки випадкові й незалежні; дві мурахи в одній точці на старті не опиняються.</li>
+          <li>«Точно там» означає ту саму точку кола, а не «десь поруч».</li>
+        </ul>
+        
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ROUND 1: guess -->
+<section class="round" id="guess">
+  <div class="round-head">
+    <span class="eyebrow"><span class="uk">Раунд 1 · Вгадайте</span></span>
+    <h2><span class="uk">Через 100 секунд червона на старті. Наскільки це ймовірно?</span></h2>
+    <p class="lead uk">16 мурах, випадкові місця і напрямки, розворот при кожній зустрічі. Оберіть відповідь.</p>
+    
+  </div>
+  <div class="guess">
+    <div class="card" style="display:grid;gap:16px;align-content:start">
+      <span class="note"><span class="uk">Імовірність, що через 100&nbsp;с червона мураха точно на своєму старті…</span></span>
+      <div class="opts" id="g-opts">
+        <button type="button" data-k="zero" aria-pressed="false"><span class="uk">Майже нуль</span><small><span class="uk">після стількох зіткнень потрапити точно в ту саму точку неможливо</span></small></button>
+        <button type="button" data-k="p6" aria-pressed="false"><span class="uk">Близько 6&nbsp;%, тобто 1 з 16</span><small><span class="uk">вона стане на одне з 16 місць навмання</span></small></button>
+        <button type="button" data-k="p20" aria-pressed="false"><span class="uk">Близько 20&nbsp;%</span><small><span class="uk">щось повертає її частіше, ніж навмання</span></small></button>
+        <button type="button" data-k="p50" aria-pressed="false"><span class="uk">Близько 50&nbsp;%</span><small><span class="uk">або повернеться, або ні</span></small></button>
+      </div>
+    </div>
+    <div class="card reveal" id="guess-out">
+      <p class="note uk">Тут з'явиться розбір вашої відповіді.</p>
+      
+    </div>
+  </div>
+  <div class="mp-hints sp-before">
+    <span class="kicker">Підказки</span>
+    <p class="mp-hints-intro">Важко вирішити? Відкривайте підказки по одній: спочатку легка, далі сильніша.</p>
+    <ol class="mp-hints-list">
+    <li class="mp-hint" tabindex="-1" hidden><span class="mp-hint-n">1</span><p>Забудьте на хвилину, яка мураха яка. Коли дві однакові мурахи розвертаються, це виглядає точно так само, як якби вони пройшли одна крізь одну.</p></li>
+    <li class="mp-hint" tabindex="-1" hidden><span class="mp-hint-n">2</span><p>Якби мурахи проходили одна крізь одну, кожна за 100 секунд пройшла б рівно одне коло. Які точки займатимуть мурахи через 100 секунд? І чи може змінитися їхній порядок по колу?</p></li>
+    <li class="mp-hint" tabindex="-1" hidden><span class="mp-hint-n">3</span><p>Порахуйте, скільки разів мурахи перетнуть одну риску на колі вперед і скільки назад. Від чого залежить, чи зсунеться хоровод мурах? Яке значення цього числа найімовірніше?</p></li>
+    </ol>
+    <button type="button" class="btn ghost mp-hint-next" data-labels="[&quot;Показати підказку 1 з 3 · легка&quot;, &quot;Показати підказку 2 з 3 · середня&quot;, &quot;Показати підказку 3 з 3 · сильна&quot;]">Показати підказку 1 з 3 · легка</button>
+  </div>
+<script>
+(function () {
+  var box = document.querySelector(".mp-hints"), KEY = "mp-hints:" + "ants-on-a-circle";
+  if (!box) return;
+  var items = [].slice.call(box.querySelectorAll(".mp-hint")), btn = box.querySelector(".mp-hint-next");
+  var labels = JSON.parse(btn.getAttribute("data-labels")), open = 0;
+  try { open = Math.min(items.length, +localStorage.getItem(KEY) || 0); } catch (e) {}
+  function show() {
+    items.forEach(function (li, i) { li.hidden = i >= open; });
+    btn.hidden = open >= items.length;
+    if (!btn.hidden) btn.textContent = labels[open];
+  }
+  btn.addEventListener("click", function () {
+    open++; show();
+    try { localStorage.setItem(KEY, open); } catch (e) {}
+    items[open - 1].focus();
+  });
+  show();
+})();
+</script>
+  <div class="mp-poll sp-after" aria-live="polite" hidden></div>
+<script>
+(function () {
+  var API = "https://mathparadoxes-stats.dmitry-kudrenko.workers.dev/", SLUG = "ants-on-a-circle", RULE = {"right": ["p20"]}, MIN = 30, T = {"kicker": "Як відповідають інші", "all": "Відповідей: {n}. Правильних серед них {p}.", "yes": "Ви серед тих, хто впорався.", "no": "Не засмучуйтеся: інтуїція підводить більшість.", "bar": "правильно", "note": "Рахуємо лише першу відповідь з кожного браузера, до того як він побачив розв'язок. Анонімно."}, KEY = "mp-voted:" + SLUG;
+  var box = document.querySelector(".mp-poll"), d = document.documentElement, en = d.dataset.lang === "en";
+  if (!box || !window.fetch) return;
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function key(g) {
+    if (Array.isArray(g)) return g.map(key).join("|");
+    return typeof g === "number" && isFinite(g) ? String(+g.toPrecision(4)) : String(g);
+  }
+  function inRange(r, k) { var x = +k; return Array.isArray(r) ? x >= r[0] && x <= r[1] : r === k; }
+  function right(k) {
+    if (RULE.each) { var p = k.split("|"); return p.length === RULE.each.length && RULE.each.every(function (r, i) { return inRange(r, p[i]); }); }
+    return RULE.right.some(function (r) { return inRange(r, k); });
+  }
+  function fmt(x) { return x.toLocaleString(en ? "en-US" : "uk-UA"); }
+  function show(data, mine) {
+    // "crowd" pages have no right answer: they get the raw counts and draw their own block
+    if (RULE.crowd) { document.dispatchEvent(new CustomEvent("mp-crowd", { detail: { k: data.k || {}, mine: mine } })); return; }
+    var n = 0, ok = 0;
+    Object.keys(data.k || {}).forEach(function (k) { n += data.k[k]; if (right(k)) ok += data.k[k]; });
+    if (n < MIN) return;
+    var p = Math.round(100 * ok / n), html = '<span class="kicker">' + T.kicker + '</span>';
+    html += "<p>" + T.all.replace("{n}", fmt(n)).replace("{p}", '<b class="mp-poll-p">' + p + "%</b>") +
+        (mine ? " " + (right(mine) ? T.yes : T.no) : "") + "</p>" +
+        '<div class="mp-poll-bar" role="img" aria-label="' + p + "% " + T.bar + '"><i style="width:' + p + '%"></i></div>';
+    box.innerHTML = html + '<p class="mp-poll-note">' + T.note + "</p>";
+    box.hidden = false;
+  }
+  function load(mine) {
+    fetch(API + "?s=" + encodeURIComponent(SLUG)).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (j) show(j, mine); }).catch(function () {});
+  }
+  // a browser that already saw the answer (before this feature, or via "show the answer") only reads the stats
+  if (d.classList.contains("solved") && !get(KEY)) set(KEY, "seen");
+  document.addEventListener("solved", function (e) {
+    var g = e.detail && e.detail.guess;
+    if (get(KEY) || g === undefined || g === null || window.mpNoTrack || d.classList.contains("rounds-open")) { if (!get(KEY)) set(KEY, "seen"); load(); return; }
+    var k = key(g), h = Math.min(9, Math.max(0, parseInt(get("mp-hints:" + SLUG), 10) || 0));
+    set(KEY, "1");
+    fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ s: SLUG, k: k, h: h }) })
+      .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j) show(j, k); }).catch(function () {});
+  });
+  if (d.classList.contains("solved")) load();
+})();
+</script>
+</section>
+
+<!-- rounds 2–5 and the facts give the answer away, so they open only after a guess, "go on", or "always show all rounds" -->
+<section class="round sp-gate" id="next">
+  <div class="card gate">
+    <span class="kicker"><span class="uk">Далі розв'язок</span></span>
+    <h3><span class="uk">Далі пояснення, і в ньому спойлери</span></h3>
+    <p class="uk">Наступні раунди показують, куди дівається червона мураха: ви самі розставите напрямки, комп'ютер прожене 20&nbsp;000 кіл зі справжніми зіткненнями, а потім пояснення. Спершу відповісти в раунді 1 чи йти далі?</p>
+    
+    <div class="actions"><a class="btn pri" href="#guess"><span class="uk">Відповісти в раунді 1</span></a><button type="button" class="btn ghost" data-solve><span class="uk">Йти далі</span></button></div>
+    <button type="button" class="sp-skip" data-rounds="open"><span class="uk">Завжди показувати всі раунди, я не боюся спойлерів</span></button>
+  </div>
+</section>
+
+<div class="sp-rounds">
+<p class="note rounds-on"><span class="uk">Ви обрали завжди показувати всі раунди.</span> <button type="button" class="sp-skip" data-rounds="gate"><span class="uk">Ховати їх до відповіді</span></button></p>
+
+<!-- ROUND 2: play -->
+<section class="round" id="game">
+  <div class="round-head">
+    <span class="eyebrow"><span class="uk">Раунд 2 · Спробуйте самі</span></span>
+    <h2><span class="uk">Розверніть мурах і запустіть 100 секунд</span></h2>
+    <p class="lead uk">Натисніть на мураху, щоб розвернути її, або візьміть готовий розклад. Червона позначка на краю кола&nbsp;— старт червоної мурахи. Запустіть 100 секунд і подивіться, де вона опиниться. Спробуйте знайти розклад, за якого вона повертається завжди, хоч як розставити мурах.</p>
+    
+  </div>
+  <div class="room">
+    <div class="card stage">
+      <div class="pgroup"><span><span class="uk">Напрямки</span></span><div class="presets" id="g-pre"></div></div>
+      <canvas id="game-cv" role="img" aria-label="Коло з 16 мурахами; натисніть на мураху, щоб розвернути її"></canvas>
+      <div class="legend" style="margin-top:0">
+        <span class="dt" style="--c:var(--ant)"><b class="uk">червона мураха і її старт</b></span>
+        <span class="ring" style="--c:var(--ghost)"><b class="uk">привиди: мурахи, що проходять одна крізь одну</b></span>
+      </div>
+      <label class="chk"><input type="checkbox" id="g-ghost"> <span class="uk">Показати привидів</span></label>
+    </div>
+    <div class="card stage">
+      <div class="tally" id="g-tally"></div>
+      <p class="msg" id="g-msg" aria-live="polite"></p>
+      <div class="actions">
+        <button type="button" class="btn pri" id="g-run"><span class="uk">Запустити 100&nbsp;с</span></button>
+        <button type="button" class="btn ghost" id="g-new"><span class="uk">Нові місця</span></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ROUND 3: simulation -->
+<section class="round" id="sim">
+  <div class="round-head">
+    <span class="eyebrow"><span class="uk">Раунд 3 · Симуляція</span></span>
+    <h2><span class="uk">20&nbsp;000 кіл зі справжніми зіткненнями</span></h2>
+    <p class="lead uk">Комп'ютер щоразу саджає 16 мурах у нові випадкові місця, кидає монетки і чесно рахує кожне зіткнення й розворот, без жодних хитрощів. Через 100 секунд він дивиться, на скільки місць зсунулася червона мураха: 0&nbsp;— вона на старті, +1&nbsp;— на старті сусідки попереду, −1&nbsp;— сусідки позаду, ±16&nbsp;— пройшла повне коло.</p>
+    
+  </div>
+  <div class="card">
+    <canvas id="hist-cv" role="img" aria-label="На скільки місць зсунулася червона мураха за 100 секунд у 20 000 запусках"></canvas>
+    <div class="legend">
+      <span style="--c:var(--signal,#D9318F)"><b class="uk">червона на своєму старті</b></span>
+      <span style="--c:var(--ink)"><b class="uk">на чужому місці</b></span>
+    </div>
+    <p class="note" id="hist-status" aria-live="polite" style="margin-top:8px"></p>
+    <p class="note" style="margin-top:8px"><span class="uk">Подивіться на порожні стовпчики: непарного зсуву не буває ніколи. І на найвищий: нуль. Найчастіше червона мураха нікуди не дівається.</span></p>
+    <div class="tiles">
+      <div class="tile" style="--c:var(--signal,#D9318F)"><div class="k"><span class="uk">Червона на старті</span></div><div class="v mono" id="t-home">…</div><div class="s" id="t-home-s"></div></div>
+      <div class="tile"><div class="k"><span class="uk">Розворотів червоної за 100&nbsp;с</span></div><div class="v mono" id="t-rev">…</div><div class="s" id="t-rev-s"></div></div>
+      <div class="tile" style="--c:var(--day)"><div class="k"><span class="uk">Пройшла повне коло</span></div><div class="v mono" id="t-lap">…</div><div class="s" id="t-lap-s"></div></div>
+    </div>
+  </div>
+  <p class="note mp-code-wait sp-before">Після вашої відповіді тут з'явиться код симуляції, який можна запустити в себе.</p>
+  <details class="card mp-code sp-after">
+    <summary><b>Перевірте самі в коді</b></summary>
+    <p class="note">Та сама симуляція коротко і без бібліотек. JavaScript запускається в консолі браузера (F12) або в Node, Python потребує лише стандартної бібліотеки.</p>
+    <div class="mp-code-file"><div class="mp-code-head"><span>JavaScript</span><button type="button" class="btn ghost mp-code-copy" data-k="js" data-done="Скопійовано">Копіювати</button></div><pre><code>// 16 мурах на колі 100 см, 1 см/с, випадкові місця і напрямки; зустрілися — обидві розвернулися. Чи червона на старті через 100 с?
+// Жодних привидів: рухаємо мурах від зіткнення до зіткнення.
+const C = 100, N = 16, T = 100, RUNS = 100000;
+let home = 0, turns = 0;
+for (let r = 0; r &lt; RUNS; r++) {
+  const p = Array.from({ length: N }, () =&gt; Math.random() * C).sort((a, b) =&gt; a - b);   // мураха i+1 — наступна за годинниковою
+  const d = p.map(() =&gt; (Math.random() &lt; 0.5 ? 1 : -1));                               // +1 за годинниковою, −1 проти
+  const red = Math.floor(Math.random() * N), start = p[red];
+  let t = 0, path = 0;                                                                  // path: скільки см червона пройшла з урахуванням напрямку
+  for (;;) {
+    // найближче зіткнення: мураха за годинниковою наздоганяє зустрічну попереду через половину проміжку
+    let dt = Infinity, k = -1;
+    for (let i = 0; i &lt; N; i++) {
+      const j = (i + 1) % N;
+      if (d[i] === 1 &amp;&amp; d[j] === -1) { const g = (((p[j] - p[i]) % C) + C) % C / 2; if (g &lt; dt) { dt = g; k = i; } }
+    }
+    dt = Math.min(dt, T - t);
+    path += d[red] * dt;
+    for (let i = 0; i &lt; N; i++) p[i] = (((p[i] + d[i] * dt) % C) + C) % C;
+    t += dt;
+    if (t &gt;= T - 1e-12) break;
+    const j = (k + 1) % N;
+    d[k] = -d[k]; d[j] = -d[j];                                                         // обидві розвертаються
+    if (k === red || j === red) turns++;
+  }
+  const off = path - Math.round(path / C) * C;                                          // відхилення від старту по колу
+  if (Math.abs(off) &lt; 1e-6) home++;
+}
+console.log(`Червона на старті: ${(100 * home / RUNS).toFixed(2)}% (теорія 1609/8192 = ${(100 * 1609 / 8192).toFixed(2)}%, навмання 1/16 = 6.25%)`);
+console.log(`Розворотів червоної в середньому: ${(turns / RUNS).toFixed(2)} (теорія 15)`);
+</code></pre></div>
+    <div class="mp-code-file"><div class="mp-code-head"><span>Python</span><button type="button" class="btn ghost mp-code-copy" data-k="py" data-done="Скопійовано">Копіювати</button></div><pre><code># 16 мурах на колі 100 см, 1 см/с, випадкові місця і напрямки; зустрілися — обидві розвернулися. Чи червона на старті через 100 с?
+# Жодних привидів: рухаємо мурах від зіткнення до зіткнення.
+import random
+
+C, N, T, RUNS = 100, 16, 100, 20_000
+
+home = turns = 0
+for _ in range(RUNS):
+    p = sorted(random.random() * C for _ in range(N))       # мураха i+1 — наступна за годинниковою
+    d = [random.choice((1, -1)) for _ in range(N)]         # +1 за годинниковою, −1 проти
+    red = random.randrange(N)
+    t = path = 0.0                                         # path: скільки см червона пройшла з урахуванням напрямку
+    while True:
+        # найближче зіткнення: мураха за годинниковою наздоганяє зустрічну попереду через половину проміжку
+        dt, k = float(&quot;inf&quot;), -1
+        for i in range(N):
+            j = (i + 1) % N
+            if d[i] == 1 and d[j] == -1:
+                g = (p[j] - p[i]) % C / 2
+                if g &lt; dt:
+                    dt, k = g, i
+        dt = min(dt, T - t)
+        path += d[red] * dt
+        p = [(q + s * dt) % C for q, s in zip(p, d)]
+        t += dt
+        if t &gt;= T - 1e-12:
+            break
+        j = (k + 1) % N
+        d[k], d[j] = -d[k], -d[j]                          # обидві розвертаються
+        turns += red in (k, j)
+    off = path - round(path / C) * C                       # відхилення від старту по колу
+    home += abs(off) &lt; 1e-6
+
+print(f&quot;Червона на старті: {home / RUNS:.2%} (теорія 1609/8192 = {1609 / 8192:.2%}, навмання 1/16 = 6.25%)&quot;)
+print(f&quot;Розворотів червоної в середньому: {turns / RUNS:.2f} (теорія 15)&quot;)
+</code></pre></div>
+  </details>
+<script>
+(function () {
+  var API = "https://mathparadoxes-stats.dmitry-kudrenko.workers.dev/", SLUG = "ants-on-a-circle", d = document.querySelector(".mp-code");
+  if (!d) return;
+  function count(k) {
+    var off = !!window.mpNoTrack;
+    if (!API || off || !window.fetch) return;
+    fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ s: "mp-code", k: SLUG + "." + k, h: 0 }) }).catch(function () {});
+  }
+  d.addEventListener("toggle", function () { if (d.open) count("open"); });
+  [].forEach.call(d.querySelectorAll(".mp-code-copy"), function (b) {
+    var label = b.textContent;
+    b.addEventListener("click", function () {
+      var el = b.closest(".mp-code-file").querySelector("code");
+      // without clipboard access the code gets selected, ready for Ctrl+C
+      function select() { var r = document.createRange(), s = getSelection(); r.selectNodeContents(el); s.removeAllRanges(); s.addRange(r); }
+      if (navigator.clipboard) navigator.clipboard.writeText(el.textContent).then(function () {
+        b.textContent = b.dataset.done; setTimeout(function () { b.textContent = label; }, 1500);
+      }, select);
+      else select();
+      count("copy." + b.dataset.k);
+    });
+  });
+})();
+</script>
+</section>
+
+<!-- ROUND 4: explanations -->
+<section class="round" id="why">
+  <div class="round-head">
+    <span class="eyebrow"><span class="uk">Раунд 4 · Пояснення</span></span>
+    <h2><span class="uk">Забудьте, хто є хто, і задача розв'язується сама</span></h2>
+    <p class="lead uk">Інтуїція стежить за червоною мурахою і бачить хаос: удар, розворот, ще удар. Але якщо на мить забути, яка мураха яка, хаос зникає: на колі просто 16 крапок, кожна з яких спокійно повзе своїм шляхом.</p>
+    
+  </div>
+  <div class="mp-layer" data-layer="easy">
+    <div class="mp-layer-head"><span class="mp-layer-name">На пальцях</span><span class="mp-layer-desc">картинки, аналогії, маленькі числа</span><button type="button" class="mp-layer-hide">Сховати на всіх задачах</button></div>
+    <p class="mp-layer-stub">Шар «На пальцях» приховано на всіх задачах. <button type="button" class="mp-layer-show">Показати</button></p>
+  <div class="why-grid">
+
+    <div class="card wide">
+      <span class="kicker"><span class="uk">Мурахи-привиди</span></span>
+      <h3><span class="uk">Розворот виглядає так само, як проходження крізь</span></h3>
+      <canvas id="ghost-cv" role="img" aria-label="Зверху мурахи, що розвертаються, знизу привиди, що проходять одне крізь одного: крапки весь час на тих самих місцях"></canvas>
+      <p class="uk">Зверху три мурахи розвертаються при зустрічі. Знизу три «привиди» проходять одне крізь одного, наче нічого не сталося. Крапки весь час стоять на тих самих місцях, різняться лише кольори, тобто імена. Тому замість мурах можна думати про привидів: кожен повзе рівно, ніхто ні з ким не стикається.</p>
+      
+      <p class="uk">За 100 секунд кожен привид проходить рівно одне коло і повертається у свою точку. Отже, через 100 секунд крапки займають ті самі 16 точок, що й на старті. Червона мураха стоїть на одній із них: або на своїй, або на чужій.</p>
+      
+      <p class="note"><span class="uk">Це суть задачі, хоч і не вся розповідь: чому червона опиняється на своїй точці саме в 19,6&nbsp;% випадків, у наступних картках.</span></p>
+    </div>
+
+    <div class="card">
+      <span class="kicker"><span class="uk">Хоровод</span></span>
+      <h3><span class="uk">Порядок мурах не змінюється, лише повертається</span></h3>
+      <p class="uk">Мурахи не можуть обігнати одна одну, тому їхній порядок по колу весь час той самий, як у хороводі. Через 100 секунд хоровод стоїть на тих самих 16 точках, але міг повернутися на кілька місць. Якщо повернувся на одне місце, кожна мураха стоїть на старті сусідки. Якщо ні на скільки, кожна на своєму, і червона теж.</p>
+      
+      <p class="uk">Червона мураха повертається на старт тоді й лише тоді, коли повертаються всі. Її власна доля нічим не відрізняється від долі будь-якої іншої мурахи.</p>
+      
+    </div>
+
+    <div class="card">
+      <span class="kicker"><span class="uk">Фінішна лінія</span></span>
+      <h3><span class="uk">На скільки повернувся хоровод</span></h3>
+      <p class="uk">Намалюйте на колі риску і рахуйте, хто її перетинає. Кожен привид, що повзе за годинниковою стрілкою, перетне її один раз уперед, кожен інший&nbsp;— один раз назад. Нехай за годинниковою дивилися c мурах. Тоді хоровод повернувся на c − (16 − c) місць.</p>
+      
+      <p class="uk">При 8 на 8 це нуль: усі на своїх місцях. При 16 на 0&nbsp;— рівно 16 місць, тобто повне коло, і червона знову на старті. При будь-якому іншому розкладі хоровод зсунутий, і червона на чужому місці.</p>
+      
+    </div>
+
+    <div class="card wide">
+      <span class="kicker"><span class="uk">Чому інтуїція помиляється</span></span>
+      <h3><span class="uk">Не 1 з 16, бо вирішує не випадок, а монетки</span></h3>
+      <p class="uk">Відповідь «1 з 16» звучить розумно: червона стала на одне з 16 місць, тож шанс 1/16 ≈ 6&nbsp;%. Але місце не випадкове: його повністю задає число c, а c&nbsp;— це 16 кинутих монеток. А 8 орлів із 16&nbsp;— найімовірніший результат серед усіх: так випадає в 12&nbsp;870 розкладах із 65&nbsp;536. Додайте два розклади, де всі дивляться в один бік, і вийде 12&nbsp;872 / 65&nbsp;536 ≈ 19,6&nbsp;%. Куди дивилася сама червона мураха, не має жодного значення.</p>
+      
+    </div>
+
+  </div>
+  </div>
+  <div class="mp-layer" data-layer="strict">
+    <div class="mp-layer-head"><span class="mp-layer-name">Строго</span><span class="mp-layer-desc">таблиці, графіки, формули</span><button type="button" class="mp-layer-hide">Сховати на всіх задачах</button></div>
+    <p class="mp-layer-stub">Шар «Строго» приховано на всіх задачах. <button type="button" class="mp-layer-show">Показати</button></p>
+  <div class="why-grid">
+
+    <div class="card wide">
+      <span class="kicker"><span class="uk">Таблиця</span></span>
+      <h3><span class="uk">Усі 17 розкладів: скільки мурах дивилися за годинниковою</span></h3>
+      <div class="tbl-wrap"><table class="mini-tbl" id="why-tbl"></table></div>
+      <p class="uk">Кожен розклад напрямків має ймовірність 1/65&nbsp;536. Зсув рахується в місцях: на скільки сусідок уперед зсунувся хоровод. Зсув завжди парний, бо c − (16 − c) = 2c − 16, тому на сусідній старт червона за 100 секунд не потрапляє ніколи.</p>
+      
+    </div>
+
+    <div class="card wide">
+      <span class="kicker"><span class="uk">Для тих, хто любить формули</span></span>
+      <h3><span class="uk">Зсув, імовірність і будь-яке число мурах</span></h3>
+      <div class="fx">
+        <div class="fx-row">
+          <p class="fx-cap"><span class="uk">За 100 с хоровод зсувається на k місць, де c — кількість мурах, що дивилися за годинниковою стрілкою, з N = 16. Червона на старті, коли k ділиться на N.</span></p>
+          <math display="block"><mi>k</mi><mo>=</mo><mi>c</mi><mo>−</mo><mo>(</mo><mi>N</mi><mo>−</mo><mi>c</mi><mo>)</mo><mo>=</mo><mn>2</mn><mi>c</mi><mo>−</mo><mi>N</mi><mo>,</mo><mspace width="1em"/><mn>2</mn><mi>c</mi><mo>−</mo><mn>16</mn><mo>≡</mo><mn>0</mn><mspace width=".4em"/><mo>(</mo><mtext>mod</mtext><mspace width=".3em"/><mn>16</mn><mo>)</mo><mo>⇔</mo><mi>c</mi><mo>∈</mo><mo>{</mo><mn>0</mn><mo>,</mo><mn>8</mn><mo>,</mo><mn>16</mn><mo>}</mo></math>
+        </div>
+        <div class="fx-row">
+          <p class="fx-cap"><span class="uk">Кожна мураха дивиться в будь-який бік з імовірністю ½, тож c розподілене біноміально.</span></p>
+          <math display="block"><mi>P</mi><mo>=</mo><mfrac><mrow><mrow><mo>(</mo><mfrac linethickness="0"><mn>16</mn><mn>0</mn></mfrac><mo>)</mo></mrow><mo>+</mo><mrow><mo>(</mo><mfrac linethickness="0"><mn>16</mn><mn>8</mn></mfrac><mo>)</mo></mrow><mo>+</mo><mrow><mo>(</mo><mfrac linethickness="0"><mn>16</mn><mn>16</mn></mfrac><mo>)</mo></mrow></mrow><msup><mn>2</mn><mn>16</mn></msup></mfrac><mo>=</mo><mfrac><mrow><mn>1</mn><mo>+</mo><mn>12870</mn><mo>+</mo><mn>1</mn></mrow><mn>65536</mn></mfrac><mo>=</mo><mrow class="hl"><mfrac><mn>1609</mn><mn>8192</mn></mfrac><mo>≈</mo><mn>0,196</mn></mrow></math>
+        </div>
+        <div class="fx-row">
+          <p class="fx-cap"><span class="uk">Для будь-якого числа мурах N: при парному N годиться c = 0, N/2 або N, при непарному лише всі в один бік.</span></p>
+          <math display="block"><msub><mi>P</mi><mrow><mtext class="uk">парне</mtext></mrow></msub><mo>=</mo><mfrac><mrow><mn>2</mn><mo>+</mo><mrow><mo>(</mo><mfrac linethickness="0"><mi>N</mi><mrow><mi>N</mi><mo>/</mo><mn>2</mn></mrow></mfrac><mo>)</mo></mrow></mrow><msup><mn>2</mn><mi>N</mi></msup></mfrac><mo>,</mo><mspace width="1.2em"/><msub><mi>P</mi><mrow><mtext class="uk">непарне</mtext></mrow></msub><mo>=</mo><mfrac><mn>2</mn><msup><mn>2</mn><mi>N</mi></msup></mfrac></math>
+        </div>
+        <div class="fx-row">
+          <p class="fx-cap"><span class="uk">Дві мурахи назустріч одна одній зближуються на 2 см/с, тож за 100 с зустрічаються рівно двічі. Усього зіткнень 2c(16 − c), у <a href="https://mathparadoxes.com/uk/glossary/median-vs-mean/" class="mp-term" data-term="mean" aria-expanded="false">середньому</a> 120; кожне зачіпає двох мурах, тож на одну припадає 2 · 120 / 16 = 15 розворотів.</span></p>
+          <math display="block"><mi>E</mi><mo>[</mo><mn>2</mn><mi>c</mi><mo>(</mo><mn>16</mn><mo>−</mo><mi>c</mi><mo>)</mo><mo>]</mo><mo>=</mo><mn>120</mn><mo>,</mo><mspace width="1em"/><mfrac><mrow><mn>2</mn><mo>·</mo><mn>120</mn></mrow><mn>16</mn></mfrac><mo>=</mo><mn>15</mn></math>
+        </div>
+      </div>
+      <p class="uk">Симуляція в раунді 3 цих формул не знає: вона рухає мурах і розвертає їх при кожній зустрічі. Код&nbsp;— у раунді 3.</p>
+      
+    </div>
+
+  </div>
+  </div>
+  <div class="mp-layer" data-layer="deep">
+    <div class="mp-layer-head"><span class="mp-layer-name">Глибше</span><span class="mp-layer-desc">узагальнення, теорія, історія</span><button type="button" class="mp-layer-hide">Сховати на всіх задачах</button></div>
+    <p class="mp-layer-stub">Шар «Глибше» приховано на всіх задачах. <button type="button" class="mp-layer-show">Показати</button></p>
+  <div class="why-grid">
+
+    <div class="card">
+      <span class="kicker"><span class="uk">Фізика</span></span>
+      <h3><span class="uk">Однакові кулі обмінюються швидкостями</span></h3>
+      <p class="uk">Привиди&nbsp;— не лише трюк для задачі. Коли дві однакові кулі пружно стикаються на прямій, вони просто обмінюються швидкостями: рух переходить від однієї до іншої, як у колисці Ньютона. Тому газ таких куль на прямій можна рахувати як газ, де ніхто ні з ким не стикається, а потім лише переставити імена.</p>
+      
+      <p class="uk">Саме так у 1965 році Д. В. Джепсен точно розв'язав одновимірний газ твердих стрижнів (Journal of Mathematical Physics). Окрема частинка в такому газі блукає туди-сюди, хоча газ як ціле поводиться просто, як наші привиди.</p>
+      
+    </div>
+
+    <div class="card">
+      <span class="kicker"><span class="uk">Дослід</span></span>
+      <h3><span class="uk">Справжні частинки в кільці, яке не можна обігнати</span></h3>
+      <p class="uk">У 2000 році Ці-Хун Вей, Клеменс Бехінгер і Пауль Лейдерер (Science) посадили мікроскопічні кульки в кругові канали, такі вузькі, що кульки не можуть обминути одна одну. Під мікроскопом кожна кулька блукала значно повільніше, ніж на волі: її середній квадрат зсуву ріс як корінь із часу, а не як сам час. Це «дифузія в одну шеренгу», яку теорія передбачила за десятиліття до того.</p>
+      
+      <p class="uk">Наша червона мураха&nbsp;— та сама шеренга без випадкових поштовхів: сусідки тримають її, і вона рухається лише разом з усім хороводом.</p>
+      
+    </div>
+
+  </div>
+  </div>
+
+<script>
+(function run() {
+  if (document.readyState === "loading") return document.addEventListener("DOMContentLoaded", run);
+  var API = "https://mathparadoxes-stats.dmitry-kudrenko.workers.dev/", SLUG = "ants-on-a-circle" + "-layer", KEY = "mp-layers-hidden";
+  var layers = [].slice.call(document.querySelectorAll(".mp-layer"));
+  if (!layers.length) return;
+  function get() { try { return (localStorage.getItem(KEY) || "").split(" ").filter(Boolean); } catch (e) { return []; } }
+  function put(a) { try { localStorage.setItem(KEY, a.join(" ")); } catch (e) {} }
+  function paint() { var h = get(); layers.forEach(function (l) { l.classList.toggle("off", h.indexOf(l.dataset.layer) >= 0); }); }
+  function count(k) {
+    var off = !!window.mpNoTrack;
+    if (!API || off || !window.fetch) return;
+    fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ s: SLUG, k: k, h: 0 }) }).catch(function () {});
+  }
+  layers.forEach(function (l) {
+    var name = l.dataset.layer;
+    l.querySelector(".mp-layer-hide").addEventListener("click", function () {
+      var h = get(); if (h.indexOf(name) < 0) { h.push(name); put(h); count("hide." + name); } paint();
+    });
+    l.querySelector(".mp-layer-show").addEventListener("click", function () {
+      put(get().filter(function (x) { return x !== name; })); count("show." + name); paint();
+      window.dispatchEvent(new Event("resize"));  // charts drawn while the layer was hidden had no width
+    });
+  });
+  paint();
+})();
+</script>
+</section>
+
+<!-- ROUND 5: going further -->
+<section class="round" id="more">
+  <div class="round-head">
+    <span class="eyebrow"><span class="uk">Раунд 5 · Ускладнюємо</span></span>
+    <h2><span class="uk">15 мурах замість 16, більше часу і де ще працюють привиди</span></h2>
+    <p class="lead uk">Додайте чи заберіть одну мураху, і відповідь зміниться в тисячі разів. Дайте червоній більше часу, і вона може так і не пройти коло. А сам трюк із привидами розв'язує цілу сім'ю задач.</p>
+    
+  </div>
+  <div class="esc">
+    <div class="esc-block">
+      <div class="card stage">
+        <span class="kicker"><span class="uk">Математика</span></span>
+        <h3><span class="uk">Скільки мурах на колі</span></h3>
+        <canvas id="n-cv" role="img" aria-label="Імовірність повернення червоної мурахи за 100 секунд залежно від кількості мурах"></canvas>
+        <label class="ctl" for="n-in"><span><span class="uk">Мурах на колі:</span> <b class="mono" id="n-v"></b></span><input type="range" id="n-in" min="2" max="20" step="1" value="16"></label>
+        <p class="note" id="n-txt" aria-live="polite"></p>
+      </div>
+      <div class="card esc-text">
+        <span class="kicker"><span class="uk">Математика</span></span>
+        <h3><span class="uk">Парне чи непарне: 19,6&nbsp;% проти 0,006&nbsp;%</span></h3>
+        <p class="uk">Зсув хороводу дорівнює 2c − N. При парному N він може бути нулем, коли рівно половина мурах дивиться за годинниковою стрілкою, і це найімовірніший розклад. При непарному N зсув завжди непарний і нулем не буває: червона повертається, лише якщо всі мурахи дивляться в один бік і пройшли повне коло без жодного зіткнення.</p>
+        
+        <p class="uk">Тому 16 мурах дають 19,6&nbsp;%, а 15 мурах лише 2/32&nbsp;768 ≈ 0,006&nbsp;%, у понад три тисячі разів менше. Дві мурахи повертаються завжди: зсув −2, 0 або +2, і кожен ділиться на 2. З ростом N шанс для парних повільно падає, приблизно як 0,8/√N.</p>
+        
+      </div>
+    </div>
+
+    <div class="esc-block">
+      <div class="card stage">
+        <span class="kicker"><span class="uk">Логіка</span></span>
+        <h3><span class="uk">Дайте червоній більше часу</span></h3>
+        <canvas id="lap-cv" role="img" aria-label="Частка запусків, у яких червона мураха пройшла повне коло, залежно від часу"></canvas>
+        <p class="note" id="lap-status" aria-live="polite"></p>
+      </div>
+      <div class="card esc-text">
+        <span class="kicker"><span class="uk">Логіка</span></span>
+        <h3><span class="uk">Повне коло: 50&nbsp;% за 11 хвилин і 80&nbsp;% назавжди</span></h3>
+        <p class="uk">Чи пройде червона мураха повне коло, якщо чекати довше? Хоровод щосотні секунд повертається на ті самі 2c − 16 місць, тож червона в середньому просувається на (c − 8)/8 кола за 100 секунд. За перші 100 секунд коло проходять лише тоді, коли всі 16 дивляться в один бік: 2 розклади з 65&nbsp;536. Половина червоних мурах проходить коло приблизно за 650 секунд, і не пізніше ніж за 800 секунд коло пройдуть усі, хто взагалі може.</p>
+        
+        <p class="uk">Далі крива стоїть на 80,4&nbsp;% назавжди. У решті 19,6&nbsp;% світів, де 8 на 8, червона повзе без зупинок, 1&nbsp;см щосекунди, і не доходить нікуди: кожні 100 секунд вона знову на старті. А через 800 секунд на своїх місцях стоять усі 16 мурах, хоч як їх розставити: зсув 2c − 16 парний, тож вісім таких зсувів дають 16(c − 8), а це ціла кількість кіл.</p>
+        
+      </div>
+    </div>
+
+    <div class="card esc-text">
+      <span class="kicker"><span class="uk">Практика</span></span>
+      <h3><span class="uk">Трюк із привидами в інших задачах</span></h3>
+      <ul class="uk">
+        <li><b>Мурахи на палиці.</b> Мурахи повзуть по палиці й падають з кінців, розвертаючись при зустрічі. Коли впаде остання? Без привидів це плутанина зіткнень, з привидами відповідь видно одразу: коли до кінця доповзе найдальший привид. Ця задача&nbsp;— класика співбесід і олімпіад з програмування, наприклад «Ants» з локального контесту Університету Ватерлоо 2004 року.</li>
+        <li><b>Жуки з простими числами.</b> Жан-Поль Деляе переробив задачу Вінклера: дев'ять жуків на коловій доріжці з відстанями, рівними першим дев'яти простим числам. Чи будуть відстані тими самими через певний час? Прості числа тут лише відволікають: привиди показують, що набір місць повторюється сам.</li>
+        <li><b>Як упізнати таку задачу.</b> Однакові об'єкти, однакова швидкість, при зустрічі вони обмінюються рухом. Тоді питання «де буде конкретний об'єкт» розпадається на два прості: де будуть усі (рахуйте привидів) і в якому порядку (порядок не змінюється).</li>
+      </ul>
+      
+    </div>
+  </div>
+</section>
+
+<!-- FUN FACTS -->
+<section class="round" id="facts">
+  <div class="round-head">
+    <span class="eyebrow"><span class="uk">Бонус · Цікаві факти</span></span>
+    <h2><span class="uk">Що розповісти друзям</span></h2>
+  </div>
+  <div class="facts">
+      <article class="fact">
+        <span class="fact-n"><span class="uk">22,6&nbsp;%</span></span>
+        <h3><span class="uk">Аліса серед 12 мурах</span></h3>
+        <p class="uk">Математик Пітер Вінклер дав цю задачу в рубриці «Puzzled» журналу Communications of the ACM з 12 мурахами і мурахою Алісою. Відповідь там (2 + 924)/4096 ≈ 22,6&nbsp;%, за тією самою логікою: 0, 6 або 12 мурах за годинниковою стрілкою.</p>
+        
+      </article>
+      <article class="fact">
+        <span class="fact-n">15</span>
+        <h3><span class="uk">Одна мураха менше&nbsp;— у 3000 разів рідше</span></h3>
+        <p class="uk">З 15 мурахами червона повертається через 100 секунд лише з імовірністю 2/32&nbsp;768 ≈ 0,006&nbsp;%: при непарній кількості хоровод не може стати на місце, тільки пройти повне коло, коли всі повзуть в один бік.</p>
+        
+      </article>
+      <article class="fact">
+        <span class="fact-n"><span class="uk">100&nbsp;%</span></span>
+        <h3><span class="uk">Дві мурахи завжди вдома</span></h3>
+        <p class="uk">Якщо на колі лише дві мурахи, через 100 секунд кожна точно на своєму старті, хоч як вони дивилися. Чотири мурахи повертаються в половині випадків, шість&nbsp;— у 34&nbsp;%.</p>
+        
+      </article>
+      <article class="fact">
+        <span class="fact-n">1965</span>
+        <h3><span class="uk">Привиди в фізиці</span></h3>
+        <p class="uk">Д. В. Джепсен використав той самий обмін швидкостями, щоб точно розв'язати одновимірний газ твердих стрижнів. Для фізиків це одна з небагатьох систем багатьох тіл, яку можна порахувати до кінця.</p>
+        
+      </article>
+      <article class="fact">
+        <span class="fact-n">2004</span>
+        <h3><span class="uk">Мурахи на олімпіаді</span></h3>
+        <p class="uk">Задача «Ants» з контесту Університету Ватерлоо 19 вересня 2004 року просить найменший і найбільший час, за який усі мурахи впадуть із жердини. Хто бачить привидів, пише розв'язок у кілька рядків.</p>
+        
+      </article>
+      <article class="fact">
+        <span class="fact-n">9</span>
+        <h3><span class="uk">Жуки і прості числа</span></h3>
+        <p class="uk">У варіанті Жана-Поля Деляе дев'ять жуків стоять на доріжці з відстанями 2, 3, 5, 7, 11, 13, 17, 19, 23, разом 100. Прості числа&nbsp;— пастка: відповідь від них не залежить, як і в нашій задачі не залежить від місць мурах.</p>
+        
+      </article>
+  </div>
+</section>
+</div>
+
+<section class="mp-related" id="related">
+  <div class="mp-related-head">
+    <span class="eyebrow">Ще задачі</span>
+    <h2>Інші парадокси</h2>
+  </div>
+  <div class="mp-related-grid">
+    <a class="mp-related-card" href="https://mathparadoxes.com/uk/hundred-prisoners/"><h3>100 в&#x27;язнів і 100 коробок</h3><p>Кожен із 100 в&#x27;язнів може відкрити 50 коробок зі 100, щоб знайти свій номер. Усіх звільнять, лише якщо свій номер знайде кожен. Який шанс у найкращої стратегії?</p></a>
+    <a class="mp-related-card" href="https://mathparadoxes.com/uk/hat-check/"><h3>Капелюхи в гардеробі</h3><p>Гардеробник роздає капелюхи гостям навмання. Який шанс, що ніхто не отримає свій? І як він змінюється, якщо гостей не 10, а 100?</p></a>
+    <a class="mp-related-card" href="https://mathparadoxes.com/uk/coin-streaks/"><h3>Серії в підкиданні монети</h3><p>Якою буває найдовша серія однакових сторін, якщо підкинути чесну монету 100 разів?</p></a>
+    <a class="mp-related-card" href="https://mathparadoxes.com/uk/bertrand-paradox/"><h3>Парадокс Бертрана</h3><p>У колі навмання проводять хорду. Який шанс, що вона довша за сторону вписаного рівностороннього трикутника?</p></a>
+    <a class="mp-related-card" href="https://mathparadoxes.com/uk/elevator-paradox/"><h3>Парадокс ліфта</h3><p>Ліфт безперервно їздить між 1-м і 15-м поверхами, ви на 2-му і виходите до нього у випадковий момент. Перший ліфт частіше їде вгору, вниз чи порівну?</p></a>
+    <a class="mp-related-card" href="https://mathparadoxes.com/uk/birthday/"><h3>Парадокс днів народження</h3><p>Скільки людей має зібратися в кімнаті, щоб двоє з них, імовірно, народилися в один день?</p></a>
+  </div>
+  <p class="mp-related-all"><a href="https://mathparadoxes.com/uk/">Усі задачі →</a> <a href="https://mathparadoxes.com/uk/glossary/">Словник →</a></p>
+</section>
+
+<section class="mp-discuss" id="discuss">
+  <div class="mp-discuss-text">
+    <span class="eyebrow">Обговорення</span>
+    <h2>Що ви думаєте?</h2>
+    <p>Поділіться своїм поясненням, запереченням чи варіантом задачі. Для коментаря потрібен акаунт GitHub.</p>
+    <div class="mp-lvote"><p>Рівень «Шкільна математика» відповідає задачі?</p><div class="mp-lvote-btns"><button type="button" data-vote="harder">Ні, складніше</button><button type="button" data-vote="right">Так</button><button type="button" data-vote="easier">Ні, простіше</button></div><p class="mp-lvote-thanks">Дякуємо! Це допоможе точніше ставити рівні.</p></div>
+<script>
+(function () {
+  var box = document.querySelector(".mp-lvote"), API = "https://mathparadoxes-stats.dmitry-kudrenko.workers.dev/", SLUG = "ants-on-a-circle" + "-lvl", LEVEL = 2, KEY = "mp-lvote:" + SLUG;
+  if (!box || !window.fetch) return;
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function done() { box.classList.add("done"); }
+  if (get(KEY)) return done();
+  box.addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-vote]");
+    if (!b) return;
+    try { localStorage.setItem(KEY, b.dataset.vote); } catch (err) {}
+    done();
+    if (window.mpNoTrack) return;
+    fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify({ s: SLUG, k: b.dataset.vote + "." + LEVEL, h: 0 }) }).catch(function () {});
+  });
+})();
+</script>
+  </div>
+  <div class="mp-discuss-thread">
+    <script src="https://giscus.app/client.js"
+      data-repo="dmitrykudrenko/mathproblems" data-repo-id="R_kgDOVP1Ehw"
+      data-category="Announcements" data-category-id="DIC_kwDOVP1Eh84DJCIi"
+      data-mapping="specific" data-term="ants-on-a-circle" data-strict="1"
+      data-reactions-enabled="1" data-emit-metadata="0" data-input-position="top"
+      data-theme="light" data-lang="uk" data-loading="lazy"
+      crossorigin="anonymous" async></script>
+  </div>
+</section>
+
+<section class="mp-subscribe" id="subscribe">
+  <div class="mp-subscribe-text">
+    <span class="eyebrow">Розсилка</span>
+    <h2>Нові задачі, пояснення й обговорення</h2>
+    <p>Я поступово додаю нові задачі, інші способи їх пояснити й розбори дискусій. Залиште email, і я напишу, коли з'явиться щось нове. Без спаму, відписатися можна в один клік.</p>
+  </div>
+  <div class="mp-subscribe-slot" id="mp-subscribe"><p class="mp-subscribe-wait">Форма підписки з'явиться тут найближчим часом.</p></div>
+</section>
+<script>
+(function () {
+  var box = document.getElementById("subscribe"), slot = document.getElementById("mp-subscribe");
+  var wait = slot.querySelector(".mp-subscribe-wait"), done = false;
+  // the form is a Claspo inline widget; drop the placeholder once it is inserted (inside the slot or next to it)
+  function check() {
+    if (done) return;
+    var inSlot = [].some.call(slot.children, function (el) { return el !== wait; });
+    var nextTo = [].some.call(box.children, function (el) { return !/mp-subscribe-(text|slot)/.test(el.className); });
+    if (inSlot || nextTo) { done = true; if (wait) wait.remove(); }
+  }
+  // no form for this visitor (script blocked by an extension, or Claspo's display rules skip them):
+  // hide the whole block instead of promising a form that will not come
+  function giveUp() {
+    if (done) return;
+    done = true; box.hidden = true;
+    if (window.console) console.info("Newsletter form did not load" + (window.claspoBlocked ? ": the Claspo script was blocked" : ""));
+  }
+  check();
+  new MutationObserver(check).observe(box, { childList: true, subtree: true });
+  if (window.claspoBlocked) giveUp();
+  window.addEventListener("claspo-blocked", giveUp);
+  setTimeout(giveUp, 10000);
+})();
+</script>
+
+<footer>
+  <span class="uk">16 мурах на колі 1&nbsp;м розвертаються при кожній зустрічі, але через 100&nbsp;с займають ті самі 16 точок. Червона на старті з імовірністю 1609/8192 ≈ 19,6&nbsp;%: коли 8 на 8 або всі в один бік.</span>
+  
+  <span class="mono">k = 2c − 16</span>
+</footer>
+
+</div>
+
+<script>
+(() => {
+const $ = (s, r = document) => r.querySelector(s);
+const tok = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const SIG = () => tok('--signal') || '#D9318F';
+const STATIC = document.documentElement.hasAttribute('data-static');
+const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- language ---------- */
+let lang = document.documentElement.dataset.lang || 'uk';
+if (!STATIC) try {
+  const saved = localStorage.getItem('mh-lang');
+  if (location.hash === '#en' || location.hash === '#uk') lang = location.hash.slice(1);
+  else if (saved === 'en' || saved === 'uk') lang = saved;
+  else if (!/^(uk|ru|be)/i.test(navigator.language || '')) lang = 'en';
+} catch (e) {}
+const L = (uk, en) => lang === 'en' ? en : uk;
+const num = (x, d = 0) => x.toLocaleString(lang === 'en' ? 'en-US' : 'uk-UA', { minimumFractionDigits: d, maximumFractionDigits: d });
+const pct = (x, d = 1) => num(100 * x, d) + L(' %', '%');
+
+/* ---------- the model ----------
+   A circle 100 cm around, ants crawl 1 cm/s. Positions are sorted, so ant i+1 is the next one clockwise and the order never changes.
+   simulate() moves real ants from one collision to the next: a collision is a clockwise ant meeting the counterclockwise one ahead of it,
+   after half their gap in seconds; both turn around. No ghosts here: the ghost picture is only the explanation. */
+const C = 100, N0 = 16, EPS = 1e-7;
+function rnd(seed) {
+  let s = (seed >>> 0) || 1;
+  return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
+}
+function setup(R, n = N0) {
+  const p = Array.from({ length: n }, () => R() * C).sort((a, b) => a - b);
+  return { p, d: p.map(() => R() < .5 ? 1 : -1), red: Math.floor(R() * n) };
+}
+function simulate(s, T, keep = false) {
+  const n = s.p.length, p = s.p.slice(), d = s.d.slice(), u = p.slice(), ev = keep ? [{ t: 0, p: p.slice(), d: d.slice() }] : null;
+  let t = 0, rev = 0, coll = 0, lapAt = Infinity;
+  for (;;) {
+    let best = Infinity, bi = -1;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      if (j !== i && d[i] === 1 && d[j] === -1) { const g = ((p[j] - p[i]) % C + C) % C / 2; if (g < best) { best = g; bi = i; } }
+    }
+    const dt = Math.min(best, T - t), a = u[s.red] - s.p[s.red], b = a + d[s.red] * dt;
+    if (lapAt === Infinity && Math.abs(b) >= C - EPS) lapAt = t + C - Math.abs(a);
+    for (let i = 0; i < n; i++) { p[i] = ((p[i] + d[i] * dt) % C + C) % C; u[i] += d[i] * dt; }
+    t += dt;
+    if (t >= T - 1e-12) break;
+    const j = (bi + 1) % n; d[bi] = -d[bi]; d[j] = -d[j]; coll++;
+    if (bi === s.red || j === s.red) rev++;
+    if (keep) ev.push({ t, p: p.slice(), d: d.slice() });
+  }
+  return { u, rev, coll, lapAt, ev };
+}
+// by how many places the red ant moved: 0 = home, +1 = the start of the next ant clockwise, ±n = a full lap; null if off the starting points
+function shift(s, u) {
+  const n = s.p.length, y = u[s.red];
+  for (let m = -2 * n; m <= 2 * n; m++) {
+    const k = s.red + m, idx = ((k % n) + n) % n, target = s.p[idx] + Math.floor(k / n) * C;
+    if (Math.abs(target - y) < 1e-6) return m;
+  }
+  return null;
+}
+// positions at time t from a run recorded with keep = true
+function at(run, t) {
+  const ev = run.ev; let k = ev.length - 1; while (k > 0 && ev[k].t > t) k--;
+  const e = ev[k]; return { p: e.p.map((q, i) => ((q + e.d[i] * (t - e.t)) % C + C) % C), d: e.d };
+}
+const choose = (n, k) => { let r = 1; for (let i = 1; i <= k; i++) r = r * (n - k + i) / i; return r; };
+const pHome = n => (n % 2 ? 2 : 2 + choose(n, n / 2)) / 2 ** n;
+
+/* ---------- canvas helpers ---------- */
+function setupCanvas(c) {
+  const dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
+  if (!W || !H) return null;
+  c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+  const ctx = c.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  ctx.font = '11px ' + tok('--f-mono');
+  return { ctx, W, H };
+}
+const label = (ctx, txt, x, y, o = {}) => {
+  ctx.save(); ctx.fillStyle = o.color || tok('--muted'); ctx.font = (o.weight || '') + ' ' + (o.size || 11) + 'px ' + (o.font || tok('--f-mono'));
+  ctx.textAlign = o.align || 'center'; ctx.textBaseline = o.base || 'middle'; ctx.fillText(txt, x, y); ctx.restore();
+};
+const axes = (ctx, l, t, r, b, W, H) => { ctx.strokeStyle = tok('--line'); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(l, t); ctx.lineTo(l, H - b); ctx.lineTo(W - r, H - b); ctx.stroke(); };
+const line = (ctx, pts, col, w = 2, dash = []) => { ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.setLineDash(dash); ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); ctx.restore(); };
+// an ant seen from above: abdomen, thorax and head along its direction of travel
+function ant(ctx, x, y, dirAng, col, sc = 1) {
+  const ux = Math.cos(dirAng), uy = Math.sin(dirAng);
+  ctx.fillStyle = col;
+  [[-6.5, 4.6], [0, 3.2], [5.4, 3.4]].forEach(([o, r]) => { ctx.beginPath(); ctx.arc(x + ux * o * sc, y + uy * o * sc, r * sc, 0, 7); ctx.fill(); });
+}
+// the circle seen from above: clockwise is the direction of growing position
+function drawRing(cv, st, o = {}) {
+  const s = setupCanvas(cv); if (!s) return null;
+  const { ctx, W, H } = s, cx = W / 2, cy = H / 2, R = Math.min(W, H) / 2 - 26, n = st.p.length;
+  const XY = (x, r = R) => { const th = 2 * Math.PI * x / C - Math.PI / 2; return [cx + r * Math.cos(th), cy + r * Math.sin(th), th]; };
+  ctx.lineWidth = 16; ctx.strokeStyle = tok('--track'); ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke();
+  if (o.start != null) {   // the red ant's start: a tick across the track
+    const [x1, y1] = XY(o.start, R - 15), [x2, y2] = XY(o.start, R + 15);
+    ctx.lineWidth = 4; ctx.strokeStyle = tok('--ant'); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  }
+  if (o.ghosts) o.ghosts.forEach(g => { const [x, y] = XY(g, R + 0); ctx.lineWidth = 2; ctx.strokeStyle = tok('--ghost'); ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.stroke(); });
+  const sc = Math.max(.8, Math.min(1.25, R / 130));
+  for (let i = 0; i < n; i++) {
+    const [x, y, th] = XY(st.p[i]);
+    ant(ctx, x, y, th + (st.d[i] === 1 ? Math.PI / 2 : -Math.PI / 2), i === o.red ? tok('--ant') : tok('--ink'), sc);
+  }
+  if (o.big) label(ctx, o.big, cx, cy - 8, { size: Math.min(32, R / 3.4), weight: 800, color: o.bigColor || tok('--ink'), font: tok('--f-display') });
+  if (o.sub) label(ctx, o.sub, cx, cy + R / 5, { size: 12 });
+  if (o.sub2) label(ctx, o.sub2, cx, cy + R / 5 + 17, { size: 12 });
+  return { cx, cy, R, XY };
+}
+
+/* ---------- hero: random circles, 100 seconds each; the verdict and the tally appear only after the answer ---------- */
+const heroHide = () => window.mpSolved && !mpSolved();
+const hero = { R: rnd(16), s: null, run: null, t: 0, raf: 0, prev: 0, vis: true, hold: 0, runs: 0, home: 0 };
+function heroNew() { hero.s = setup(hero.R); hero.run = simulate(hero.s, 100, true); hero.t = 0; hero.hold = 0; }
+function heroDraw() {
+  const st = at(hero.run, hero.t), done = hero.t >= 100, after = !heroHide();
+  const revSoFar = hero.run.ev.filter((e, k) => k && e.t <= hero.t && e.d[hero.s.red] !== hero.run.ev[k - 1].d[hero.s.red]).length;
+  const home = done && shift(hero.s, hero.run.u) % 16 === 0;
+  drawRing($('#hero-cv'), st, { red: hero.s.red, start: hero.s.p[hero.s.red],
+    big: done && after ? (home ? L('на старті', 'home') : L('не на старті', 'not home')) : num(Math.min(100, Math.floor(hero.t))) + L(' с', ' s'),
+    bigColor: done && after && home ? SIG() : tok('--ink'),
+    sub: L('розворотів червоної: ', 'red ant turnarounds: ') + revSoFar,
+    sub2: after && hero.runs ? L('на старті ', 'home ') + hero.home + L(' з ', ' of ') + hero.runs : '' });
+  const c = hero.s.d.filter(x => x === 1).length;
+  $('#hero-cap').textContent = !done ? L('Кожна мураха повзе 1 см/с і розвертається при зустрічі. Червона позначка — старт червоної мурахи.', 'Each ant crawls 1 cm/s and turns around at a meeting. The red mark is the red ant\'s start.')
+    : after ? L('За годинниковою дивилися ' + c + ' з 16. ' + (home ? 'Хоровод не зсунувся, і червона на старті.' : 'Хоровод зсунувся на ' + Math.abs(2 * c - 16) + ' місць.'), c + ' of 16 faced clockwise. ' + (home ? 'The ring did not shift, and the red ant is home.' : 'The ring shifted by ' + Math.abs(2 * c - 16) + ' places.'))
+    : L('100 секунд минуло. Де червона мураха: на своїй позначці чи ні? Відповідь — після вашої здогадки.', '100 seconds are up. Where is the red ant: on its mark or not? The answer comes after your guess.');
+}
+function heroFrame(ts) {
+  const dt = hero.prev ? Math.min(.25, (ts - hero.prev) / 1000) : 0; hero.prev = ts;
+  if (hero.t < 100) { hero.t = Math.min(100, hero.t + dt * 12); if (hero.t >= 100) { hero.runs++; if (shift(hero.s, hero.run.u) % 16 === 0) hero.home++; } }
+  else if ((hero.hold += dt) > 2.6) heroNew();
+  heroDraw();
+  hero.raf = hero.vis ? requestAnimationFrame(heroFrame) : 0;
+}
+function heroStart() {
+  cancelAnimationFrame(hero.raf); hero.raf = 0; if (!hero.s) heroNew();
+  if (reduce()) { hero.t = 100; heroDraw(); return; }
+  hero.prev = 0; hero.raf = requestAnimationFrame(heroFrame);
+}
+if ('IntersectionObserver' in window) new IntersectionObserver(es => {
+  hero.vis = es[0].isIntersecting;
+  if (hero.vis && !hero.raf && !reduce() && hero.s) { hero.prev = 0; hero.raf = requestAnimationFrame(heroFrame); }
+}).observe($('#hero-cv'));
+
+/* ---------- round 1: guess ---------- */
+let gPick = null;
+function guessText() {
+  $('#g-opts').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === gPick));
+  if (gPick === null) return;
+  const verdict = {
+    p20: L('Так. Через 100 секунд мурахи стоять на тих самих 16 точках, що й на старті, лише зсунуті по колу. Зсув дорівнює 2c − 16, де c — кількість мурах, що дивилися за годинниковою стрілкою. При 8 на 8 зсуву немає, і це найімовірніший розклад.', 'Yes. After 100 seconds the ants stand on the same 16 points as at the start, just shifted around the circle. The shift is 2c − 16, where c is the number of ants that faced clockwise. With 8 against 8 there is no shift, and that is the likeliest split.'),
+    p6: L('Природна здогадка, і вона майже права: червона справді стоїть на одному з 16 стартових місць. Але не навмання. Місце задає число мурах, що дивилися за годинниковою стрілкою, а 8 із 16 — найімовірніший результат. Тому своє місце випадає втричі частіше, ніж 1/16.', 'A natural guess, and it is nearly right: the red ant really does stand on one of the 16 starting spots. But not at random. The spot is set by the number of ants facing clockwise, and 8 of 16 is the likeliest result. So its own spot comes up three times as often as 1/16.'),
+    zero: L('Шлях червоної справді хаотичний: у середньому 15 розворотів. Але через 100 секунд усі 16 мурах неминуче стоять на 16 стартових точках, бо кожен «привид» проходить рівно одне коло. Червона на своїй, коли хоровод не зсунувся, а це трапляється при 8 на 8.', 'The red ant\'s path really is chaotic: 15 turnarounds on average. But after 100 seconds all 16 ants inevitably stand on the 16 starting points, because each "ghost" goes exactly once around. The red ant is on its own when the ring did not shift, and that happens with 8 against 8.'),
+    p50: L('Забагато. Червона на старті лише при трьох значеннях c: 0, 8 або 16 мурах за годинниковою стрілкою. Разом це 12 872 розклади з 65 536, тобто приблизно кожен п\'ятий.', 'Too much. The red ant is home for only three values of c: 0, 8 or 16 ants facing clockwise. Together that is 12,872 splits out of 65,536, roughly one in five.')
+  }[gPick];
+  const rows = [[L('Своє місце', 'Its own spot'), 1609 / 8192, SIG()], [L('Навмання, 1 з 16', 'At random, 1 in 16'), 1 / 16, 'var(--muted)'], [L('Повне коло', 'A full lap'), 2 / 65536, 'var(--day)']];
+  $('#guess-out').innerHTML = '<span class="kicker">' + L('Результат', 'Result') + '</span><p class="big sig mono">' + L('≈ 19,6 %', '≈ 19.6%') + '</p>' +
+    '<p>' + verdict + '</p><div class="compare">' + rows.map(x => '<div class="crow"><span>' + x[0] + '</span><div class="bar"><i style="--c:' + x[2] + ';width:' + Math.max(.6, 100 * x[1] / .25).toFixed(1) + '%"></i></div><span class="mono">' + (x[1] < .001 ? L('0,003 %', '0.003%') : pct(x[1])) + '</span></div>').join('') + '</div>' +
+    '<p class="note">' + L('Точно: 1609/8192. Куди дивилася сама червона мураха, не важить. У раунді 2 спробуйте розставити напрямки самі.', 'Exactly: 1609/8192. Which way the red ant itself faced does not matter. In round 2 try setting the directions yourself.') + '</p>';
+}
+$('#g-opts').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; gPick = b.dataset.k; guessText(); window.mpSolve && mpSolve(gPick); });
+
+/* ---------- round 2: the reader sets the directions ---------- */
+const game = { R: rnd(2024), s: null, run: null, t: 0, raf: 0, prev: 0, runs: 0, home: 0, last: null, geo: null };
+const GPRE = [['rand', 'Випадково', 'Random'], ['8', '8 на 8', '8 vs 8'], ['9', '9 на 7', '9 vs 7'], ['16', 'Усі за годинниковою', 'All clockwise']];
+function gameNew() { const d = game.s ? game.s.d : null; game.s = setup(game.R); if (d) game.s.d = d; gameIdle(); }
+function gameIdle() { cancelAnimationFrame(game.raf); game.raf = 0; game.run = null; game.t = 0; gameDraw(); gameText(); }
+function gamePreset(k) {
+  const R = game.R, n = 16;
+  if (k === 'rand') game.s.d = game.s.d.map(() => R() < .5 ? 1 : -1);
+  else {
+    const cw = +k, idx = Array.from({ length: n }, (_, i) => i);
+    for (let i = n - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+    game.s.d = Array(n).fill(-1); idx.slice(0, cw).forEach(i => { game.s.d[i] = 1; });
+  }
+  gameIdle();
+}
+function gameDraw() {
+  const s = game.s, st = game.run ? at(game.run, game.t) : { p: s.p, d: s.d };
+  const ghosts = $('#g-ghost').checked ? s.p.map((q, i) => q + s.d[i] * game.t) : null;
+  const done = game.run && game.t >= 100;
+  const home = done && shift(s, game.run.u) % 16 === 0;
+  game.geo = drawRing($('#game-cv'), st, { red: s.red, start: s.p[s.red], ghosts,
+    big: done ? (home ? L('на старті', 'home') : L('не на старті', 'not home')) : num(Math.floor(game.t)) + L(' с', ' s'),
+    bigColor: home ? SIG() : tok('--ink'),
+    sub: game.run ? '' : L('натисніть на мураху', 'tap an ant') });
+}
+function gameText() {
+  const s = game.s, c = s.d.filter(x => x === 1).length, done = game.run && game.t >= 100;
+  const sh = done ? shift(s, game.run.u) : null;
+  $('#g-tally').innerHTML =
+    '<div><span>' + L('За годинниковою / проти', 'Clockwise / counterclockwise') + '</span><b>' + c + ' / ' + (16 - c) + '</b></div>' +
+    '<div><span>' + L('Зіткнень за 100 с', 'Collisions in 100 s') + '</span><b>' + (done ? game.run.coll : '…') + '</b></div>' +
+    '<div><span>' + L('Розворотів червоної', 'Red ant turnarounds') + '</span><b>' + (done ? game.run.rev : '…') + '</b></div>' +
+    '<div><span>' + L('Зсув червоної, місць', 'Red ant shift, places') + '</span><b>' + (done ? (sh > 0 ? '+' : '') + sh : '…') + '</b></div>' +
+    '<div><span>' + L('Ваші запуски: на старті', 'Your runs: home') + '</span><b>' + game.home + ' / ' + game.runs + '</b></div>';
+  let msg;
+  if (!game.run) msg = L('Зараз за годинниковою стрілкою дивляться ' + c + ' з 16. Розверніть кількох мурах або оберіть розклад угорі, потім запустіть.', 'Right now ' + c + ' of 16 face clockwise. Turn a few ants or pick a split above, then run.');
+  else if (!done) msg = L('Мурахи стикаються і розвертаються. Стежте за червоною і за її позначкою.', 'The ants collide and turn around. Watch the red ant and its mark.');
+  else if (sh === 0) msg = L('Червона на старті: при 8 на 8 хоровод не зсувається, хоч як розставити мурах. Натисніть «Нові місця» і перевірте ще раз.', 'The red ant is home: with 8 against 8 the ring never shifts, however the ants are placed. Press "New spots" and check again.');
+  else if (Math.abs(sh) === 16) msg = L('Повне коло: усі повзли в один бік, ніхто ні з ким не зіткнувся, і кожна мураха повернулася на свій старт.', 'A full lap: everyone crawled the same way, nobody met anybody, and every ant returned to its start.');
+  else msg = L('Червона на старті іншої мурахи, за ' + Math.abs(sh) + ' місць ' + (sh > 0 ? 'уперед' : 'назад') + '. Зсув дорівнює ' + c + ' − ' + (16 - c) + ' = ' + (2 * c - 16) + ' місць. Увімкніть привидів і подивіться ще раз.', 'The red ant is at another ant\'s start, ' + Math.abs(sh) + ' places ' + (sh > 0 ? 'ahead' : 'behind') + '. The shift is ' + c + ' − ' + (16 - c) + ' = ' + (2 * c - 16) + ' places. Switch on the ghosts and watch again.');
+  $('#g-msg').textContent = msg;
+  $('#g-pre').innerHTML = GPRE.map(m => '<button type="button" data-k="' + m[0] + '">' + L(m[1], m[2]) + '</button>').join('');
+  $('#g-run').disabled = !!game.run && game.t < 100;
+}
+function gameFrame(ts) {
+  const dt = game.prev ? Math.min(.25, (ts - game.prev) / 1000) : 0; game.prev = ts;
+  game.t = Math.min(100, game.t + dt * 12);
+  if (game.t >= 100) gameFinish();
+  gameDraw(); gameText();
+  game.raf = game.t < 100 ? requestAnimationFrame(gameFrame) : 0;
+}
+function gameFinish() { if (game.last === game.run) return; game.last = game.run; game.runs++; if (shift(game.s, game.run.u) % 16 === 0) game.home++; }
+$('#g-run').addEventListener('click', () => {
+  game.run = simulate(game.s, 100, true); game.t = 0;
+  if (reduce()) { game.t = 100; gameFinish(); gameDraw(); gameText(); return; }
+  game.prev = 0; cancelAnimationFrame(game.raf); game.raf = requestAnimationFrame(gameFrame);
+});
+$('#g-new').addEventListener('click', gameNew);
+$('#g-pre').addEventListener('click', e => { const b = e.target.closest('button'); if (b) gamePreset(b.dataset.k); });
+$('#g-ghost').addEventListener('change', () => gameDraw());
+$('#game-cv').addEventListener('click', e => {
+  if (!game.geo || (game.run && game.t < 100)) return;
+  const r = $('#game-cv').getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  const st = game.run ? at(game.run, game.t) : null;   // after a run the ants are tapped where they stand now, then everything restarts from the starting spots
+  let best = -1, bd = 22;
+  game.s.p.forEach((q, i) => { const [x, y] = game.geo.XY(st ? st.p[i] : q), dd = Math.hypot(x - mx, y - my); if (dd < bd) { bd = dd; best = i; } });
+  if (best < 0) return;
+  game.s.d[best] = -game.s.d[best]; gameIdle();
+});
+
+/* ---------- round 3: 20,000 circles with real collisions ---------- */
+const H = { runs: 0, counts: {}, home: 0, rev: 0, lap: 0, raf: 0, R: rnd(31337) };
+const HRUNS = 20000;
+function histRun() {
+  cancelAnimationFrame(H.raf); Object.assign(H, { runs: 0, counts: {}, home: 0, rev: 0, lap: 0, R: rnd(31337) });
+  const chunk = () => {
+    for (let k = 0; k < 400 && H.runs < HRUNS; k++) {
+      const s = setup(H.R), o = simulate(s, 100), m = shift(s, o.u);
+      H.counts[m] = (H.counts[m] || 0) + 1; H.runs++; H.rev += o.rev;
+      if (m % 16 === 0) H.home++; if (Math.abs(m) === 16) H.lap++;
+    }
+    histDraw(); histText();
+    if (H.runs < HRUNS) H.raf = requestAnimationFrame(chunk);
+  };
+  if (reduce()) { while (H.runs < HRUNS) { const s = setup(H.R), o = simulate(s, 100), m = shift(s, o.u); H.counts[m] = (H.counts[m] || 0) + 1; H.runs++; H.rev += o.rev; if (m % 16 === 0) H.home++; if (Math.abs(m) === 16) H.lap++; } histDraw(); histText(); return; }
+  H.raf = requestAnimationFrame(chunk);
+}
+function histDraw() {
+  const s = setupCanvas($('#hist-cv')); if (!s) return;
+  const { ctx, W, H: Hh } = s, l = 40, rr = 10, t = 16, b = 30, top = 0.25;
+  const X = m => l + (m + 16.5) / 33 * (W - l - rr), Y = q => t + (1 - q / top) * (Hh - t - b), bw = (W - l - rr) / 33 * 0.78;
+  axes(ctx, l, t, rr, b, W, Hh);
+  [0, .05, .1, .15, .2, .25].forEach(q => { label(ctx, num(100 * q) + '%', l - 6, Y(q), { align: 'right' }); if (q) { ctx.strokeStyle = tok('--line'); ctx.beginPath(); ctx.moveTo(l, Y(q)); ctx.lineTo(W - rr, Y(q)); ctx.stroke(); } });
+  [-16, -8, 0, 8, 16].forEach(m => label(ctx, (m > 0 ? '+' : '') + m, X(m), Hh - b + 14));
+  label(ctx, L('зсув червоної, місць', 'red ant shift, places'), W - rr, t + 4, { align: 'right' });
+  for (let m = -16; m <= 16; m++) {
+    const q = H.runs ? (H.counts[m] || 0) / H.runs : 0;
+    ctx.fillStyle = m % 16 === 0 ? SIG() : tok('--ink'); ctx.fillRect(X(m) - bw / 2, Y(q), bw, Y(0) - Y(q));
+    // the exact share for this shift: C(16, c) / 2^16 with m = 2c − 16
+    if (m % 2 === 0) { const ex = choose(16, (m + 16) / 2) / 65536; ctx.strokeStyle = tok('--ghost'); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(X(m) - bw / 2 - 2, Y(ex)); ctx.lineTo(X(m) + bw / 2 + 2, Y(ex)); ctx.stroke(); }
+  }
+  label(ctx, L('— точна частка', '— exact share'), l + 8, t + 4, { align: 'left', color: tok('--ghost'), weight: 700 });
+}
+function histText() {
+  const n = H.runs;
+  $('#hist-status').textContent = n < HRUNS ? L('Рахуємо: ', 'Counting: ') + num(n) + L(' з ', ' of ') + num(HRUNS) : L('Готово: 20 000 кіл, у кожному свої місця і напрямки.', 'Done: 20,000 circles, each with its own spots and directions.');
+  if (!n) return;
+  $('#t-home').textContent = pct(H.home / n);
+  $('#t-home-s').textContent = L('теорія 19,6 %; навмання було б 6,3 %', 'theory 19.6%; at random it would be 6.3%');
+  $('#t-rev').textContent = num(H.rev / n, 1);
+  $('#t-rev-s').textContent = L('теорія рівно 15', 'theory exactly 15');
+  $('#t-lap').textContent = num(H.lap) + L(' з ', ' of ') + num(n);
+  $('#t-lap-s').textContent = L('теорія 2 з 65 536, тобто 0,003 %', 'theory 2 in 65,536, that is 0.003%');
+}
+
+/* ---------- round 4: ghosts. Three ants on a segment bounce; three ghosts pass through; the dots coincide ---------- */
+const GH = { t: 0, raf: 0, prev: 0, vis: false };
+const GH0 = [[.12, 1], [.5, -1], [.86, -1]];
+function ghostPos(t) {   // ghosts bounce off the segment's ends; ants are the sorted ghosts
+  const g = GH0.map(([x, d]) => { let y = (x + d * t) % 2; if (y < 0) y += 2; return y > 1 ? 2 - y : y; });
+  return { g, a: g.slice().sort((p, q) => p - q) };
+}
+function ghostDraw() {
+  const s = setupCanvas($('#ghost-cv')); if (!s) return;
+  const { ctx, W, H: Hh } = s, l = 20, r = W - 20, rows = [Hh * .32, Hh * .78];
+  const X = x => l + x * (r - l), { g, a } = ghostPos(GH.t);
+  const cols = [tok('--ant'), '#3B7A57', '#C58B12'];
+  rows.forEach((y, k) => {
+    ctx.lineWidth = 10; ctx.strokeStyle = tok('--track'); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(l, y); ctx.lineTo(r, y); ctx.stroke();
+    label(ctx, k ? L('привиди проходять крізь', 'ghosts pass through') : L('мурахи розвертаються', 'ants turn around'), l, y - 24, { align: 'left', weight: 600, color: tok('--ink') });
+  });
+  // ants keep their order, so ant k is the k-th smallest position; its direction is that of the ghost standing there
+  const dirAt = x => { const i = g.findIndex(q => Math.abs(q - x) < 1e-9); const t2 = GH.t + 1e-4, y2 = ghostPos(t2).g[i]; return y2 >= g[i] ? 0 : Math.PI; };
+  a.forEach((x, k) => ant(ctx, X(x), rows[0], dirAt(x), cols[k], 1.3));
+  g.forEach((x, k) => { ctx.lineWidth = 2.5; ctx.strokeStyle = tok('--ghost'); ctx.beginPath(); ctx.arc(X(x), rows[1], 8, 0, 7); ctx.stroke(); label(ctx, String.fromCharCode(65 + k), X(x), rows[1] + 1, { color: tok('--ghost'), weight: 700, size: 10 }); });
+}
+function ghostFrame(ts) {
+  const dt = GH.prev ? Math.min(.1, (ts - GH.prev) / 1000) : 0; GH.prev = ts;
+  GH.t += dt * 0.12; ghostDraw();
+  GH.raf = GH.vis && !reduce() ? requestAnimationFrame(ghostFrame) : 0;
+}
+if ('IntersectionObserver' in window) new IntersectionObserver(es => { GH.vis = es[0].isIntersecting; if (GH.vis && !GH.raf && !reduce()) { GH.prev = 0; GH.raf = requestAnimationFrame(ghostFrame); } }).observe($('#ghost-cv'));
+
+function whyTable() {
+  const head = '<thead><tr><th class="num">c</th><th class="num">' + L('розкладів', 'splits') + '</th><th class="num">' + L('частка', 'share') + '</th><th class="num">' + L('зсув', 'shift') + '</th><th>' + L('червона', 'red ant') + '</th></tr></thead>';
+  let body = '';
+  for (let c = 0; c <= 16; c++) {
+    const k = 2 * c - 16, ok = k % 16 === 0, w = choose(16, c);
+    body += '<tr' + (ok ? ' class="hl"' : '') + '><td class="num">' + c + '</td><td class="num">' + num(w) + '</td><td class="num">' + pct(w / 65536, w < 10 ? 4 : 2) + '</td><td class="num">' + (k > 0 ? '+' : '') + k + '</td><td>' + (ok ? (k ? L('коло, на старті', 'a lap, home') : L('на старті', 'home')) : L('чуже місце', 'another spot')) + '</td></tr>';
+  }
+  body += '<tr class="hl"><td></td><td class="num">' + num(12872) + '</td><td class="num">' + pct(12872 / 65536, 2) + '</td><td></td><td>' + L('разом на старті', 'home in total') + '</td></tr>';
+  $('#why-tbl').innerHTML = head + '<tbody>' + body + '</tbody>';
+}
+
+/* ---------- round 5: the number of ants ---------- */
+const nIn = $('#n-in');
+function nDraw() {
+  const s = setupCanvas($('#n-cv')); if (!s) return;
+  const { ctx, W, H: Hh } = s, l = 40, rr = 10, t = 14, b = 28, sel = +nIn.value;
+  const X = n => l + (n - 1.5) / 19 * (W - l - rr), Y = q => t + (1 - q) * (Hh - t - b), bw = (W - l - rr) / 19 * .7;
+  axes(ctx, l, t, rr, b, W, Hh);
+  [0, .25, .5, .75, 1].forEach(q => label(ctx, num(100 * q) + '%', l - 6, Y(q), { align: 'right' }));
+  for (let n = 2; n <= 20; n++) {
+    const q = pHome(n);
+    ctx.fillStyle = n === sel ? tok('--ghost') : n % 2 ? tok('--muted') : tok('--ink');
+    ctx.fillRect(X(n) - bw / 2, Y(q), bw, Math.max(1.5, Y(0) - Y(q)));
+    if (n % 2 === 0 || n === sel) label(ctx, String(n), X(n), Hh - b + 14, { color: n === sel ? tok('--ink') : tok('--muted'), weight: n === sel ? 700 : '' });
+  }
+  label(ctx, L('мурах на колі', 'ants on the circle'), W - rr, t + 4, { align: 'right' });
+}
+function nText() {
+  const n = +nIn.value, q = pHome(n);
+  $('#n-v').textContent = n;
+  $('#n-txt').textContent = n % 2
+    ? L('Непарне число: червона повертається лише тоді, коли всі ' + n + ' дивляться в один бік. Імовірність 2/' + num(2 ** n) + ' ≈ ' + pct(q, q < .01 ? 4 : 2) + '.', 'An odd number: the red ant comes home only when all ' + n + ' face the same way. The chance is 2/' + num(2 ** n) + ' ≈ ' + pct(q, q < .01 ? 4 : 2) + '.')
+    : L('Парне число: годиться 0, ' + n / 2 + ' або ' + n + ' мурах за годинниковою стрілкою. Імовірність ' + pct(q, 2) + '.', 'An even number: 0, ' + n / 2 + ' or ' + n + ' ants facing clockwise all work. The chance is ' + pct(q, 2) + '.');
+}
+nIn.addEventListener('input', () => { nDraw(); nText(); });
+
+/* ---------- round 5: more time. 4,000 circles up to 1,000 s, real collisions, the moment the red ant first completes a lap ---------- */
+const LP = { times: [], raf: 0, R: rnd(808), done: false };
+const LRUNS = 4000;
+function lapRun() {
+  LP.times = []; LP.R = rnd(808);
+  const chunk = () => {
+    for (let k = 0; k < 100 && LP.times.length < LRUNS; k++) LP.times.push(simulate(setup(LP.R), 1000).lapAt);
+    LP.done = LP.times.length >= LRUNS; lapDraw(); lapText();
+    if (!LP.done) LP.raf = requestAnimationFrame(chunk);
+  };
+  if (reduce()) { while (LP.times.length < LRUNS) LP.times.push(simulate(setup(LP.R), 1000).lapAt); LP.done = true; lapDraw(); lapText(); return; }
+  LP.raf = requestAnimationFrame(chunk);
+}
+function lapDraw() {
+  const s = setupCanvas($('#lap-cv')); if (!s) return;
+  const { ctx, W, H: Hh } = s, l = 40, rr = 12, t = 14, b = 28;
+  const X = tt => l + tt / 1000 * (W - l - rr), Y = q => t + (1 - q) * (Hh - t - b);
+  axes(ctx, l, t, rr, b, W, Hh);
+  [0, .25, .5, .75, 1].forEach(q => { label(ctx, num(100 * q) + '%', l - 6, Y(q), { align: 'right' }); if (q) { ctx.strokeStyle = tok('--line'); ctx.beginPath(); ctx.moveTo(l, Y(q)); ctx.lineTo(W - rr, Y(q)); ctx.stroke(); } });
+  [0, 200, 400, 600, 800, 1000].forEach(tt => label(ctx, tt + L(' с', ' s'), X(tt), Hh - b + 14, { align: tt ? tt === 1000 ? 'right' : 'center' : 'left' }));
+  const cap = 1 - choose(16, 8) / 65536;
+  line(ctx, [[l, Y(cap)], [W - rr, Y(cap)]], SIG(), 1.5, [5, 5]);
+  label(ctx, L('80,4 %: точна межа, 8 на 8 не пройде коло ніколи', '80.4%: the exact limit, 8 vs 8 never laps'), W - rr - 4, Y(cap) - 9, { align: 'right', color: SIG(), weight: 600 });
+  const n = LP.times.length; if (!n) return;
+  const sorted = LP.times.slice().sort((p, q) => p - q), pts = [[X(0), Y(0)]];
+  let k = 0;
+  for (let tt = 0; tt <= 1000; tt += 2) { while (k < n && sorted[k] <= tt + 1e-6) k++; pts.push([X(tt), Y(k / n)]); }
+  line(ctx, pts, tok('--day'), 2.5);
+}
+function lapText() {
+  const n = LP.times.length; if (!n) { $('#lap-status').textContent = ''; return; }
+  const by = T => LP.times.filter(x => x <= T + 1e-6).length / n;
+  $('#lap-status').textContent = (LP.done ? L('4000 кіл зі справжніми зіткненнями. ', '4,000 circles with real collisions. ') : L('Рахуємо: ', 'Counting: ') + num(n) + L(' кіл. ', ' circles. ')) +
+    L('Коло пройдено: за 200 с ' + pct(by(200)) + ', за 400 с ' + pct(by(400)) + ', за 800 с ' + pct(by(800)) + ', за 1000 с ' + pct(by(1000)) + ' (точно: 80,4 %).', 'Lap done: by 200 s ' + pct(by(200)) + ', by 400 s ' + pct(by(400)) + ', by 800 s ' + pct(by(800)) + ', by 1000 s ' + pct(by(1000)) + ' (exactly: 80.4%).');
+}
+
+/* ---------- language ---------- */
+function applyLang() {
+  document.documentElement.dataset.lang = lang;
+  document.documentElement.lang = lang;
+  if (!STATIC) document.title = L('Мурахи на колі', 'Ants on a Circle');
+  $('#lang').querySelectorAll('a').forEach(a => a.setAttribute('aria-current', a.dataset.l === lang));
+  $('#game-cv').setAttribute('aria-label', L('Коло з 16 мурахами; натисніть на мураху, щоб розвернути її', 'A circle with 16 ants; tap an ant to turn it around'));
+  $('#hist-cv').setAttribute('aria-label', L('На скільки місць зсунулася червона мураха за 100 секунд у 20 000 запусках', 'How many places the red ant shifted in 100 seconds over 20,000 runs'));
+  $('#ghost-cv').setAttribute('aria-label', L('Зверху мурахи, що розвертаються, знизу привиди, що проходять одне крізь одного: крапки весь час на тих самих місцях', 'Ants turning around on top, ghosts passing through each other below: the dots are always in the same places'));
+  $('#n-cv').setAttribute('aria-label', L('Імовірність повернення червоної мурахи за 100 секунд залежно від кількості мурах', 'The chance the red ant is home after 100 seconds against the number of ants'));
+  $('#lap-cv').setAttribute('aria-label', L('Частка запусків, у яких червона мураха пройшла повне коло, залежно від часу', 'The share of runs in which the red ant has gone a full lap, against time'));
+  if (hero.s) heroDraw();
+  guessText(); gameDraw(); gameText(); histDraw(); histText(); ghostDraw(); whyTable(); nDraw(); nText(); lapDraw(); lapText();
+}
+$('#lang').addEventListener('click', e => {
+  const a = e.target.closest('a'); if (!a || STATIC) return;
+  e.preventDefault();
+  if (a.dataset.l === lang) return;
+  lang = a.dataset.l;
+  try { localStorage.setItem('mh-lang', lang); } catch (err) {}
+  applyLang();
+});
+document.addEventListener('langchange', () => { lang = document.documentElement.dataset.lang === 'en' ? 'en' : 'uk'; applyLang(); });
+const redraw = () => { if (hero.s) heroDraw(); gameDraw(); histDraw(); ghostDraw(); nDraw(); lapDraw(); };
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(redraw, 100); });
+document.addEventListener('solved', () => setTimeout(() => { heroDraw(); redraw(); }, 0));
+document.addEventListener('rounds', () => setTimeout(redraw, 0));
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', heroStart);
+
+/* ---------- opening state: the heavy runs (round 3, round 5) start only when they scroll into view ---------- */
+gameNew();
+applyLang();
+heroStart();
+const onView = (el, fn) => { if ('IntersectionObserver' in window) new IntersectionObserver((es, ob) => { if (es.some(e => e.isIntersecting)) { ob.disconnect(); fn(); } }, { rootMargin: '200px' }).observe(el); else fn(); };
+onView($('#hist-cv'), histRun);
+onView($('#lap-cv'), lapRun);
+})();
+</script>
+
+<script type="application/json" id="mp-terms">{"mean": {"name": "Середнє", "short": "Сума всіх значень, поділена на їхню кількість: скільки дісталося б кожному, якби поділити порівну.", "hook": "Майже кожна людина має більше ніг, ніж у середньому: середнє трохи менше за дві.", "url": "https://mathparadoxes.com/uk/glossary/median-vs-mean/", "link": "Спробувати на симуляції"}}</script>
+<script>
+(function () {
+  var data = JSON.parse(document.getElementById("mp-terms").textContent), pop = null, cur = null;
+  function close() { if (pop) { pop.remove(); pop = null; } if (cur) { cur.setAttribute("aria-expanded", "false"); cur = null; } }
+  function open(btn) {
+    var t = data[btn.dataset.term]; close(); cur = btn; btn.setAttribute("aria-expanded", "true");
+    pop = document.createElement("div"); pop.className = "mp-term-pop"; pop.setAttribute("role", "dialog");
+    var h = document.createElement("b"); h.textContent = t.name;
+    var d = document.createElement("p"); d.textContent = t.short;
+    var k = document.createElement("p"); k.className = "mp-term-hook"; k.textContent = t.hook;
+    var a = document.createElement("a"); a.href = t.url; a.textContent = t.link + " →";
+    pop.append(h, d, k, a); document.body.appendChild(pop);
+    var r = btn.getBoundingClientRect(), w = pop.offsetWidth;
+    pop.style.left = Math.max(12, Math.min(r.left + scrollX, scrollX + document.documentElement.clientWidth - w - 12)) + "px";
+    pop.style.top = (r.bottom + scrollY + 8) + "px";
+  }
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest(".mp-term");
+    if (btn) { e.preventDefault(); if (btn === cur) close(); else open(btn); return; }
+    if (pop && !pop.contains(e.target)) close();
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+})();
+</script>
+<script>
+(function () {
+  function close(b) { b.setAttribute("aria-expanded", "false"); b.nextElementSibling.hidden = true; }
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest(".mp-level-btn");
+    [].forEach.call(document.querySelectorAll('.mp-level-btn[aria-expanded="true"]'), function (b) { if (b !== btn) close(b); });
+    if (!btn) return;
+    if (btn.getAttribute("aria-expanded") === "true") return close(btn);
+    var hint = btn.nextElementSibling, box = (btn.closest(".problem") || document.documentElement).getBoundingClientRect();
+    btn.setAttribute("aria-expanded", "true"); hint.hidden = false;
+    btn.parentNode.classList.toggle("flip", btn.getBoundingClientRect().left + hint.offsetWidth > box.right - 12);
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") [].forEach.call(document.querySelectorAll('.mp-level-btn[aria-expanded="true"]'), close);
+  });
+})();
+</script>
+<script>
+    !function (t, e, c, n) {
+        var s = e.createElement(c);
+        s.async = 1, s.src = 'https://scripts.claspo.io/scripts/' + n + '.js';
+        s.onerror = function () { t.claspoBlocked = true; t.dispatchEvent(new Event('claspo-blocked')); };
+        var r = e.scripts[0];
+        r.parentNode.insertBefore(s, r);
+        var f = function () {
+            f.c(arguments);
+        };
+        f.q = [];
+        f.c = function () {
+            f.q.push(arguments);
+        };
+        t['claspo'] = t['claspo'] || f;
+    }(window, document, 'script', '3C669B8434174669B9FC04D110EE78ED');
+</script><script>claspo('addVariables', { page_lang: 'uk' }); claspo('init');</script>
+<script>(function () {
+  if (window.mpNoTrack) return;
+  var s = document.createElement('script');
+  s.defer = true; s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+  s.setAttribute('data-cf-beacon', '{"token": "adf9fd3e4773416fb45241d58aea741f"}');
+  document.body.appendChild(s);
+})();</script>
+<nav class="mp-fnav" aria-label="Розділи"><a href="https://mathparadoxes.com/uk/#all" aria-current="page">Задачі</a><a href="https://mathparadoxes.com/uk/courses/">Курси</a><a href="https://mathparadoxes.com/uk/glossary/">Словник</a><a href="https://mathparadoxes.com/uk/blog/">Блог</a><a href="https://mathparadoxes.com/uk/podcast/">Подкаст</a><span class="mp-social"><a href="https://www.youtube.com/@mathparadoxes" rel="me noopener">YouTube</a><a href="https://www.tiktok.com/@mathparadoxes" rel="me noopener">TikTok</a><a href="https://www.instagram.com/math.paradoxes/" rel="me noopener">Instagram</a><a href="https://t.me/mathparadoxes" rel="me noopener">Telegram</a></span></nav>
+<script>
+(function () {
+  var nav = document.querySelector(".mp-nav"), KEY = "mp-recent";
+  if (!nav) return;
+  var lang = document.documentElement.dataset.lang === "en" ? "en" : "uk", list = [];
+  try { list = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) {}
+  var me = nav.dataset.slug, T = JSON.parse(nav.dataset.t), old = false;
+  // items saved before 2026-11 carry the old URLs (Ukrainian at /x/, English at /x/en/): move them to /uk/x/ and /x/
+  list.forEach(function (p) {
+    if (p.u && p.u.uk && !/^https?:\/\/[^\/]+\/uk\//.test(p.u.uk)) {
+      p.u = { uk: p.u.uk.replace(/^(https?:\/\/[^\/]+\/)/, "$1uk/"), en: String(p.u.en).replace(/en\/$/, "") };
+      old = true;
+    }
+  });
+  if (old && !me) try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {}
+  // a puzzle or course page puts itself first in the list of recently opened ones
+  if (me) {
+    list = [JSON.parse(nav.dataset.me)].concat(list.filter(function (p) { return p.s !== me; })).slice(0, 20);
+    try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {}
+  }
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  // a course item carries its chapter ids: the first one not done yet is where to go back to
+  function left(p) {
+    if (!p.c) return get("mp-solved:" + p.s) ? null : p.u[lang];
+    var d = []; try { d = JSON.parse(get("mp-course:" + p.s.slice(7)) || "[]"); } catch (e) {}
+    var rest = p.c.filter(function (c) { return d.indexOf(c) === -1; });
+    return d.length && rest.length ? p.u[lang] + "#" + rest[0] : null;
+  }
+  var a = nav.querySelector(".mp-cont");
+  for (var i = 0; i < list.length; i++) {
+    var p = list[i], u = p.s !== me && left(p);
+    if (u) { a.href = u; a.firstChild.textContent = (p.c ? T.course : T.cont) + ": "; a.querySelector("b").textContent = p.n[lang]; a.hidden = false; break; }
+  }
+  var btn = nav.querySelector(".mp-burger");
+  function set(open) { nav.classList.toggle("open", open); btn.setAttribute("aria-expanded", open); }
+  btn.addEventListener("click", function (e) { e.stopPropagation(); set(!nav.classList.contains("open")); });
+  document.addEventListener("click", function (e) { if (!nav.contains(e.target)) set(false); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") set(false); });
+})();
+</script>
+<script>
+(function () {
+  var btn = document.querySelector(".mp-sx-btn");
+  if (!btn) return;
+  var T = JSON.parse(btn.dataset.t), lang = document.documentElement.dataset.lang === "en" ? "en" : "uk";
+  var data = null, loading = null, box = null, input, list, tabs, foot, tab = "", act = 0, opts = [], back = null;
+  var W = { n: 3, on: 2.5, k: 2, d: 1, x: 0.8, o: 0.8 }, GROUP = { p: "p", c: "c", h: "c", g: "g" };
+  // small words that may match nothing without dropping the result ("задача про монети")
+  var STOP = ["и", "та", "в", "у", "на", "з", "из", "до", "для", "про", "як", "що", "the", "a", "an", "of", "in", "on", "and", "to", "for", "how", "what"];
+  var mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  btn.querySelector("kbd").textContent = mac ? "⌘K" : "Ctrl K";
+
+  function norm(s) {
+    return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’'ʼ`ъ]/g, "")
+      .replace(/[іыий]/g, "и").replace(/[єэё]/g, "е").replace(/ґ/g, "г");
+  }
+  function words(s) { return norm(s).split(/[^0-9a-zа-я]+/).filter(Boolean); }
+  // one edit apart: a letter swapped, missing, extra or two letters transposed
+  function near(a, b) {
+    var la = a.length, lb = b.length, i = 0;
+    if (Math.abs(la - lb) > 1) return false;
+    while (i < la && i < lb && a[i] === b[i]) i++;
+    if (la === lb) return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+    return la > lb ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+  }
+  // how well a query word q fits a word w of the text: whole word, its start, the same stem (Ukrainian endings), a typo
+  function hit(q, w) {
+    if (w === q) return 1;
+    if (w.lastIndexOf(q, 0) === 0) return 0.85;
+    if (q.length >= 4) {
+      if (q.length >= 5 && w.lastIndexOf(q.slice(0, Math.max(4, q.length - 2)), 0) === 0) return 0.6;
+      for (var d = -1; d <= 1; d++) if (near(q, w.slice(0, q.length + d))) return 0.45;
+    }
+    return q.length >= 3 && w.indexOf(q) > 0 ? 0.35 : 0;
+  }
+  // the score of an item, and in it.low the weakest word match (a typo or a piece of a word is weak)
+  function score(it, qs, phrase) {
+    var total = 0;
+    it.low = 1;
+    for (var i = 0; i < qs.length; i++) {
+      var best = 0, bestF;
+      for (var f in W) {
+        var ws = it.w[f];
+        for (var j = 0; j < ws.length; j++) { var h = hit(qs[i], ws[j]) * W[f]; if (h > best) { best = h; bestF = f; } }
+      }
+      if (!best && STOP.indexOf(qs[i]) === -1) return 0;
+      if (best) it.low = Math.min(it.low, best / W[bestF]);
+      total += best;
+    }
+    var name = it.w.nn, alt = it.w.no;
+    if (name.lastIndexOf(phrase, 0) === 0 || alt.lastIndexOf(phrase, 0) === 0) total += 2;
+    else if (name.indexOf(phrase) !== -1 || alt.indexOf(phrase) !== -1) total += 1;
+    return total + (it.t === "p" ? 0.2 : it.t === "h" ? -0.2 : 0);
+  }
+  function load() {
+    if (!loading) loading = fetch(btn.dataset.src).then(function (r) { return r.json(); }).then(function (j) {
+      data = j.items;
+      // a chapter's line under the name is only its course and number, so "парадокси" does not find all 21 chapters
+      data.forEach(function (it) {
+        it.w = { n: words(it.n), on: words(it.on || ""), k: words(it.k || ""), d: it.t === "h" ? [] : words(it.d || ""), x: words(it.x || ""), o: words(it.o || ""),
+                 nn: words(it.n).join(" "), no: words(it.on || "").join(" ") };
+      });
+    });
+    return loading;
+  }
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function done(it) {
+    if (it.t === "p") return !!get("mp-solved:" + it.s);
+    if (it.t !== "c") return false;
+    var d = []; try { d = JSON.parse(get("mp-course:" + it.s) || "[]"); } catch (e) {}
+    return d.length > 0;
+  }
+  function el(tag, cls, text) { var x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; }
+  // the text with the words that match the query in <mark>
+  function marked(text, qs) {
+    var out = document.createDocumentFragment(), parts = String(text).split(/([0-9A-Za-zА-Яа-яЄєІіЇїҐґЁё’'ʼ]+)/);
+    parts.forEach(function (p, i) {
+      if (!p) return;
+      var w = i % 2 && words(p), on = w && qs.length && w.some(function (x) { return qs.some(function (q) { return hit(q, x) >= 0.45; }); });
+      out.appendChild(on ? el("mark", null, p) : document.createTextNode(p));
+    });
+    return out;
+  }
+  function icon(it) {
+    var s = el("span", "mp-sx-ic mp-sx-" + it.t);
+    s.style.setProperty("--tint", it.tint || "var(--soft)");  // not the page's own --tint
+    if (it.t === "p") { var b = s.appendChild(el("span", "mp-bars")); for (var i = 1; i <= 3; i++) b.appendChild(el("i", i <= it.lv ? "on" : "")); }
+    else s.textContent = it.t === "g" ? "Aa" : it.t === "c" ? "≡" : "§";
+    return s;
+  }
+  function row(it, qs) {
+    var a = el("a", "mp-sx-it"); a.href = it.u; a.setAttribute("role", "option"); a.id = "mp-sx-o" + opts.length;
+    var tx = el("span", "mp-sx-tx"), n = el("b"), d = el("span");
+    n.appendChild(marked(it.n, qs)); d.appendChild(marked(it.d || "", qs)); tx.append(n, d);
+    a.append(icon(it), tx);
+    if (done(it)) { var ok = el("span", "mp-sx-ok", "✓"); ok.title = T.solved; a.appendChild(ok); }
+    opts.push(a);
+    return a;
+  }
+  function head(text) { return el("li", "mp-sx-h", text); }
+  function wrap(a) { var li = el("li"); li.setAttribute("role", "presentation"); li.appendChild(a); return li; }
+  function render() {
+    var q = input.value.trim(), qs = words(q), phrase = qs.join(" ");
+    list.textContent = ""; opts = []; act = 0;
+    tabs.hidden = !qs.length;
+    if (!qs.length) {
+      var recent = []; try { recent = JSON.parse(get("mp-recent") || "[]"); } catch (e) {}
+      recent = recent.slice(0, 5).map(function (r) {
+        var it = data && data.filter(function (x) { return (x.t === "p" && x.s === r.s) || (x.t === "c" && "course:" + x.s === r.s); })[0];
+        return it || { t: r.c ? "c" : "p", s: r.s, n: r.n[lang], u: r.u[lang] };
+      });
+      if (recent.length) { list.appendChild(head(T.recent)); recent.forEach(function (it) { list.appendChild(wrap(row(it, []))); }); }
+      var li = el("li", "mp-sx-try"); li.appendChild(el("span", null, T.try + ": "));
+      T.ideas.forEach(function (w, i) {
+        var b = el("button", null, w); b.type = "button";
+        b.addEventListener("click", function () { input.value = w; render(); input.focus(); });
+        if (i) li.appendChild(document.createTextNode(" · "));
+        li.appendChild(b);
+      });
+      list.appendChild(li);
+      return mark();
+    }
+    if (!data) { list.appendChild(el("li", "mp-sx-msg", T.load)); return; }
+    var found = data.map(function (it) { return { it: it, s: score(it, qs, phrase) }; }).filter(function (r) { return r.s > 0; });
+    // typos and pieces of words count only when nothing matches by whole words, their starts or stems
+    if (found.some(function (r) { return r.it.low >= 0.6; })) found = found.filter(function (r) { return r.it.low >= 0.6; });
+    found.sort(function (a, b) { return b.s - a.s; });
+    var count = { "": found.length, p: 0, c: 0, g: 0 };
+    found.forEach(function (r) { count[GROUP[r.it.t]]++; });
+    [].forEach.call(tabs.children, function (b) {
+      b.lastChild.textContent = count[b.dataset.k] ? " " + count[b.dataset.k] : "";
+      b.setAttribute("aria-pressed", b.dataset.k === tab);
+      b.disabled = !count[b.dataset.k] && b.dataset.k !== tab;
+    });
+    if (tab) found = found.filter(function (r) { return GROUP[r.it.t] === tab; });
+    if (!found.length) {
+      var m = el("li", "mp-sx-msg", T.none + " "), a = el("a", null, T.every);
+      a.href = document.querySelector(".mp-nav-list a:not(.mp-cont)").href; m.appendChild(a); list.appendChild(m);
+      return mark();
+    }
+    // groups in the order of their best match; with no tab chosen each shows its first 6
+    var order = [], by = {};
+    found.forEach(function (r) { var g = GROUP[r.it.t]; if (!by[g]) { by[g] = []; order.push(g); } by[g].push(r.it); });
+    order.forEach(function (g) {
+      if (!tab) list.appendChild(head(T[g]));
+      var items = tab ? by[g] : by[g].slice(0, 6);
+      items.forEach(function (it) { list.appendChild(wrap(row(it, qs))); });
+      if (!tab && by[g].length > 6) {
+        var more = el("button", "mp-sx-more", "+" + (by[g].length - 6) + " →"); more.type = "button";
+        more.addEventListener("click", function () { tab = g; render(); input.focus(); });
+        var li = el("li"); li.appendChild(more); list.appendChild(li);
+      }
+    });
+    mark();
+  }
+  function mark() {
+    opts.forEach(function (o, i) { o.setAttribute("aria-selected", i === act); });
+    if (opts[act]) { input.setAttribute("aria-activedescendant", opts[act].id); opts[act].scrollIntoView({ block: "nearest" }); }
+    else input.removeAttribute("aria-activedescendant");
+  }
+  function build() {
+    box = el("div", "mp-sx"); box.hidden = true;
+    box.innerHTML = '<div class="mp-sx-box" role="dialog" aria-modal="true"><div class="mp-sx-head">' + btn.querySelector("svg").outerHTML +
+      '<input type="search" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="mp-sx-list" aria-autocomplete="list">' +
+      '<button type="button" class="mp-sx-x"></button></div><div class="mp-sx-tabs"></div><ul class="mp-sx-list" id="mp-sx-list" role="listbox"></ul>' +
+      '<div class="mp-sx-foot"></div></div>';
+    document.body.appendChild(box);
+    input = box.querySelector("input"); list = box.querySelector("ul"); tabs = box.querySelector(".mp-sx-tabs"); foot = box.querySelector(".mp-sx-foot");
+    box.firstChild.setAttribute("aria-label", T.btn); input.placeholder = T.ph; input.setAttribute("aria-label", T.btn);
+    var x = box.querySelector(".mp-sx-x"); x.textContent = "Esc"; x.setAttribute("aria-label", T.close);
+    foot.textContent = T.keys;
+    [["", T.all], ["p", T.p], ["c", T.c], ["g", T.g]].forEach(function (k) {
+      var b = el("button", null, k[1]); b.type = "button"; b.dataset.k = k[0]; b.appendChild(el("span"));
+      b.addEventListener("click", function () { tab = k[0]; render(); input.focus(); });
+      tabs.appendChild(b);
+    });
+    input.addEventListener("input", function () { tab = ""; render(); });
+    box.addEventListener("click", function (e) { if (e.target === box || e.target === x) close(); });
+    box.addEventListener("mousemove", function (e) {
+      var o = e.target.closest(".mp-sx-it"), i = opts.indexOf(o);
+      if (i !== -1 && i !== act) { act = i; mark(); }
+    });
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (opts.length) { act = (act + (e.key === "ArrowDown" ? 1 : opts.length - 1)) % opts.length; mark(); }
+      } else if (e.key === "Enter" && opts[act]) { e.preventDefault(); opts[act].click(); }
+    });
+  }
+  function open(q) {
+    if (!box) build();
+    if (!box.hidden) return input.focus();
+    back = document.activeElement; box.hidden = false; document.documentElement.classList.add("mp-sx-on");
+    if (q != null) input.value = q;
+    input.focus(); input.select(); render();
+    load().then(render, function () { list.textContent = ""; list.appendChild(el("li", "mp-sx-msg", T.fail)); loading = null; });
+  }
+  function close() {
+    if (!box || box.hidden) return;
+    box.hidden = true; document.documentElement.classList.remove("mp-sx-on");
+    if (back && back.focus) back.focus();
+  }
+  btn.addEventListener("click", function () { open(); });
+  btn.addEventListener("pointerenter", load, { once: true });
+  btn.addEventListener("focus", load, { once: true });
+  document.addEventListener("keydown", function (e) {
+    var t = e.target, typing = t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName);
+    if ((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey)) { e.preventDefault(); box && !box.hidden ? close() : open(); }
+    else if (e.key === "/" && !typing && !e.metaKey && !e.ctrlKey) { e.preventDefault(); open(); }
+    else if (e.key === "Escape" && box && !box.hidden) { e.preventDefault(); close(); }
+    else if (e.key === "Tab" && box && !box.hidden) {
+      // keep the focus inside the palette
+      var f = [].slice.call(box.querySelectorAll("input, button:not([disabled]), a[href]"));
+      var i = f.indexOf(document.activeElement);
+      if (e.shiftKey ? i <= 0 : i === f.length - 1) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
+    }
+  });
+  var q = new URLSearchParams(location.search).get("q");
+  if (q) open(q);
+})();
+</script>
+</body>
+</html>
