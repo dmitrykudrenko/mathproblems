@@ -1,0 +1,1867 @@
+<!doctype html>
+<html lang="en" data-lang="en" data-static data-spoil>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>(function () {
+  var K = 'notrack', q = new URLSearchParams(location.search).get(K), me = false;
+  try {
+    var s = localStorage;
+    if (s.getItem('mp-notrack') === '1') { s.setItem(K, '1'); s.removeItem('mp-notrack'); }
+    if (q !== null) { if (q === '0') s.removeItem(K); else s.setItem(K, '1'); }
+    me = s.getItem(K) === '1';
+  } catch (e) {}
+  if (q !== null) {
+    var u = new URL(location.href); u.searchParams.delete(K);
+    history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+  }
+  window.mpNoTrack = me || !!navigator.webdriver
+    || /\bClaude\/|HeadlessChrome|Electron\/|bot\/|crawler|spider|Lighthouse|PageSpeed/i.test(navigator.userAgent);
+})();</script>
+<script>
+(function () {
+  var COOKIE = "mp_lang", PATH = "/", HERE = "en", ALT = {"uk": "/uk/stein-paradox/", "en": "/stein-paradox/"};
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[hreflang]");
+    if (a && ALT[a.hreflang]) document.cookie = COOKIE + "=" + a.hreflang + "; path=" + PATH + "; max-age=31536000; SameSite=Lax";
+  });
+  if (/bot|crawl|spider|slurp|lighthouse|facebookexternalhit|embedly|preview|telegram|whatsapp|discord|vkshare/i.test(navigator.userAgent)) return;
+  var m = document.cookie.match(/(?:^|; )mp_lang=(uk|en)/), want = m && m[1];
+  if (!want && HERE === "uk") return;
+  if (!want) {
+    // the first uk/ru/be or en entry in the browser's preference order decides
+    var langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""];
+    for (var i = 0; i < langs.length && !want; i++) {
+      var p = String(langs[i]).toLowerCase().split("-")[0];
+      if (p === "uk" || p === "ru" || p === "be") want = "uk";
+      else if (p === "en") want = "en";
+    }
+    if (!want) {
+      var tz = ""; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (err) {}
+      want = /Kyiv|Kiev|Zaporozhye|Uzhgorod|Simferopol|Moscow|Minsk/.test(tz) ? "uk" : "en";
+    }
+  }
+  if (want !== HERE) location.replace(ALT[want] + location.search + location.hash);
+})();
+</script>
+<script>
+(function () {
+  var d = document.documentElement, SLUG = "stein-paradox";
+  function key(s) { return "mp-solved:" + s; }
+  function seen(s) { try { return !!localStorage.getItem(key(s)); } catch (e) { return false; } }
+  function mark(s) { try { localStorage.setItem(key(s), "1"); } catch (e) {} }
+  function forget(s) { try { localStorage.removeItem(key(s)); localStorage.removeItem("mp-hints:" + s); } catch (e) {} }
+  function cards() { return [].slice.call(document.querySelectorAll("[data-spoil][id]")); }
+  function some() { d.classList.toggle("some-solved", cards().some(function (c) { return c.classList.contains("solved"); })); }
+  function hideBtn(cls) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "sp-skip sp-after " + cls; b.setAttribute("data-unsolve", "");
+    b.textContent = d.dataset.lang === "en" ? "Hide the answer" : "Сховати відповідь";
+    return b;
+  }
+  if (SLUG && seen(SLUG)) d.classList.add("solved");
+  // "always show all rounds": a visitor who doesn't mind spoilers sees every round on every page (.sp-rounds), the
+  // round-1 guess still works; data-rounds="open" turns it on, "gate" off. Such a browser no longer votes in the stats.
+  try { if (localStorage.getItem("mp-rounds") === "open") d.classList.add("rounds-open"); } catch (e) {}
+  // the gate card sits after round 1; once it hides, the browser would keep the bottom of the page in view, so jump to round 2
+  function toRounds(b) {
+    var r = b.closest(".sp-gate") && document.querySelector(".sp-rounds");
+    if (r) requestAnimationFrame(function () { r.scrollIntoView({ block: "start" }); });
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-rounds]");
+    if (!b) return;
+    var on = b.getAttribute("data-rounds") === "open";
+    d.classList.toggle("rounds-open", on);
+    try { if (on) localStorage.setItem("mp-rounds", "open"); else localStorage.removeItem("mp-rounds"); } catch (e2) {}
+    document.dispatchEvent(new Event("rounds"));
+    if (on) toRounds(b);
+  });
+  window.mpSolved = function () { return d.classList.contains("solved"); };
+  // a page passes the visitor's round-1 guess, if any; the answer-stats script reads it from the event
+  window.mpSolve = function (guess) {
+    if (!SLUG || window.mpSolved()) return;
+    d.classList.add("solved"); mark(SLUG);
+    document.dispatchEvent(new CustomEvent("solved", { detail: { guess: guess } }));
+  };
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-solve], [data-unsolve]");
+    if (!b) return;
+    var card = b.closest("[data-spoil][id]"), hide = b.hasAttribute("data-unsolve");
+    if (hide && b.getAttribute("data-unsolve") === "all") {
+      cards().forEach(function (c) { c.classList.remove("solved"); forget(c.id); });
+    } else if (card && card !== d) {
+      card.classList.toggle("solved", !hide);
+      if (hide) forget(card.id); else mark(card.id);
+    } else if (hide) {
+      // the page may already show a guess result or a played game, so start it over
+      forget(SLUG); scrollTo(0, 0); location.replace(location.pathname);
+      return;
+    } else { window.mpSolve(); toRounds(b); }
+    some();
+  });
+  document.addEventListener("DOMContentLoaded", function () {
+    if (SLUG) {
+      var go = document.querySelector(".hero .hero-go");
+      if (go) { var w = document.createElement("div"); w.className = "hero-go sp-after"; w.appendChild(hideBtn("")); go.parentNode.insertBefore(w, go.nextSibling); }
+      return;
+    }
+    cards().forEach(function (c) {
+      if (seen(c.id)) c.classList.add("solved");
+      var a = c.querySelector(".tz-ans");
+      if (a) a.parentNode.insertBefore(hideBtn("tz-hide"), a.nextSibling);
+    });
+    some();
+  });
+})();
+</script>
+<script>
+(function () {
+  function fit() {
+    document.querySelectorAll(".fx math").forEach(function (m) {
+      m.style.fontSize = "";
+      var w = m.clientWidth, s = m.scrollWidth;
+      if (s > w) m.style.fontSize = Math.max(0.7, (w - 2) / s) * parseFloat(getComputedStyle(m).fontSize) + "px";
+    });
+  }
+  var t;
+  function later() { clearTimeout(t); t = setTimeout(fit, 60); }
+  document.addEventListener("DOMContentLoaded", function () {
+    if (!document.querySelector(".fx")) return;
+    fit();
+    addEventListener("resize", later);
+    if (document.fonts) document.fonts.ready.then(fit);
+    document.querySelectorAll(".fx").forEach(function (f) { new MutationObserver(later).observe(f, { childList: true, subtree: true, characterData: true }); });
+  });
+})();
+</script>
+<title>Stein&#x27;s Paradox: Forecasts Get Better When Pulled Toward the Average</title>
+<meta name="description" content="Each sales rep&#x27;s own result forecasts worse than that result pulled toward the team average: a third less error. A game, a simulation and business cases.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="author" content="Dmytro Kudrenko">
+<link rel="canonical" href="https://mathparadoxes.com/stein-paradox/">
+<link rel="alternate" hreflang="uk" href="https://mathparadoxes.com/uk/stein-paradox/">
+<link rel="alternate" hreflang="en" href="https://mathparadoxes.com/stein-paradox/">
+<link rel="alternate" hreflang="x-default" href="https://mathparadoxes.com/stein-paradox/">
+<meta name="theme-color" content="#2A3DD1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="https://mathparadoxes.com/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="Math paradoxes" href="https://mathparadoxes.com/feed.xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Math paradoxes">
+<meta property="og:title" content="Stein&#x27;s paradox: how do you forecast who will sell how much?">
+<meta property="og:description" content="12 new sales reps, a week of calls, each with their own conversion. What forecasts each one&#x27;s quarter best: their own result, the team average, or something else?">
+<meta property="og:url" content="https://mathparadoxes.com/stein-paradox/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="uk_UA">
+<meta property="og:image" content="https://mathparadoxes.com/stein-paradox/og-en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Twelve sales reps and their first-week results. How do you best forecast each one&#x27;s conversion for the quarter?">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Stein&#x27;s paradox: how do you forecast who will sell how much?">
+<meta name="twitter:description" content="12 new sales reps, a week of calls, each with their own conversion. What forecasts each one&#x27;s quarter best: their own result, the team average, or something else?">
+<meta name="twitter:image" content="https://mathparadoxes.com/stein-paradox/og-en.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": ["WebPage", "LearningResource"], "@id": "https://mathparadoxes.com/stein-paradox/#page", "url": "https://mathparadoxes.com/stein-paradox/", "name": "Stein's Paradox: Forecasts Get Better When Pulled Toward the Average", "description": "Each sales rep's own result forecasts worse than that result pulled toward the team average: a third less error. A game, a simulation and business cases.", "inLanguage": "en", "isAccessibleForFree": true, "learningResourceType": ["interactive simulation", "game", "explanation"], "educationalLevel": "advanced", "about": {"@type": "Thing", "name": "Stein's example", "sameAs": "https://en.wikipedia.org/wiki/Stein%27s_example"}, "image": "https://mathparadoxes.com/stein-paradox/og-en.png", "datePublished": "2026-12-14", "dateModified": "2026-12-14", "isPartOf": {"@type": "WebSite", "name": "Math paradoxes", "url": "https://mathparadoxes.com/"}, "author": {"@id": "https://mathparadoxes.com/#author"}, "translationOfWork": {"@id": "https://mathparadoxes.com/uk/stein-paradox/#page"}}, {"@type": "Person", "@id": "https://mathparadoxes.com/#author", "name": "Dmytro Kudrenko", "alternateName": "Дмитро Кудренко", "jobTitle": "Co-founder", "url": "https://mathparadoxes.com/#author", "image": "https://mathparadoxes.com/author.jpg", "worksFor": [{"@type": "Organization", "name": "Stripo", "url": "https://stripo.email/"}, {"@type": "Organization", "name": "Claspo", "url": "https://claspo.io/"}, {"@type": "Organization", "name": "Yespo", "url": "https://yespo.io/"}, {"@type": "Organization", "name": "Reteno", "url": "https://reteno.com/"}, {"@type": "Organization", "name": "eSputnik", "url": "https://esputnik.com/"}]}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Math paradoxes", "item": "https://mathparadoxes.com/"}, {"@type": "ListItem", "position": 2, "name": "Stein's paradox", "item": "https://mathparadoxes.com/stein-paradox/"}]}, {"@type": "FAQPage", "@id": "https://mathparadoxes.com/stein-paradox/#faq", "inLanguage": "en", "mainEntity": [{"@type": "Question", "name": "What is Stein's paradox?", "acceptedAnswer": {"@type": "Answer", "text": "If you estimate three or more quantities at once, each measured with the same random noise, the measurements themselves are not the best estimate. Pull each measurement toward a common point, such as the average of all of them, and the total squared error gets smaller, whatever the true values. Charles Stein proved it in 1956, and in 1961 he and Willard James gave a simple formula."}}, {"@type": "Question", "name": "How much better is the James–Stein estimate?", "acceptedAnswer": {"@type": "Answer", "text": "It depends on how much of the spread in the results is noise. In the puzzle with 12 sales reps, where a week's noise is ±6 points and the true conversions run from 15 to 35%, the total error is 34% smaller than with their own results, and the pulled forecast is more accurate in 88% of weeks. On 1970 baseball data (18 players after 45 at-bats) the error is 3.2 times smaller."}}, {"@type": "Question", "name": "Does the forecast get worse for anyone in particular?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, for the most extreme ones. In the puzzle the forecast for the strongest and the weakest rep is, on average, slightly worse than their own results, and much better for those in the middle. Stein's theorem guarantees a smaller total error, not a smaller error for everyone."}}, {"@type": "Question", "name": "Where is Stein's paradox used in business?", "acceptedAnswer": {"@type": "Answer", "text": "Wherever many similar units are measured on small samples: ratings of products and films with few votes (IMDb's weighted rating), insurance premiums (credibility theory, since 1918), ad creative CTRs, page conversion, new store sales, sales targets, stock covariances in a portfolio (Ledoit and Wolf, 2004)."}}]}]}</script>
+<style>
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; }
+img { max-width: 100%; }
+[hidden] { display: none !important; }
+</style>
+<style>
+/* Layout: same running order as the other pages. The signature object is a dot strip: one row per sales rep,
+   the week's result (blue), the true level (a black tick) and the forecast pulled toward the team average (teal). */
+:root {
+  --tint: #E2ECE8;
+  --paper: #EDEFF5;
+  --surface: #FFFFFF;
+  --ink: #141A30;
+  --muted: #586079;
+  --line: #D3D8E5;
+  --day: #2A3DD1;
+  --day-ink: #F2F4FF;
+  --hit: #DB9500;
+  --hit-soft: #FFF1CF;
+  --own: #5B6FD6;
+  --pull: #0E8A7B;
+  --team: #C98500;
+  --band: #E7EAF3;
+  --loss: #BF3E28;
+  --f-display: "Unbounded", "Arial Black", system-ui, sans-serif;
+  --f-body: "Onest", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --r: 14px;
+}
+:root:not([data-lang="en"]) .en, :root[data-lang="en"] .uk { display: none !important; }
+
+* { box-sizing: border-box; }
+body {
+  background: var(--paper); color: var(--ink);
+  font-family: var(--f-body); font-size: 16px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1080px; margin: 0 auto; }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; line-height: 1.12; letter-spacing: -0.01em; }
+h1 { font-size: clamp(2.1rem, 6vw, 4rem); font-weight: 800; }
+h2 { font-size: clamp(1.45rem, 3.4vw, 2.1rem); font-weight: 800; }
+h3 { font-size: 1.05rem; font-weight: 600; }
+p { margin: 0; }
+.lead { color: var(--muted); max-width: 62ch; font-size: 1.05rem; }
+.mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+a { color: var(--day); }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--hit); outline-offset: 3px; border-radius: 6px; }
+
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-block: 18px 0; }
+.brand { font-family: var(--f-mono); font-size: .78rem; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); }
+.seg button, .seg a { border: 0; background: none; padding: 8px 12px; cursor: pointer; font-size: .88rem; color: var(--ink); text-decoration: none; font-weight: 500; }
+.seg button[aria-pressed="true"], .seg a[aria-current="true"] { background: var(--ink); color: var(--paper); }
+.lang a { padding: 6px 12px; font-weight: 600; font-size: .82rem; }
+
+/* ---------- hero ---------- */
+.hero { padding-block: 48px 40px; display: grid; grid-template-columns: 1.15fr 1fr; gap: 40px; align-items: center; }
+.hero > div { min-width: 0; }
+.hero h1 .q { color: var(--day); }
+.hero h1 .kw { display: block; font-family: var(--f-mono); font-size: .8rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--hit); margin-bottom: 14px; }
+.hero .lead { margin-top: 20px; }
+.odds { display: flex; gap: 12px; margin-top: 24px; flex-wrap: wrap; }
+.odd { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 16px; }
+.odd b { font-family: var(--f-display); font-size: 1.5rem; display: block; line-height: 1.1; color: var(--c, var(--ink)); }
+.odd.sig b { color: var(--signal, #D9318F); }
+.odd > span { font-size: .82rem; color: var(--muted); }
+.hero-cal { display: grid; gap: 10px; }
+.hero-cal .cap { font-family: var(--f-mono); font-size: .76rem; color: var(--muted); min-height: 3.9em; }
+#hero-cv { height: 320px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+
+/* ---------- sections ---------- */
+section.round { padding-block: 56px; border-top: 1px solid var(--line); }
+.round-head { display: grid; gap: 12px; margin-bottom: 28px; }
+.eyebrow { font-family: var(--f-mono); font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--hit); font-weight: 600; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 22px; min-width: 0; }
+.kicker { font-family: var(--f-mono); font-size: .75rem; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+.note { font-size: .84rem; color: var(--muted); }
+.btn { border: 0; border-radius: 10px; padding: 11px 18px; font-weight: 600; cursor: pointer; background: var(--ink); color: var(--paper); font-size: .95rem; }
+.btn.pri { background: var(--day); color: var(--day-ink); }
+.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.btn:hover { filter: brightness(1.08); }
+.btn:disabled { opacity: .45; cursor: default; filter: none; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.controls { display: flex; flex-wrap: wrap; gap: 18px 24px; align-items: end; margin-bottom: 18px; }
+.ctl { display: grid; gap: 6px; font-size: .84rem; color: var(--muted); font-weight: 500; }
+.ctl input[type=range] { width: 320px; max-width: 100%; accent-color: var(--pull); }
+.big { font-family: var(--f-display); font-weight: 800; font-size: clamp(2rem, 5vw, 3rem); line-height: 1.05; }
+.big.sig { color: var(--signal, #D9318F); }
+canvas { display: block; width: 100%; }
+/* a canvas's pixel width must not size the grid column it sits in */
+.stage, .why-grid .card, .esc-text, .ctl { grid-template-columns: minmax(0, 1fr); }
+.stage > * { min-width: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: .8rem; color: var(--muted); margin-top: 10px; }
+.legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.legend > span::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.legend > span.ln::before { width: 3px; height: 12px; border-radius: 0; }
+.legend > span.sq::before { border-radius: 2px; }
+.legend b { font-weight: inherit; }
+
+/* ---------- puzzle ---------- */
+.setup { display: grid; grid-template-columns: 1.45fr 1fr; gap: 24px; align-items: start; }
+.setup > * { min-width: 0; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; border-top: 1px solid var(--line); }
+.steps li { display: grid; grid-template-columns: 34px 1fr; gap: 16px; padding-block: 18px; border-bottom: 1px solid var(--line); }
+.steps li > div { display: grid; gap: 6px; min-width: 0; }
+.steps .n { font-family: var(--f-display); font-weight: 800; font-size: 1.3rem; color: var(--day); line-height: 1.1; }
+.steps p { color: var(--muted); font-size: .95rem; max-width: 60ch; }
+.side { display: grid; gap: 16px; }
+.ask { background: var(--hit-soft); border-color: transparent; display: grid; gap: 10px; }
+.ask .q { font-family: var(--f-display); font-weight: 800; font-size: 1.15rem; line-height: 1.25; text-wrap: balance; }
+.ask p:not(.q) { font-size: .93rem; }
+.rules { margin: 12px 0; padding-left: 20px; display: grid; gap: 6px; font-size: .93rem; }
+.ways { display: grid; gap: 8px; margin-top: 6px; }
+.ways div { border-left: 3px solid var(--c); padding: 2px 0 2px 10px; font-size: .93rem; color: var(--muted); }
+.ways b { color: var(--ink); }
+
+/* ---------- guess ---------- */
+.guess { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.guess > * { min-width: 0; }
+.opts { display: grid; gap: 8px; }
+.opts button { text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 12px 14px; cursor: pointer; display: grid; gap: 2px; }
+.opts button b { font-weight: 700; }
+.opts button span { font-size: .86rem; color: var(--muted); }
+.opts button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: #fff; }
+.opts button[aria-pressed="true"] span { color: #DDE1EC; }
+.reveal { display: grid; gap: 12px; align-content: start; }
+.compare { display: grid; gap: 10px; }
+.crow { display: grid; grid-template-columns: 170px 1fr 52px; gap: 10px; align-items: center; font-size: .88rem; }
+.crow .bar { height: 14px; background: var(--paper); border: 1px solid var(--line); border-radius: 7px; position: relative; overflow: hidden; }
+.crow .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--c); border-radius: 7px; transition: width .6s ease; }
+
+/* ---------- play ---------- */
+.room { display: grid; grid-template-columns: 1.45fr 1fr; gap: 20px; align-items: start; }
+.room > * { min-width: 0; }
+.room .stage { display: grid; gap: 16px; }
+.msg { min-height: 3em; font-weight: 500; }
+.tally { display: grid; gap: 0; }
+.tally div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: .92rem; align-items: baseline; }
+.tally div span { color: var(--muted); }
+.tally div b { font-family: var(--f-mono); font-weight: 600; text-align: right; font-size: 1.15rem; }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; }
+.presets button { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 12px; cursor: pointer; font-size: .86rem; }
+.presets button[aria-pressed="true"] { border-color: var(--pull); background: var(--pull); color: #fff; }
+#play-cv { height: 400px; cursor: crosshair; touch-action: manipulation; }
+
+/* ---------- computation ---------- */
+#sim-chart { height: 300px; }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+.tile { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; min-width: 0; }
+.tile .k { font-size: .82rem; color: var(--muted); }
+.tile .v { font-family: var(--f-display); font-size: 1.35rem; font-weight: 800; line-height: 1.15; color: var(--c, var(--ink)); overflow-wrap: anywhere; }
+.tile .s { font-family: var(--f-mono); font-size: .78rem; color: var(--muted); overflow-wrap: anywhere; }
+
+/* ---------- explanations ---------- */
+.why-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.why-grid .card { display: grid; gap: 14px; align-content: start; }
+.why-grid .wide { grid-column: 1 / -1; }
+.why-grid .card > p { color: var(--muted); font-size: .95rem; }
+#spread-cv { height: 190px; }
+.vs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.vs > div { border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 4px; min-width: 0; }
+.vs b { font-family: var(--f-display); font-size: 1.4rem; color: var(--c, var(--ink)); }
+.vs span { font-size: .84rem; color: var(--muted); }
+.mini-tbl { font-family: var(--f-mono); font-size: .86rem; }
+.mini-tbl td, .mini-tbl th { padding: 6px 8px; }
+
+/* ---------- going further ---------- */
+.esc { display: grid; gap: 20px; }
+.esc-block { display: grid; grid-template-columns: 1.1fr 1fr; gap: 20px; align-items: start; }
+.esc-block > * { min-width: 0; }
+.esc-block .stage { display: grid; gap: 14px; }
+.result-row { display: flex; gap: 22px; flex-wrap: wrap; align-items: end; }
+.result-row > div { min-width: 0; }
+.result-row .k { font-size: .8rem; color: var(--muted); display: block; }
+.result-row b { font-size: 1.45rem; }
+.esc-text { display: grid; gap: 12px; align-content: start; }
+.esc-text p { color: var(--muted); font-size: .95rem; }
+.tbl-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: .78rem; }
+td.num, th.num { font-family: var(--f-mono); text-align: right; white-space: nowrap; }
+tr.hl td { font-weight: 700; }
+
+/* ---------- real data ---------- */
+#me-in { width: 100%; min-height: 84px; font: inherit; font-family: var(--f-mono); font-size: .9rem; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--paper); color: var(--ink); resize: vertical; }
+.me-out td.pull, .bb td.pull { color: var(--pull); font-weight: 600; }
+.bb td.w { color: var(--pull); }
+.bb td.l { color: var(--loss); }
+
+footer { padding-block: 36px 48px; border-top: 1px solid var(--line); color: var(--muted); font-size: .86rem; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+@media (max-width: 860px) {
+  .hero, .setup, .guess, .room, .why-grid, .esc-block { grid-template-columns: 1fr; }
+  .hero { padding-block: 32px 28px; gap: 28px; }
+  section.round { padding-block: 40px; }
+  #hero-cv { height: 300px; }
+}
+@media (max-width: 480px) {
+  .card { padding: 16px; }
+  .crow { grid-template-columns: 112px 1fr 44px; }
+  td, th { padding: 8px 6px; }
+  .tiles { grid-template-columns: 1fr; }
+  .tile .v { font-size: 1.15rem; }
+  .vs { grid-template-columns: 1fr; }
+  #sim-chart { height: 260px; }
+  #play-cv { height: 380px; }
+  table.mini-tbl td, table.mini-tbl th { padding: 6px 4px; font-size: .76rem; }
+  table.mini-tbl th { white-space: normal; letter-spacing: 0; }
+  #sim-tbl td:first-child { min-width: 92px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+</style>
+<link rel="stylesheet" href="https://mathparadoxes.com/site.css?v=79cf45b0">
+</head>
+<body>
+<div class="wrap">
+
+<div class="topbar">
+  <a class="brand" href="https://mathparadoxes.com/" style="text-decoration:none"><svg class="brand-mark" viewBox="0 0 114 90" aria-hidden="true"><path d="M3 84V31A14 14 0 0 1 31 31V84" fill="none" stroke="currentColor" stroke-width="8"/><path d="M43 84V31A14 14 0 0 1 71 31V84" fill="none" stroke="currentColor" stroke-width="8"/><path d="M83 84V31A14 14 0 0 1 111 31V84Z" fill="var(--signal)" stroke="var(--signal)" stroke-width="8" stroke-linejoin="round"/><path d="M0 87H114" stroke="currentColor" stroke-width="8"/></svg>Math paradoxes</a>
+  <nav class="mp-nav" aria-label="Sections" data-t="{&quot;cont&quot;: &quot;Continue&quot;, &quot;course&quot;: &quot;Continue the course&quot;}" data-slug="stein-paradox" data-me="{&quot;s&quot;: &quot;stein-paradox&quot;, &quot;n&quot;: {&quot;uk&quot;: &quot;Парадокс Стейна&quot;, &quot;en&quot;: &quot;Stein&#x27;s paradox&quot;}, &quot;u&quot;: {&quot;uk&quot;: &quot;https://mathparadoxes.com/uk/stein-paradox/&quot;, &quot;en&quot;: &quot;https://mathparadoxes.com/stein-paradox/&quot;}}"><button type="button" class="mp-burger" aria-expanded="false" aria-label="Menu"><i></i><i></i><i></i></button><div class="mp-nav-list"><a class="mp-cont" href="#" hidden>Continue: <b></b></a><a href="https://mathparadoxes.com/#all" aria-current="page">Puzzles</a><a href="https://mathparadoxes.com/courses/">Courses</a><a href="https://mathparadoxes.com/glossary/">Glossary</a><a href="https://mathparadoxes.com/blog/">Blog</a></div><button type="button" class="mp-sx-btn" aria-haspopup="dialog" aria-label="Search" data-src="https://mathparadoxes.com/search.json" data-t="{&quot;btn&quot;: &quot;Search&quot;, &quot;ph&quot;: &quot;A puzzle, course or term&quot;, &quot;all&quot;: &quot;All&quot;, &quot;p&quot;: &quot;Puzzles&quot;, &quot;c&quot;: &quot;Courses&quot;, &quot;g&quot;: &quot;Glossary&quot;, &quot;recent&quot;: &quot;Recently opened&quot;, &quot;try&quot;: &quot;Try&quot;, &quot;none&quot;: &quot;Nothing found. Try another word or&quot;, &quot;every&quot;: &quot;browse all puzzles&quot;, &quot;keys&quot;: &quot;↑↓ choose · Enter open · Esc close&quot;, &quot;solved&quot;: &quot;solved&quot;, &quot;load&quot;: &quot;Loading…&quot;, &quot;fail&quot;: &quot;Couldn&#x27;t load the search. Check your connection.&quot;, &quot;close&quot;: &quot;Close&quot;, &quot;course&quot;: &quot;Course&quot;, &quot;chapter&quot;: &quot;chapter %d of %d&quot;, &quot;glossary&quot;: &quot;Glossary&quot;, &quot;ideas&quot;: [&quot;probability&quot;, &quot;A/B test&quot;, &quot;Monty Hall&quot;, &quot;median&quot;, &quot;interview&quot;, &quot;auction&quot;]}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="mp-sx-lbl">Search</span><kbd>/</kbd></button></nav>
+  <nav class="seg lang" id="lang" aria-label="Мова / Language">
+    <a href="https://mathparadoxes.com/uk/stein-paradox/" hreflang="uk" lang="uk" data-l="uk">UA</a>
+    <a href="https://mathparadoxes.com/stein-paradox/" hreflang="en" lang="en" data-l="en">EN</a>
+  </nav>
+</div>
+
+<header class="hero">
+  <div>
+    <div class="mp-meta"><span class="mp-level"><button type="button" class="mp-level-btn" aria-expanded="false"><span class="mp-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i></span>Advanced</button><span class="mp-level-hint" hidden>Expected value, variance, correlation, logarithms, series<a href="https://mathparadoxes.com/?l=3#all">All puzzles of this level →</a></span></span></div>
+    
+    <h1 class="en"><span class="kw">Stein's paradox</span> 12 new sales reps, one week of calls. <span class="q sp-before">How do you best forecast who will sell how much?</span><span class="q sp-after">Pull each one toward the average: a third less error.</span></h1>
+    
+    
+    <p class="lead en sp-before">Twelve new reps join the sales team. After the first week each has their own call-to-sale conversion: 36% for one, 12% for another. You need to forecast each one's conversion for the quarter to set targets and bonuses and decide who needs coaching. What gives the smallest error: each one's own result, the team average, or something else? Lock in your answer, then check it: feed the model week after week, compute it on a computer and read the explanation.</p>
+    <p class="lead en sp-after">Each rep's own result feels like the most honest forecast: it's their data, nobody else's. But a week is the true level plus luck, and the best and worst weekly results are mostly the luckiest and unluckiest. Pull every result toward the team average by the share the James–Stein formula gives, and the total forecast error drops by 34%. Charles Stein proved in 1956 that such pulling wins for any three or more quantities, even completely unrelated ones.</p>
+    <div class="hero-go sp-before">
+      <a class="btn pri" href="#guess"><span class="en">Make a guess</span></a>
+      <button type="button" class="sp-skip" data-solve><span class="en">Just show me the answer</span></button>
+    </div>
+    <div class="odds sp-after">
+      <div class="odd sig"><b>−34%</b><span><span class="en">error when pulled toward the average</span></span></div>
+      <div class="odd" style="--c:var(--pull)"><b>88%</b><span><span class="en">of weeks the pulled forecast is closer</span></span></div>
+      <div class="odd" style="--c:var(--team)"><b>+10%</b><span><span class="en">error if everyone gets the average</span></span></div>
+    </div>
+  </div>
+  <div class="hero-cal" aria-hidden="true">
+    <canvas id="hero-cv"></canvas>
+    <p class="cap" id="hero-cap"></p>
+  </div>
+</header>
+
+<!-- THE PUZZLE -->
+<section class="round" id="puzzle">
+  <div class="round-head">
+    <span class="eyebrow"><span class="en">The puzzle</span></span>
+    <h2><span class="en">12 reps, one week, a forecast for the quarter</span></h2>
+    
+    <p class="lead en">Business makes decisions like this every day: judging each of many — reps, stores, ad creatives, products — from a small sample. Answer as you would in a meeting.</p>
+  </div>
+  <div class="setup">
+    <ol class="steps">
+      <li><span class="n">1</span><div><h3><span class="en">The first week</span></h3>
+        
+        <p class="en">Each of the 12 reps made 45 calls. Conversion to a sale came out different for each: from 12 to 36%. Each one's true conversion (what they will show over the quarter) is unknown.</p></div></li>
+      <li><span class="n">2</span><div><h3><span class="en">A forecast for each one</span></h3>
+        
+        <p class="en">The forecast feeds the quarter's targets, bonuses and the decision on who gets coaching. The error is counted like this: for each rep, the difference between the forecast and the quarterly conversion, squared, summed over all 12.</p></div></li>
+      <li><span class="n">3</span><div><h3><span class="en">Three ways</span></h3>
+        <div class="ways">
+          <div style="--c:var(--own)"><b class="en">Own result.</b> <span class="en">Each forecast equals that rep's conversion for the week.</span></div>
+          <div style="--c:var(--team)"><b class="en">Team average.</b> <span class="en">Everyone gets the same forecast: the average conversion of the 12.</span></div>
+          <div style="--c:var(--pull)"><b class="en">Pulled result.</b> <span class="en">The own result moved toward the team average. How far is set by the James–Stein formula: the closer the results are to each other, compared with a week's noise, the further.</span></div>
+        </div></div></li>
+      <li><span class="n">4</span><div><h3><span class="en">The question</span></h3>
+        
+        <p class="en">Which way gives the smallest total forecast error for the quarter?</p></div></li>
+    </ol>
+    <div class="side">
+      <div class="card ask sp-after">
+        <span class="kicker"><span class="en">Intuition says</span></span>
+        <p class="q"><span class="en">"Your own result is data about you. Mixing it with other people's only spoils the forecast"</span></p>
+        
+        <p class="en">In fact the pulled result gives 34% less error. A week's result is the true level plus luck. The best and worst weekly results are mostly the luckiest and unluckiest, so it pays to move them toward the middle. And one average for everyone is worse even than the own results: it wipes out real differences between people.</p>
+      </div>
+      <div class="card">
+        <h3><span class="en">What we assume</span></h3>
+        
+        <ul class="rules en">
+          <li>The reps' true conversions differ: from 15 to 35%.</li>
+          <li>A week's result = the true conversion + random noise. The noise is the same for everyone: usually within ±6 points. That is roughly how conversion from 45 calls wobbles.</li>
+          <li>The reps don't affect each other. A quarter has so many calls that the quarterly conversion is practically the true one.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ROUND 1: guess -->
+<section class="round" id="guess">
+  <div class="round-head">
+    <span class="eyebrow"><span class="en">Round 1 · Guess</span></span>
+    <h2><span class="en">Which forecast errs least?</span></h2>
+    
+    <p class="lead en">Pick one option. The error is the sum of squared misses over all 12 reps, averaged over many weeks.</p>
+  </div>
+  <div class="guess">
+    <div class="card" style="display:grid;gap:16px;align-content:start">
+      <span class="note"><span class="en">The smallest total error for the quarter comes from…</span></span>
+      <div class="opts" id="g-opts"></div>
+    </div>
+    <div class="card reveal" id="guess-out">
+      
+      <p class="note en">Your answer will be compared with the right one here.</p>
+    </div>
+  </div>
+  <div class="mp-hints sp-before">
+    <span class="kicker">Hints</span>
+    <p class="mp-hints-intro">Hard to decide? Open the hints one at a time: the easy one first, then stronger ones.</p>
+    <ol class="mp-hints-list">
+    <li class="mp-hint" tabindex="-1" hidden><span class="mp-hint-n">1</span><p>A week's result = the true level + luck. Which managers most likely had the most luck, good or bad?</p></li>
+    <li class="mp-hint" tabindex="-1" hidden><span class="mp-hint-n">2</span><p>Compare the spread of the weekly results with the spread of the true levels. Which is bigger, and why?</p></li>
+    <li class="mp-hint" tabindex="-1" hidden><span class="mp-hint-n">3</span><p>Each person's own result errs because of noise, the team average because people differ. Could you take a little from each?</p></li>
+    </ol>
+    <button type="button" class="btn ghost mp-hint-next" data-labels="[&quot;Show hint 1 of 3 · easy&quot;, &quot;Show hint 2 of 3 · medium&quot;, &quot;Show hint 3 of 3 · strong&quot;]">Show hint 1 of 3 · easy</button>
+  </div>
+<script>
+(function () {
+  var box = document.querySelector(".mp-hints"), KEY = "mp-hints:" + "stein-paradox";
+  if (!box) return;
+  var items = [].slice.call(box.querySelectorAll(".mp-hint")), btn = box.querySelector(".mp-hint-next");
+  var labels = JSON.parse(btn.getAttribute("data-labels")), open = 0;
+  try { open = Math.min(items.length, +localStorage.getItem(KEY) || 0); } catch (e) {}
+  function show() {
+    items.forEach(function (li, i) { li.hidden = i >= open; });
+    btn.hidden = open >= items.length;
+    if (!btn.hidden) btn.textContent = labels[open];
+  }
+  btn.addEventListener("click", function () {
+    open++; show();
+    try { localStorage.setItem(KEY, open); } catch (e) {}
+    items[open - 1].focus();
+  });
+  show();
+})();
+</script>
+  <div class="mp-poll sp-after" aria-live="polite" hidden></div>
+<script>
+(function () {
+  var API = "https://mathparadoxes-stats.dmitry-kudrenko.workers.dev/", SLUG = "stein-paradox", RULE = {"right": ["pull"]}, MIN = 30, T = {"kicker": "How others answer", "all": "Answers so far: {n}. {p} of them are right.", "yes": "You are among those who got it.", "no": "Don't worry: intuition fails most people here.", "bar": "right", "note": "Only the first answer from each browser counts, given before it saw the solution. Anonymous."}, KEY = "mp-voted:" + SLUG;
+  var box = document.querySelector(".mp-poll"), d = document.documentElement, en = d.dataset.lang === "en";
+  if (!box || !window.fetch) return;
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function key(g) {
+    if (Array.isArray(g)) return g.map(key).join("|");
+    return typeof g === "number" && isFinite(g) ? String(+g.toPrecision(4)) : String(g);
+  }
+  function inRange(r, k) { var x = +k; return Array.isArray(r) ? x >= r[0] && x <= r[1] : r === k; }
+  function right(k) {
+    if (RULE.each) { var p = k.split("|"); return p.length === RULE.each.length && RULE.each.every(function (r, i) { return inRange(r, p[i]); }); }
+    return RULE.right.some(function (r) { return inRange(r, k); });
+  }
+  function fmt(x) { return x.toLocaleString(en ? "en-US" : "uk-UA"); }
+  function show(data, mine) {
+    // "crowd" pages have no right answer: they get the raw counts and draw their own block
+    if (RULE.crowd) { document.dispatchEvent(new CustomEvent("mp-crowd", { detail: { k: data.k || {}, mine: mine } })); return; }
+    var n = 0, ok = 0;
+    Object.keys(data.k || {}).forEach(function (k) { n += data.k[k]; if (right(k)) ok += data.k[k]; });
+    if (n < MIN) return;
+    var p = Math.round(100 * ok / n), html = '<span class="kicker">' + T.kicker + '</span>';
+    html += "<p>" + T.all.replace("{n}", fmt(n)).replace("{p}", '<b class="mp-poll-p">' + p + "%</b>") +
+        (mine ? " " + (right(mine) ? T.yes : T.no) : "") + "</p>" +
+        '<div class="mp-poll-bar" role="img" aria-label="' + p + "% " + T.bar + '"><i style="width:' + p + '%"></i></div>';
+    box.innerHTML = html + '<p class="mp-poll-note">' + T.note + "</p>";
+    box.hidden = false;
+  }
+  function load(mine) {
+    fetch(API + "?s=" + encodeURIComponent(SLUG)).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (j) show(j, mine); }).catch(function () {});
+  }
+  // a browser that already saw the answer (before this feature, or via "show the answer") only reads the stats
+  if (d.classList.contains("solved") && !get(KEY)) set(KEY, "seen");
+  document.addEventListener("solved", function (e) {
+    var g = e.detail && e.detail.guess;
+    if (get(KEY) || g === undefined || g === null || window.mpNoTrack || d.classList.contains("rounds-open")) { if (!get(KEY)) set(KEY, "seen"); load(); return; }
+    var k = key(g), h = Math.min(9, Math.max(0, parseInt(get("mp-hints:" + SLUG), 10) || 0));
+    set(KEY, "1");
+    fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ s: SLUG, k: k, h: h }) })
+      .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j) show(j, k); }).catch(function () {});
+  });
+  if (d.classList.contains("solved")) load();
+})();
+</script>
+</section>
+
+<!-- rounds 2–5 and the facts give the answer away, so they open only after a guess, "go on", or "always show all rounds" -->
+<section class="round sp-gate" id="next">
+  <div class="card gate">
+    <span class="kicker"><span class="en">Next: the solution</span></span>
+    <h3><span class="en">Next comes the explanation, with spoilers</span></h3>
+    
+    <p class="en">The next rounds run weeks of sales: you run them yourself, the computer runs a hundred thousand, and then come the explanation and business cases. Answer round 1 first, or go on?</p>
+    <div class="actions"><a class="btn pri" href="#guess"><span class="en">Answer round 1</span></a><button type="button" class="btn ghost" data-solve><span class="en">Go on</span></button></div>
+    <button type="button" class="sp-skip" data-rounds="open"><span class="en">Always show all rounds, I don't mind spoilers</span></button>
+  </div>
+</section>
+
+<div class="sp-rounds">
+<p class="note rounds-on"><span class="en">You chose to always show all rounds.</span> <button type="button" class="sp-skip" data-rounds="gate"><span class="en">Hide them until I answer</span></button></p>
+
+<!-- ROUND 2: play -->
+<section class="round" id="game">
+  <div class="round-head">
+    <span class="eyebrow"><span class="en">Round 2 · Try it yourself</span></span>
+    <h2><span class="en">Try to make Stein lose</span></h2>
+    
+    <p class="lead en">You know the true conversions (black ticks); the model doesn't. Each week it sees only the results (blue dots) and pulls them toward the average (teal). Which are closer to the black ticks? Pick a team, or click in a rep's row to give them any true conversion, and look for a team where pulling loses.</p>
+  </div>
+  <div class="room">
+    <div class="card stage">
+      <div class="presets" id="play-presets"></div>
+      <canvas id="play-cv" role="img" aria-label="Результати тижня і підтягнуті прогнози"></canvas>
+      <div class="legend">
+        <span class="ln" style="--c:var(--ink)"><b class="en">true conversion</b></span>
+        <span style="--c:var(--own)"><b class="en">the week's result</b></span>
+        <span style="--c:var(--pull)"><b class="en">pulled forecast</b></span>
+        <span class="ln" style="--c:var(--team)"><b class="en">team average</b></span>
+      </div>
+      <div class="actions">
+        <button class="btn pri" id="play-one"><span class="en">A new week</span></button>
+        <button class="btn" id="play-100"><span class="en">100 more weeks</span></button>
+        <button class="btn ghost" id="play-reset"><span class="en">Start over</span></button>
+      </div>
+      <p class="msg" id="play-msg" aria-live="polite"></p>
+    </div>
+    <div class="card">
+      <h3 style="margin-bottom:10px"><span class="en">The week log</span></h3>
+      <div class="tally" id="play-tally"></div>
+      <p class="note" style="margin-top:14px"><span class="en">The miss is how far a forecast is, typically, from the true conversion, in percentage points. "Pull strength" is the share of the way to the average the formula went this week.</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- ROUND 3: computation -->
+<section class="round" id="sim">
+  <div class="round-head">
+    <span class="eyebrow"><span class="en">Round 3 · Computation</span></span>
+    <h2><span class="en">A hundred thousand weeks for five different teams</span></h2>
+    
+    <p class="lead en">The computer runs 100,000 weeks for each team from round 2 and adds up the error of the three ways. The own result is set to 100: a smaller number means less error. The chart shows how the forecast errs for each rep of the chosen team.</p>
+  </div>
+  <div class="card">
+    <div class="controls">
+      <div class="ctl"><span><span class="en">Team</span></span><div class="presets" id="sim-n"></div></div>
+      <button class="btn pri" id="sim-run"><span class="en">Run again</span></button>
+    </div>
+    <canvas id="sim-chart" role="img" aria-label="Помилка прогнозу для кожного менеджера"></canvas>
+    <div class="legend">
+      <span class="sq" style="--c:var(--own)"><b class="en">own result</b></span>
+      <span class="sq" style="--c:var(--pull)"><b class="en">pulled forecast</b></span>
+    </div>
+    <div class="tiles">
+      <div class="tile" style="--c:var(--pull)"><div class="k"><span class="en">Pulled forecast's error</span></div><div class="v mono" id="t-js">–</div><div class="s" id="t-js-s"></div></div>
+      <div class="tile" style="--c:var(--team)"><div class="k"><span class="en">Error of one average for all</span></div><div class="v mono" id="t-team">–</div><div class="s" id="t-team-s"></div></div>
+      <div class="tile"><div class="k"><span class="en">Your answer</span></div><div class="v mono" id="t-you" style="font-size:1.05rem">–</div><div class="s" id="t-you-s"></div></div>
+    </div>
+    <h3 style="margin:24px 0 12px"><span class="en">Every team</span></h3>
+    <div class="tbl-wrap"><table class="mini-tbl" id="sim-tbl"></table></div>
+    <p class="note" style="margin-top:12px" id="sim-note"></p>
+  </div>
+  <p class="note mp-code-wait sp-before">Once you answer, the simulation code appears here so you can run it yourself.</p>
+  <details class="card mp-code sp-after">
+    <summary><b>Check it yourself in code</b></summary>
+    <p class="note">The same simulation, short and with no libraries. Run the JavaScript in your browser console (F12) or in Node; the Python needs only the standard library.</p>
+    <div class="mp-code-file"><div class="mp-code-head"><span>JavaScript</span><button type="button" class="btn ghost mp-code-copy" data-k="js" data-done="Copied">Copy</button></div><pre><code>// 12 reps with true conversions from 15 to 35%. A week&#x27;s result = the true conversion + noise of ±6 points.
+// We compare the total squared error: the own result versus the result pulled toward the average (James–Stein).
+const T = [27, 19, 33, 23, 15, 29, 25, 21, 35, 17, 31, 25], NOISE = 6, N = 100000, p = T.length;
+const gauss = () =&gt; { let u = 0; while (!u) u = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random()); };
+let own = 0, pulled = 0, wins = 0;
+for (let w = 0; w &lt; N; w++) {
+  const x = T.map(t =&gt; t + NOISE * gauss());
+  const m = x.reduce((a, b) =&gt; a + b) / p;
+  const S = x.reduce((s, v) =&gt; s + (v - m) ** 2, 0);
+  const B = Math.min(1, (p - 3) * NOISE * NOISE / S);  // share of the way to the average
+  let a = 0, c = 0;
+  for (let i = 0; i &lt; p; i++) { a += (x[i] - T[i]) ** 2; c += (m + (1 - B) * (x[i] - m) - T[i]) ** 2; }
+  own += a; pulled += c; if (c &lt; a) wins++;
+}
+console.log(&#x27;Pulled error, own = 100:&#x27;, (100 * pulled / own).toFixed(1));
+console.log(&#x27;Pulled closer in weeks:&#x27;, (100 * wins / N).toFixed(1) + &#x27;%&#x27;);
+</code></pre></div>
+    <div class="mp-code-file"><div class="mp-code-head"><span>Python</span><button type="button" class="btn ghost mp-code-copy" data-k="py" data-done="Copied">Copy</button></div><pre><code># 12 reps with true conversions from 15 to 35%. A week&#x27;s result = the true conversion + noise of ±6 points.
+# We compare the total squared error: the own result versus the result pulled toward the average (James–Stein).
+import random
+
+T, NOISE, N = [27, 19, 33, 23, 15, 29, 25, 21, 35, 17, 31, 25], 6, 100000
+p = len(T)
+own = pulled = wins = 0
+for _ in range(N):
+    x = [t + random.gauss(0, NOISE) for t in T]
+    m = sum(x) / p
+    S = sum((v - m) ** 2 for v in x)
+    B = min(1, (p - 3) * NOISE ** 2 / S)  # share of the way to the average
+    a = sum((v - t) ** 2 for v, t in zip(x, T))
+    c = sum((m + (1 - B) * (v - m) - t) ** 2 for v, t in zip(x, T))
+    own += a
+    pulled += c
+    wins += c &lt; a
+print(&quot;Pulled error, own = 100:&quot;, f&quot;{100 * pulled / own:.1f}&quot;)
+print(&quot;Pulled closer in weeks:&quot;, f&quot;{100 * wins / N:.1f}%&quot;)
+</code></pre></div>
+  </details>
+<script>
+(function () {
+  var API = "https://mathparadoxes-stats.dmitry-kudrenko.workers.dev/", SLUG = "stein-paradox", d = document.querySelector(".mp-code");
+  if (!d) return;
+  function count(k) {
+    var off = !!window.mpNoTrack;
+    if (!API || off || !window.fetch) return;
+    fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ s: "mp-code", k: SLUG + "." + k, h: 0 }) }).catch(function () {});
+  }
+  d.addEventListener("toggle", function () { if (d.open) count("open"); });
+  [].forEach.call(d.querySelectorAll(".mp-code-copy"), function (b) {
+    var label = b.textContent;
+    b.addEventListener("click", function () {
+      var el = b.closest(".mp-code-file").querySelector("code");
+      // without clipboard access the code gets selected, ready for Ctrl+C
+      function select() { var r = document.createRange(), s = getSelection(); r.selectNodeContents(el); s.removeAllRanges(); s.addRange(r); }
+      if (navigator.clipboard) navigator.clipboard.writeText(el.textContent).then(function () {
+        b.textContent = b.dataset.done; setTimeout(function () { b.textContent = label; }, 1500);
+      }, select);
+      else select();
+      count("copy." + b.dataset.k);
+    });
+  });
+})();
+</script>
+</section>
+
+<!-- ROUND 4: explanations -->
+<section class="round" id="why">
+  <div class="round-head">
+    <span class="eyebrow"><span class="en">Round 4 · Explanations</span></span>
+    <h2><span class="en">Noise inflates the differences, and Stein squeezes them back</span></h2>
+    
+    <p class="lead en">An own result is honest on <a href="https://mathparadoxes.com/glossary/median-vs-mean/" class="mp-term" data-term="mean" aria-expanded="false">average</a>: it doesn't overrate or underrate anyone in particular. But taken together the week's results are spread wider than the true levels, because noise adds its own spread. Pulling toward the average squeezes out that extra spread.</p>
+  </div>
+  <div class="mp-layer" data-layer="easy">
+    <div class="mp-layer-head"><span class="mp-layer-name">In plain words</span><span class="mp-layer-desc">pictures, analogies, small numbers</span><button type="button" class="mp-layer-hide">Hide on all puzzles</button></div>
+    <p class="mp-layer-stub">“In plain words” is hidden on all puzzles. <button type="button" class="mp-layer-show">Show</button></p>
+  <div class="why-grid">
+
+    <div class="card">
+      <span class="kicker"><span class="en">Stars of the week</span></span>
+      <h3><span class="en">The best result of the week is mostly the luckiest</span></h3>
+      <canvas id="spread-cv" role="img" aria-label="Справжні конверсії і результати тижня"></canvas>
+      
+      <p class="en">At the top are the true conversions of the 12 reps, 15 to 35%. Below are one week's results: spread much wider. Whoever showed 40% is most likely a strong rep who was also lucky. So the forecast "they'll do 40%" is too high, and "whoever showed 10% will do 10%" too low. It's more honest to move both toward the middle.</p>
+      <p class="note"><span class="en">This is the core of the puzzle, though not the whole story: why move by exactly this much, why it works even for unrelated quantities, and who loses out, comes next.</span></p>
+    </div>
+
+    <div class="card">
+      <span class="kicker"><span class="en">Two advisers</span></span>
+      <h3><span class="en">Why not just the average for everyone</span></h3>
+      <div class="vs">
+        <div style="--c:var(--own)"><span><span class="en">own</span></span><b>100</b><span><span class="en">errs from noise</span></span></div>
+        <div style="--c:var(--team)"><span><span class="en">average for all</span></span><b>110</b><span><span class="en">from people's differences</span></span></div>
+        <div style="--c:var(--pull)"><span><span class="en">pulled</span></span><b>66</b><span><span class="en">a little of each</span></span></div>
+      </div>
+      
+      <p class="en">Picture two advisers. The first knows this particular rep but has seen them for only a week, so they err from noise. The second knows the whole team but nothing about the person, so they err because people differ. Here they err almost equally (100 and 110), and the best advice is a weighted blend, somewhere in between. Stein's formula works out the proportion by itself, from the week's results alone.</p>
+    </div>
+
+    <div class="card wide">
+      <span class="kicker"><span class="en">The price</span></span>
+      <h3><span class="en">Better in total, but not for everyone</span></h3>
+      
+      <p class="en">Pulling wins on the total, not on every row. Round 3 shows it: for the reps in the middle (21–29%) the error almost halves, while for the strongest (35%) and the weakest (15%) it rises slightly on average. A real star really does keep it up longer than the formula believes, and the formula underrates them a little. And if one person on the team is nothing like the others (round 2, "One star"), their forecast gets much worse, even though Stein still wins on the total.</p>
+      
+      <p class="en">That's why business uses the pulled forecast for targets, budgets and rankings, where the overall accuracy matters. Hunting for real stars and real failures is a separate job: done with more data, not by throwing out the formula.</p>
+    </div>
+
+  </div>
+  </div>
+  <div class="mp-layer" data-layer="strict">
+    <div class="mp-layer-head"><span class="mp-layer-name">Rigorous</span><span class="mp-layer-desc">tables, charts, formulas</span><button type="button" class="mp-layer-hide">Hide on all puzzles</button></div>
+    <p class="mp-layer-stub">“Rigorous” is hidden on all puzzles. <button type="button" class="mp-layer-show">Show</button></p>
+  <div class="why-grid">
+
+    <div class="card">
+      <span class="kicker"><span class="en">How far to pull</span></span>
+      <h3><span class="en">The share of noise in the spread of results</span></h3>
+      
+      <p class="en">The <a href="https://mathparadoxes.com/glossary/variance/" class="mp-term" data-term="variance" aria-expanded="false">variance</a> of the weekly results is the variance of the true levels plus the variance of the noise. Here the true levels spread about ±6 points and the noise is ±6 too, so noise makes up about half the spread. So a result should move roughly halfway to the average.</p>
+      
+      <p class="en">The formula doesn't know the true levels and estimates the share of noise from what it sees: the known noise variance (6² = 36) divided by the spread of the results around their average. When the week's results are bunched, nearly all the spread is noise and the formula pulls hard. When they are far apart, it barely touches them. Here it goes 44% of the way on average.</p>
+    </div>
+
+    <div class="card">
+      <span class="kicker"><span class="en">A table</span></span>
+      <h3><span class="en">The more alike the people, the bigger the gain</span></h3>
+      <div class="tbl-wrap">
+        <table class="mini-tbl">
+          <thead><tr><th><span class="en">team</span></th><th class="num"><span class="en">avg for all</span></th><th class="num"><span class="en">Stein</span></th></tr></thead>
+          <tbody>
+            <tr><td><span class="en">all 25%</span></td><td class="num">8</td><td class="num">19</td></tr>
+            <tr class="hl"><td><span class="en">15–35% (puzzle)</span></td><td class="num">110</td><td class="num" style="color:var(--signal,#D9318F)">66</td></tr>
+            <tr><td><span class="en">two groups, 15 and 35%</span></td><td class="num">286</td><td class="num">83</td></tr>
+            <tr><td><span class="en">one star at 80%</span></td><td class="num">650</td><td class="num">92</td></tr>
+            <tr><td><span class="en">10–90%</span></td><td class="num">1&nbsp;754</td><td class="num">97</td></tr>
+          </tbody>
+        </table>
+      </div>
+      
+      <p class="en">The own result is 100 everywhere. "Average for all" is brilliant one moment (when everyone is the same) and a disaster the next. Stein is never worse than 100: when people are alike it almost becomes the average, and when they're very different it almost leaves the own results alone.</p>
+    </div>
+
+    <div class="card wide">
+      <span class="kicker"><span class="en">For formula lovers</span></span>
+      <h3><span class="en">The James–Stein estimate toward the mean</span></h3>
+      <div class="fx">
+        <div class="fx-row">
+          <p class="fx-cap"><span class="en">p results xᵢ, each = the true θᵢ + normal noise with known variance σ². x̄ is their average, S the sum of squared deviations from it. Each result moves toward x̄ by the share B (at most 1).</span></p>
+          <math display="block"><msub><mover><mi>θ</mi><mo>^</mo></mover><mi>i</mi></msub><mo>=</mo><mover><mi>x</mi><mo>¯</mo></mover><mo>+</mo><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>B</mi><mo stretchy="false">)</mo><mo stretchy="false">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mover><mi>x</mi><mo>¯</mo></mover><mo stretchy="false">)</mo><mo>,</mo><mspace width="1em"/><mi>B</mi><mo>=</mo><mfrac><mrow><mo stretchy="false">(</mo><mi>p</mi><mo>−</mo><mn>3</mn><mo stretchy="false">)</mo><msup><mi>σ</mi><mn>2</mn></msup></mrow><mrow><mo>∑</mo><msup><mrow><mo stretchy="false">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mover><mi>x</mi><mo>¯</mo></mover><mo stretchy="false">)</mo></mrow><mn>2</mn></msup></mrow></mfrac></math>
+        </div>
+        <div class="fx-row">
+          <p class="fx-cap"><span class="en">The expected total error of the own results is pσ². For the pulled ones it is smaller by a positive amount for any θ, as soon as p ≥ 4 (toward a point chosen in advance, as soon as p ≥ 3).</span></p>
+          <math display="block"><mi>E</mi><mo>∑</mo><msup><mrow><mo stretchy="false">(</mo><msub><mover><mi>θ</mi><mo>^</mo></mover><mi>i</mi></msub><mo>−</mo><msub><mi>θ</mi><mi>i</mi></msub><mo stretchy="false">)</mo></mrow><mn>2</mn></msup><mo>≤</mo><mi>p</mi><msup><mi>σ</mi><mn>2</mn></msup><mo>−</mo><msup><mrow><mo stretchy="false">(</mo><mi>p</mi><mo>−</mo><mn>3</mn><mo stretchy="false">)</mo></mrow><mn>2</mn></msup><msup><mi>σ</mi><mn>4</mn></msup><mi>E</mi><mfrac><mn>1</mn><mi>S</mi></mfrac><mo>&lt;</mo><mrow class="hl"><mi>p</mi><msup><mi>σ</mi><mn>2</mn></msup></mrow></math>
+        </div>
+        <div class="fx-row">
+          <p class="fx-cap"><span class="en">In the puzzle p = 12, σ² = 36: own results give 432, the average for all gives the sum of squared deviations of the true levels (440) plus the error of the average itself (36) = 476, and the pulled ones about 284.</span></p>
+          <math display="block"><mfrac><mn>284</mn><mn>432</mn></mfrac><mo>≈</mo><mn class="en">0.66</mn><mo>,</mo><mspace width="1em"/><mfrac><mn>476</mn><mn>432</mn></mfrac><mo>≈</mo><mn class="en">1.10</mn></math>
+        </div>
+      </div>
+      
+      <p class="en">Capping <span class="vl">B</span> ≤ 1 (the so-called positive part) stops the formula from jumping past the average when the results happen to be tightly bunched. This version is slightly better still than the original James–Stein formula, and every calculation on this page uses it.</p>
+    </div>
+
+  </div>
+  </div>
+  <div class="mp-layer" data-layer="deep">
+    <div class="mp-layer-head"><span class="mp-layer-name">Deeper</span><span class="mp-layer-desc">generalisations, theory, history</span><button type="button" class="mp-layer-hide">Hide on all puzzles</button></div>
+    <p class="mp-layer-stub">“Deeper” is hidden on all puzzles. <button type="button" class="mp-layer-show">Show</button></p>
+  <div class="why-grid">
+
+    <div class="card">
+      <span class="kicker"><span class="en">The real paradox</span></span>
+      <h3><span class="en">Even completely unrelated quantities</span></h3>
+      
+      <p class="en">Reps from one team are alike, so pulling toward their average looks like plain common sense. The shock is that Stein's theorem needs no likeness at all. It works even if you estimate together the US wheat yield, the number of Wimbledon spectators and the weight of a candy bar (Wikipedia's example). If each is measured with the same noise, pulling all three toward any point chosen in advance lowers the total expected error.</p>
+      
+      <p class="en">The secret is that the guarantee covers only the sum. The gain on some quantities outweighs the loss on others, and the formula turns cautious by itself when the quantities lie far apart: then it moves almost nothing, and the gain is almost zero. For unrelated quantities it is usually tiny; for similar business units, large.</p>
+    </div>
+
+    <div class="card">
+      <span class="kicker"><span class="en">Why from three</span></span>
+      <h3><span class="en">A drunk man and a drunk bird</span></h3>
+      
+      <p class="en">For one or two quantities the measurements themselves can't be improved in a way that wins for any true values. For three, they can. In 1971 Lawrence Brown tied this boundary to <a href="https://mathparadoxes.com/glossary/random-walk/" class="mp-term" data-term="random-walk" aria-expanded="false">random walks</a>: the ordinary estimate can't be improved exactly when Brownian motion in that dimension keeps coming back to the start. On a line and in a plane it does; in space it doesn't.</p>
+      
+      <p class="en">It is the same result of Pólya's from 1921 that Kakutani reportedly summed up like this: a drunk man always finds his way home, but a drunk bird may get lost for good. Pulling toward the average of them all, as in the puzzle, "spends" one dimension on estimating the average itself, so there the boundary is 4, not 3.</p>
+    </div>
+
+    <div class="card wide">
+      <span class="kicker"><span class="en">History</span></span>
+      <h3><span class="en">From insurance premiums to empirical Bayes</span></h3>
+      
+      <p class="en">Practitioners pulled estimates toward the average long before Stein. Since 1918 (Whitney's paper on experience rating), insurance actuaries have set a premium as a weighted blend of a client's own history and the rate for their class: credibility theory. In 1956 Herbert Robbins called this approach empirical Bayes: the "prior" knowledge about the group is taken from the data itself.</p>
+      
+      <p class="en">Stein added an astonishing guarantee. Pulling wins not only when the quantities really are alike and we guessed the model right, but always, in total, for three or more. That's why the idea now sits behind regularisation in machine learning, hierarchical models in A/B tests and risk estimates in portfolios.</p>
+    </div>
+
+  </div>
+  </div>
+
+<script>
+(function run() {
+  if (document.readyState === "loading") return document.addEventListener("DOMContentLoaded", run);
+  var API = "https://mathparadoxes-stats.dmitry-kudrenko.workers.dev/", SLUG = "stein-paradox" + "-layer", KEY = "mp-layers-hidden";
+  var layers = [].slice.call(document.querySelectorAll(".mp-layer"));
+  if (!layers.length) return;
+  function get() { try { return (localStorage.getItem(KEY) || "").split(" ").filter(Boolean); } catch (e) { return []; } }
+  function put(a) { try { localStorage.setItem(KEY, a.join(" ")); } catch (e) {} }
+  function paint() { var h = get(); layers.forEach(function (l) { l.classList.toggle("off", h.indexOf(l.dataset.layer) >= 0); }); }
+  function count(k) {
+    var off = !!window.mpNoTrack;
+    if (!API || off || !window.fetch) return;
+    fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ s: SLUG, k: k, h: 0 }) }).catch(function () {});
+  }
+  layers.forEach(function (l) {
+    var name = l.dataset.layer;
+    l.querySelector(".mp-layer-hide").addEventListener("click", function () {
+      var h = get(); if (h.indexOf(name) < 0) { h.push(name); put(h); count("hide." + name); } paint();
+    });
+    l.querySelector(".mp-layer-show").addEventListener("click", function () {
+      put(get().filter(function (x) { return x !== name; })); count("show." + name); paint();
+      window.dispatchEvent(new Event("resize"));  // charts drawn while the layer was hidden had no width
+    });
+  });
+  paint();
+})();
+</script>
+</section>
+
+<!-- ROUND 5: going further -->
+<section class="round" id="more">
+  <div class="round-head">
+    <span class="eyebrow"><span class="en">Round 5 · Going further</span></span>
+    <h2><span class="en">How many people, how different, and where it shows up in business</span></h2>
+    
+    <p class="lead en">First let's see what the gain depends on. Then when pulling helps and when it hurts, and what it looks like in ratings, advertising and sales.</p>
+  </div>
+  <div class="esc">
+    <div class="esc-block">
+      <div class="card stage">
+        <span class="kicker"><span class="en">The maths</span></span>
+        <h3><span class="en">Your own team</span></h3>
+        <label class="ctl" for="gen-n"><span><span class="en">Reps:</span> <b class="mono" id="gen-nv"></b></span><input type="range" id="gen-n" min="1" max="40" step="1" value="12"></label>
+        <label class="ctl" for="gen-s"><span><span class="en">How different the true conversions are: ±</span><b class="mono" id="gen-sv"></b></span><input type="range" id="gen-s" min="0" max="30" step="1" value="6"></label>
+        <div class="result-row">
+          <div><span class="k"><span class="en">Stein</span></span><b class="big mono" id="gen-p" style="color:var(--pull)"></b></div>
+          <div><span class="k"><span class="en">Average for all</span></span><b class="big mono" id="gen-m" style="color:var(--team)"></b></div>
+        </div>
+        <p class="note" id="gen-txt"></p>
+      </div>
+      <div class="card esc-text">
+        <span class="kicker"><span class="en">The maths</span></span>
+        <h3><span class="en">More people and smaller differences mean a bigger gain</span></h3>
+        
+        <p class="en">A week's noise is always ±6 points here, and the own result is 100. Stein's gain grows with the number of people: it's easier for the formula to tell noise from real differences. And it grows when people are alike: then a bigger share of the spread is noise. With 1–3 reps, the formula toward the shared average does nothing: with so few, there's no guarantee.</p>
+        
+        <p class="en">What matters most for business: the gain isn't set by company size but by the ratio of noise to real differences. A week of 45 calls is noisy. A quarter of a thousand isn't, and then the formula barely moves the results.</p>
+      </div>
+    </div>
+
+    <div class="card esc-text">
+      <span class="kicker"><span class="en">The logic</span></span>
+      <h3><span class="en">When to pull and when not to</span></h3>
+      <div class="tiles" style="margin-top:4px">
+        <div class="tile" style="--c:var(--pull)"><div class="k"><span class="en">Many similar units, small samples</span></div><div class="v mono"><span class="en">pull</span></div><div class="s"><span class="en">reps, creatives, stores, products</span></div></div>
+        <div class="tile" style="--c:var(--team)"><div class="k"><span class="en">Big samples or unequal noise</span></div><div class="v mono"><span class="en">pull less</span></div><div class="s"><span class="en">weight by each one's amount of data</span></div></div>
+        <div class="tile" style="--c:var(--loss)"><div class="k"><span class="en">You must find the anomaly</span></div><div class="v mono"><span class="en">don't pull</span></div><div class="s"><span class="en">fraud, a breakdown, one star</span></div></div>
+      </div>
+      
+      <p class="en">The theorem guarantees a smaller total error when the noise is the same for all. If one store has 30 customers and another 3,000, the noise differs, and each is pulled toward the average according to how little data there is on it: that's what insurers, IMDb and the calculator below in "Real data" do. And when the goal is to find a rare exception (a fraudster, a broken server, a true sales genius), pulling hides it, and then you look at the raw data, correcting for how many candidates you went through.</p>
+    </div>
+
+    <div class="card">
+      <span class="kicker"><span class="en">In practice</span></span>
+      <h3><span class="en">Four business decisions where pulling pays</span></h3>
+      <p class="note" style="margin:6px 0 12px"><span class="en">The numbers are illustrative, but each is computed by the same rules as the puzzle.</span></p>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th><span class="en">Situation</span></th><th><span class="en">Without pulling</span></th><th><span class="en">With pulling</span></th></tr></thead>
+          <tbody>
+            <tr><td><span class="en">Ranking marketplace sellers: a new one has 5.0 from 4 reviews, a veteran 4.8 from 900, the category average is 4.6</span></td><td><span class="en">the new one outranks the veteran</span></td><td><span class="en">A weighted rating (as on IMDb, with the average weighted as 20 reviews): new 4.67, veteran 4.80. Four reviews don't say much yet.</span></td></tr>
+            <tr><td><span class="en">20 ad creatives with 1,000 impressions each, true CTR around 2% ± 0.3 for all</span></td><td><span class="en">the best one showed a 3.1% CTR, and budget moves to it expecting 3.1%</span></td><td><span class="en">Its true CTR is 2.3% on average, the pulled forecast 2.4%. The total error of forecasts across the 20 creatives is 60% smaller.</span></td></tr>
+            <tr><td><span class="en">Sales targets for 12 new reps from their first week (the puzzle)</span></td><td><span class="en">targets from each rep's own conversion: the week's "star" gets an impossible target, the "laggard" gets fired</span></td><td><span class="en">Targets from the pulled conversion: 34% less total error, and the decision on the "laggard" waits for more data.</span></td></tr>
+            <tr><td><span class="en">A test of 10 landing page variants, the winner chosen by the best conversion</span></td><td><span class="en">the uplift forecast for the winner is taken as is and turns out inflated</span></td><td><span class="en">A hierarchical model that pulls all variants toward a shared average gives a more honest forecast. See <a href="../winners-curse/">the winner's curse</a> and <a href="../multiple-testing/">multiple testing</a>.</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- REAL DATA -->
+<section class="round mp-real" id="real">
+  <div class="round-head">
+    <span class="eyebrow"><span class="en">Real data</span></span>
+    <h2><span class="en">Your numbers and baseball in 1970</span></h2>
+    
+    <p class="lead en">First pull your own data: reps' conversions, creatives' CTRs, product ratings. Then look at Efron and Morris's classic real example.</p>
+  </div>
+  <div class="card mp-real-me">
+    <span class="kicker"><span class="en">Try it on yourself</span></span>
+    <label class="ctl" for="me-in" style="margin-top:12px"><span class="en">Successes / tries for each, comma-separated: sales / calls, clicks / impressions, conversions / visitors</span>
+      <textarea id="me-in" spellcheck="false">18/45, 7/45, 12/40, 3/12, 25/60, 9/45, 15/50, 2/20</textarea>
+    </label>
+    <p class="msg" id="me-sum" aria-live="polite" style="margin-top:12px"></p>
+    <div class="tbl-wrap"><table class="mini-tbl me-out" id="me-tbl"></table></div>
+    <p class="note" style="margin-top:10px"><span class="en">Here each one has their own amount of data, so this uses the practical version of the same idea (empirical Bayes): the share to pull toward the average is worked out for each separately, and the fewer the tries, the bigger it is. Nothing is sent anywhere: your browser does all the maths.</span></p>
+  </div>
+  <div class="card mp-real-data" style="margin-top:20px">
+    <span class="kicker"><span class="en">Real data</span></span>
+    <h3 style="margin:6px 0 8px"><span class="en">18 batters after their first 45 at-bats</span></h3>
+    <p class="note" style="margin-bottom:12px"><span class="en">Each player's batting average over his first 45 at-bats of the 1970 season, the same pulled by Stein's formula, and his real average over the rest of the season. Teal marks whichever forecast is closer to the rest of the season.</span></p>
+    <p class="msg" id="bb-sum" aria-live="polite"></p>
+    <div class="tbl-wrap"><table class="mini-tbl bb" id="bb-tbl"></table></div>
+    <p class="mp-real-src note" style="margin-top:12px"><span class="en">Source: B. Efron, C. Morris, "Data analysis using Stein's estimator and its generalizations", Journal of the American Statistical Association 70 (1975), 311–319; data from the rstanarm package (bball1970) and the Stan example-models set. The pulling is our own calculation, the same as in rounds 2–3, with noise p̄(1 − p̄)/45.</span></p>
+  </div>
+</section>
+
+<!-- FUN FACTS -->
+<section class="round mp-work" id="work">
+  <div class="round-head">
+    <span class="eyebrow">Bonus · At work</span>
+    <h2>Where this shows up at work</h2>
+    <p class="lead">Real situations from marketing, analytics, product and business where the same maths applies. Only known data, research and plain calculations you can check.</p>
+  </div>
+  <div class="mp-work-list">
+    <article class="mp-work-case"><span class="kicker">Product and ratings</span><h3>IMDb doesn't trust films with a few thousand votes</h3><dl><div><dt>The situation</dt><dd>Any catalogue with ratings — films, products, sellers, courses — has the same problem: a newcomer with a dozen enthusiastic ratings overtakes proven classics, although its average carries almost no weight.</dd></div><div><dt>The trap</dt><dd>Sorting by the plain average puts on top whoever got lucky with a small sample, just as the best rep of the first week is mostly just the luckiest.</dd></div><div><dt>How to plan for it</dt><dd>IMDb's Top 250 uses a weighted rating: (v ÷ (v + m)) · R + (m ÷ (v + m)) · <span class="vl">C</span>, where R is the film's average from v votes, <span class="vl">C</span> the average over all, and m the chart threshold (currently 25,000 according to IMDb's help). That is pulling toward the average, and IMDb itself calls it a Bayesian estimate. For your own catalogue, take as m the typical number of ratings at which an average settles down.</dd></div></dl><p class="mp-work-src"><b>Source:</b> <a href="https://help.imdb.com/article/imdb/track-movies-tv/ratings-faq/G67Y87TFYYP6TWAV">IMDb Help, Ratings FAQ</a>, checked 2026-12-14.</p></article>
+    <article class="mp-work-case"><span class="kicker">Pricing and risk</span><h3>Insurers have pulled clients toward the class rate since 1918</h3><dl><div><dt>The situation</dt><dd>An insurer sets a premium for a client: a vehicle fleet, a business or a region. The client has its own claims history over a few years, and the insurer has the average for the whole class of such clients.</dd></div><div><dt>The trap</dt><dd>A premium from the client's own history alone punishes it for one bad year and rewards it for one lucky one. A premium from the class alone ignores real differences. Both err, like the "own result" and the "average for all" in the puzzle.</dd></div><div><dt>How to plan for it</dt><dd>Credibility theory takes a weighted blend: z · own history + (1 − z) · class rate, where z grows with the amount of data on the client and with how much clients really differ. In Wikipedia's example, with z = 30% it comes to 0.3 · 3.1 + 0.7 · 7.4 = 6.1 accidents per million. The same approach suits department budgets, branch targets and limits for new customers.</dd></div></dl><p class="mp-work-src"><b>Source:</b> A. W. Whitney, "The Theory of Experience Rating", Proceedings of the Casualty Actuarial Society 4 (1918); <a href="https://en.wikipedia.org/wiki/Credibility_theory">Credibility theory</a>, Wikipedia.</p></article>
+    <article class="mp-work-case"><span class="kicker">Performance marketing</span><h3>The winning creative promises more than it will deliver</h3><dl><div><dt>The situation</dt><dd>20 ad creatives got 1,000 impressions each. The true CTR of all of them is around 2% ± 0.3. The test's best one showed 3.1% on average, and the media buyer plans the budget on 3.1%.</dd></div><div><dt>The trap</dt><dd>With 1,000 impressions the CTR wobbles by about ±0.45 points, more than the real differences between creatives. The test's best is mostly the luckiest: its true CTR is 2.3% on average, not 3.1%. The campaign falls about a quarter short on clicks.</dd></div><div><dt>How to plan for it</dt><dd>Pull all creatives' CTRs toward the shared average with the James–Stein formula (or the calculator in "Real data" above): the winner's forecast becomes 2.4%, and the total forecast error across the 20 creatives drops by 60% (our simulation). Keep the winner, but plan on the pulled number.</dd></div></dl></article>
+  </div>
+</section>
+<script>
+(function () {
+  var API = "https://mathparadoxes-stats.dmitry-kudrenko.workers.dev/", SLUG = "stein-paradox" + "-work", s = document.querySelector(".mp-work");
+  if (!s || !API || !("IntersectionObserver" in window)) return;
+  var io = new IntersectionObserver(function (es) {
+    if (!es.some(function (x) { return x.isIntersecting; })) return;
+    io.disconnect();
+    var off = !!window.mpNoTrack;
+    if (!off && window.fetch) fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ s: SLUG, k: "seen", h: 0 }) }).catch(function () {});
+  }, { threshold: 0.3 });
+  io.observe(s);
+})();
+</script>
+
+<section class="round" id="facts">
+  <div class="round-head">
+    <span class="eyebrow"><span class="en">Bonus · Fun facts</span></span>
+    <h2><span class="en">Things to tell your friends</span></h2>
+  </div>
+  <div class="facts">
+      <article class="fact">
+        <span class="fact-n">1956</span>
+        <h3><span class="en">A proof without a formula</span></h3>
+        
+        <p class="en">Charles Stein discovered the effect in 1955 and published it in 1956 at the Third Berkeley Symposium on statistics. He proved the usual estimate can be beaten but gave no simple working formula. Willard James and Stein derived it in 1961 at the next symposium, which is why it's called the James–Stein estimator.</p>
+      </article>
+      <article class="fact">
+        <span class="fact-n"><span class="en">0.212</span></span>
+        <h3><span class="en">The baseball that won the sceptics over</span></h3>
+        
+        <p class="en">Brad Efron and Carl Morris showed the formula's power on 18 players from the 1970 season: the results of the first 45 at-bats had to be kept at only 21.2% of their distance from the overall average of 0.265, that is, moved almost 80% of the way. By our count, the total error of that forecast is 3.2 times smaller, and it came out closer for 16 players out of 18.</p>
+      </article>
+      <article class="fact">
+        <span class="fact-n">3D</span>
+        <h3><span class="en">The bird that doesn't come back</span></h3>
+        
+        <p class="en">Stein's "from three" boundary is the same as Pólya's: a random walk on a line or a plane is sure to come back home, but in three-dimensional space only with a probability of about 34%. In 1971 Lawrence Brown proved this is no coincidence but one and the same mathematics.</p>
+      </article>
+      <article class="fact">
+        <span class="fact-n">2004</span>
+        <h3><span class="en">"Honey, I shrunk the matrix"</span></h3>
+        
+        <p class="en">Olivier Ledoit and Michael Wolf applied the same idea to stock risk: estimating the covariances of hundreds of stocks from a short history is very noisy, and a portfolio built on it chases noise. Their 2004 paper in the Journal of Portfolio Management is called "Honey, I Shrunk the Sample Covariance Matrix", after the comedy about the shrunken kids. The Ledoit–Wolf method ships in standard machine learning libraries.</p>
+      </article>
+      <article class="fact">
+        <span class="fact-n">25&nbsp;000</span>
+        <h3><span class="en">A rating that doesn't trust new films</span></h3>
+        
+        <p class="en">IMDb's Top 250 ranks films not by their average rating but by a weighted one: (v ÷ (v + m)) · R + (m ÷ (v + m)) · <span class="vl">C</span>, where R is the film's average from v votes, <span class="vl">C</span> the average over all, and m the threshold for the chart, currently 25,000 according to IMDb's help page. IMDb itself calls this a true Bayesian estimate: a film with a few thousand enthusiastic votes is pulled toward the average.</p>
+      </article>
+      <article class="fact">
+        <span class="fact-n">1920–2016</span>
+        <h3><span class="en">Statistician and anti-war activist</span></h3>
+        
+        <p class="en">Charles Stein earned his PhD at Columbia in 1947 under Abraham Wald, the same Wald who studied planes with bullet holes (<a href="../survivorship-bias/">survivorship bias</a>). He taught at Stanford for most of his life, also invented Stein's method in probability theory, and died at 96. Stanford's obituary called him an extraordinary statistician and anti-war activist.</p>
+      </article>
+  </div>
+</section>
+</div>
+
+<section class="mp-related" id="related">
+  <div class="mp-related-head">
+    <span class="eyebrow">More puzzles</span>
+    <h2>Other paradoxes</h2>
+  </div>
+  <div class="mp-related-grid">
+    <a class="mp-related-card" href="https://mathparadoxes.com/benford-law/"><h3>Benford&#x27;s law</h3><p>Take the powers of two from 2 to 2^1000. What share of them start with the digit 1?</p></a>
+    <a class="mp-related-card" href="https://mathparadoxes.com/ab-test/"><h3>The A/A test: two identical pages</h3><p>The same page is shown as &quot;<span class="vl">A</span>&quot; and as &quot;<span class="vl">B</span>&quot;, converting at 5%, with 1,000 visitors each. How often will one of two identical pages &quot;win&quot; by 20% or more?</p></a>
+    <a class="mp-related-card" href="https://mathparadoxes.com/ab-test-peeking/"><h3>Peeking at an A/B test</h3><p>Two identical pages, a 30-day test, a check every evening and a stop at the first &quot;95%&quot;. How often is one of the identical pages declared the winner?</p></a>
+    <a class="mp-related-card" href="https://mathparadoxes.com/multiple-testing/"><h3>Slice it until something wins</h3><p>The new email is no better than the old one. The analyst checks the result in 20 countries. What is the chance at least one shows a &quot;significant&quot; difference?</p></a>
+    <a class="mp-related-card" href="https://mathparadoxes.com/winners-curse/"><h3>The winner&#x27;s curse</h3><p>Ten bidders honestly estimate a jar of coins worth 100 dollars and bid their estimates. On average, what does the auction winner make?</p></a>
+    <a class="mp-related-card" href="https://mathparadoxes.com/german-tank-problem/"><h3>The German tank problem</h3><p>A factory numbers its tanks 1, 2, 3, … You come across four, numbered 4, 10, 15 and 60. How many tanks did the factory build?</p></a>
+  </div>
+  <p class="mp-related-all"><a href="https://mathparadoxes.com/">All puzzles →</a> <a href="https://mathparadoxes.com/glossary/">Glossary →</a></p>
+</section>
+
+<section class="mp-discuss" id="discuss">
+  <div class="mp-discuss-text">
+    <span class="eyebrow">Discussion</span>
+    <h2>What do you think?</h2>
+    <p>Share your own explanation, an objection or a variant of the puzzle. You need a GitHub account to comment.</p>
+    <div class="mp-lvote"><p>Is “Advanced” the right level for this puzzle?</p><div class="mp-lvote-btns"><button type="button" data-vote="harder">No, harder</button><button type="button" data-vote="right">Yes</button><button type="button" data-vote="easier">No, easier</button></div><p class="mp-lvote-thanks">Thank you! This helps set the levels right.</p></div>
+<script>
+(function () {
+  var box = document.querySelector(".mp-lvote"), API = "https://mathparadoxes-stats.dmitry-kudrenko.workers.dev/", SLUG = "stein-paradox" + "-lvl", LEVEL = 3, KEY = "mp-lvote:" + SLUG;
+  if (!box || !window.fetch) return;
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function done() { box.classList.add("done"); }
+  if (get(KEY)) return done();
+  box.addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-vote]");
+    if (!b) return;
+    try { localStorage.setItem(KEY, b.dataset.vote); } catch (err) {}
+    done();
+    if (window.mpNoTrack) return;
+    fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify({ s: SLUG, k: b.dataset.vote + "." + LEVEL, h: 0 }) }).catch(function () {});
+  });
+})();
+</script>
+  </div>
+  <div class="mp-discuss-thread">
+    <script src="https://giscus.app/client.js"
+      data-repo="dmitrykudrenko/mathproblems" data-repo-id="R_kgDOVP1Ehw"
+      data-category="Announcements" data-category-id="DIC_kwDOVP1Eh84DJCIi"
+      data-mapping="specific" data-term="stein-paradox" data-strict="1"
+      data-reactions-enabled="1" data-emit-metadata="0" data-input-position="top"
+      data-theme="light" data-lang="en" data-loading="lazy"
+      crossorigin="anonymous" async></script>
+  </div>
+</section>
+
+<section class="mp-subscribe" id="subscribe">
+  <div class="mp-subscribe-text">
+    <span class="eyebrow">Newsletter</span>
+    <h2>New puzzles, explanations and discussions</h2>
+    <p>I keep adding new puzzles, new ways to explain them and write-ups of the discussions they start. Leave your email and I'll write when something new is out. No spam, one-click unsubscribe.</p>
+  </div>
+  <div class="mp-subscribe-slot" id="mp-subscribe"><p class="mp-subscribe-wait">The sign-up form will appear here soon.</p></div>
+</section>
+<script>
+(function () {
+  var box = document.getElementById("subscribe"), slot = document.getElementById("mp-subscribe");
+  var wait = slot.querySelector(".mp-subscribe-wait"), done = false;
+  // the form is a Claspo inline widget; drop the placeholder once it is inserted (inside the slot or next to it)
+  function check() {
+    if (done) return;
+    var inSlot = [].some.call(slot.children, function (el) { return el !== wait; });
+    var nextTo = [].some.call(box.children, function (el) { return !/mp-subscribe-(text|slot)/.test(el.className); });
+    if (inSlot || nextTo) { done = true; if (wait) wait.remove(); }
+  }
+  // no form for this visitor (script blocked by an extension, or Claspo's display rules skip them):
+  // hide the whole block instead of promising a form that will not come
+  function giveUp() {
+    if (done) return;
+    done = true; box.hidden = true;
+    if (window.console) console.info("Newsletter form did not load" + (window.claspoBlocked ? ": the Claspo script was blocked" : ""));
+  }
+  check();
+  new MutationObserver(check).observe(box, { childList: true, subtree: true });
+  if (window.claspoBlocked) giveUp();
+  window.addEventListener("claspo-blocked", giveUp);
+  setTimeout(giveUp, 10000);
+})();
+</script>
+
+<footer>
+  
+  <span class="en">12 reps, a week with ±6 points of noise: the forecast "own result pulled toward the average by the James–Stein formula" gives 34% less total error than the own results, and 40% less than one average for everyone.</span>
+  <span class="mono">θ̂ = x̄ + (1 − B)(x − x̄)</span>
+</footer>
+
+</div>
+
+<script>
+(() => {
+const $ = (s, r = document) => r.querySelector(s);
+const tok = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const SIG = () => tok('--signal') || '#D9318F';
+const STATIC = document.documentElement.hasAttribute('data-static');
+const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- language ---------- */
+let lang = document.documentElement.dataset.lang || 'uk';
+if (!STATIC) try {
+  const saved = localStorage.getItem('mh-lang');
+  if (location.hash === '#en' || location.hash === '#uk') lang = location.hash.slice(1);
+  else if (saved === 'en' || saved === 'uk') lang = saved;
+  else if (!/^(uk|ru|be)/i.test(navigator.language || '')) lang = 'en';
+} catch (e) {}
+const L = (uk, en) => lang === 'en' ? en : uk;
+const dec = s => lang === 'en' ? s : s.replace('.', ',');
+// a number with at most d decimals, trailing zeros removed
+const short = (x, d = 1) => dec(String(+x.toFixed(d)));
+const fmt = n => n.toLocaleString(lang === 'en' ? 'en-US' : 'uk-UA');
+const pc = (x, d = 1) => short(x, d) + '%';
+const pp = (x, d = 1) => short(x, d) + L(' в. п.', ' pts');
+
+/* ---------- the model: 12 reps, a week's result = true conversion + normal noise, sd 6 points ---------- */
+const NOISE = 6, NR = 12;
+const NAMES = [['Олена', 'Anna'], ['Андрій', 'Ben'], ['Ірина', 'Chloe'], ['Максим', 'Dan'], ['Софія', 'Emma'], ['Тарас', 'Finn'],
+  ['Марта', 'Grace'], ['Денис', 'Hugo'], ['Юлія', 'Iris'], ['Остап', 'Jack'], ['Віра', 'Kate'], ['Богдан', 'Leo']];
+const HERO_T = [27, 19, 33, 23, 15, 29, 25, 21, 35, 17, 31, 25];
+const PRESETS = [
+  { k: 'team', uk: 'Звичайна команда, 15–35 %', en: 'A normal team, 15–35%', t: HERO_T },
+  { k: 'same', uk: 'Усі однакові, 25 %', en: 'All the same, 25%', t: Array(NR).fill(25) },
+  { k: 'two', uk: 'Дві групи, 15 і 35 %', en: 'Two groups, 15 and 35%', t: [15, 35, 15, 35, 15, 35, 15, 35, 15, 35, 15, 35] },
+  { k: 'star', uk: 'Одна зірка, 80 %', en: 'One star, 80%', t: [25, 25, 25, 25, 25, 25, 25, 25, 80, 25, 25, 25] },
+  { k: 'wide', uk: 'Дуже різні, 10–90 %', en: 'Very different, 10–90%', t: [53, 24, 82, 39, 10, 68, 46, 31, 90, 17, 75, 60] }
+];
+// uniform → standard normal (Box–Muller)
+const gauss = (r = Math.random) => { let u = 0; while (!u) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); };
+// a small seeded generator for the fixed demo week on the first screen and in round 4
+const seeded = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const week = (T, r) => T.map(t => t + NOISE * gauss(r));
+// James–Stein toward the grand mean, positive part: B = (p − 3)σ² / Σ(x − x̄)², capped at 1
+function stein(x) {
+  const p = x.length, m = x.reduce((a, b) => a + b, 0) / p;
+  let S = 0; for (const v of x) S += (v - m) ** 2;
+  const B = p > 3 ? (S > 0 ? Math.min(1, (p - 3) * NOISE * NOISE / S) : 1) : 0;
+  return { m, B, est: x.map(v => m + (1 - B) * (v - m)) };
+}
+const sq = (a, T) => a.reduce((s, v, i) => s + (v - T[i]) ** 2, 0);
+// the demo week (fixed seed: one typical week, results from about 12 to 36%)
+const DEMO = week(HERO_T, seeded(20));
+
+/* ---------- canvas helpers ---------- */
+function setupCanvas(c) {
+  const dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
+  if (!W || !H) return null;
+  c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+  const ctx = c.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  return { ctx, W, H };
+}
+const label = (ctx, txt, x, y, o = {}) => {
+  ctx.save(); ctx.fillStyle = o.color || tok('--muted'); ctx.font = (o.weight || '') + ' ' + (o.size || 11) + 'px ' + tok('--f-mono');
+  ctx.textAlign = o.align || 'center'; ctx.textBaseline = o.base || 'middle'; ctx.fillText(txt, x, y); ctx.restore();
+};
+const dot = (ctx, x, y, r, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); };
+// the dot strip: one row per rep, conversion across. Draws what it is given: truths (T), results (x), pulled (est), team mean (m), grow 0…1 animates the pull.
+function drawStrip(cv, o) {
+  const s = setupCanvas(cv); if (!s) return null;
+  const { ctx, W, H } = s;
+  const hi = o.hi || 50, lw = Math.min(70, W * .2), r = 12, top = o.top || 30, bot = 26;
+  const x = v => lw + Math.max(0, Math.min(hi, v)) / hi * (W - lw - r);
+  const rh = (H - top - bot) / NR;
+  ctx.strokeStyle = tok('--line'); ctx.lineWidth = 1;
+  const step = hi > 60 ? 20 : 10;
+  for (let v = 0; v <= hi; v += step) { ctx.beginPath(); ctx.moveTo(x(v), top - 4); ctx.lineTo(x(v), H - bot + 2); ctx.stroke(); label(ctx, v + '%', x(v), H - bot + 13); }
+  if (o.m !== undefined) {
+    ctx.strokeStyle = tok('--team'); ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(x(o.m), top - 10); ctx.lineTo(x(o.m), H - bot + 2); ctx.stroke(); ctx.setLineDash([]);
+    const mt = L('середнє ', 'average ') + short(o.m, 1) + '%', right = x(o.m) + 6 + mt.length * 6.6 > W;
+    label(ctx, mt, x(o.m) + (right ? -6 : 6), top - 16, { align: right ? 'right' : 'left', color: tok('--team'), weight: 700 });
+  }
+  const grow = o.grow === undefined ? 1 : o.grow, own = tok('--own'), pull = tok('--pull'), ink = tok('--ink');
+  for (let i = 0; i < NR; i++) {
+    const cy = top + rh * i + rh / 2;
+    if (o.sel === i) { ctx.fillStyle = tok('--band'); ctx.fillRect(lw - 4, cy - rh / 2, W - lw - r + 8, rh); }
+    label(ctx, L(...NAMES[i]), lw - 8, cy, { align: 'right', color: ink, size: rh < 20 ? 10 : 11 });
+    if (o.T) { ctx.fillStyle = ink; ctx.fillRect(x(o.T[i]) - 1.5, cy - rh * .38, 3, rh * .76); }
+    if (o.x) {
+      const rad = Math.max(3, Math.min(6, rh * .27));
+      if (o.est) {
+        const e = o.x[i] + (o.est[i] - o.x[i]) * grow;
+        ctx.strokeStyle = pull; ctx.globalAlpha = .55; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x(o.x[i]), cy); ctx.lineTo(x(e), cy); ctx.stroke(); ctx.globalAlpha = 1;
+        dot(ctx, x(o.x[i]), cy, rad, own); dot(ctx, x(e), cy, rad, pull);
+      } else dot(ctx, x(o.x[i]), cy, rad, own);
+    }
+    if (o.ask) label(ctx, '?', W - r - 4, cy, { align: 'right', color: tok('--day'), weight: 700, size: 13 });
+  }
+  return { ctx, W, H, x, top, rh, lw, r, hi };
+}
+
+/* ---------- hero: before the answer, the demo week and a "?" per rep; after it, week after week, pulled ---------- */
+const heroHide = () => window.mpSolved && !mpSolved();
+const hero = { x: DEMO, t: 0, raf: 0, prev: 0, n: 0, wins: 0 };
+function heroDraw() {
+  const hide = heroHide(), cv = $('#hero-cv');
+  if (hide) {
+    drawStrip(cv, { x: DEMO, ask: true, top: 26 });
+    $('#hero-cap').textContent = L('Конверсія кожного з 12 менеджерів за перший тиждень (сині точки). Який прогноз на квартал помилиться найменше?', 'Each of the 12 reps\' conversion in the first week (blue dots). Which forecast for the quarter will err least?');
+    return;
+  }
+  const js = stein(hero.x), g = Math.min(1, hero.t / 1.1);
+  drawStrip(cv, { x: hero.x, est: js.est, T: g >= 1 ? HERO_T : null, m: js.m, grow: g, top: 30 });
+  $('#hero-cap').textContent = L('Тиждень за тижнем: сині — результати, бірюзові — підтягнуті до середнього, чорні риски — справжні конверсії. Підтягнутий прогноз точніший у ' + hero.wins + ' з ' + hero.n + ' тижнів.', 'Week after week: blue are the results, teal the results pulled toward the average, black ticks the true conversions. The pulled forecast was closer in ' + hero.wins + ' of ' + hero.n + ' weeks.');
+}
+function heroNext(first) {
+  hero.x = first ? DEMO : week(HERO_T); hero.t = 0; hero.n++;
+  if (sq(stein(hero.x).est, HERO_T) < sq(hero.x, HERO_T)) hero.wins++;
+}
+function heroFrame(ts) {
+  const dt = hero.prev ? Math.min(.1, (ts - hero.prev) / 1000) : 0; hero.prev = ts;
+  if (!heroHide()) { hero.t += dt; if (!hero.n || hero.t > 3.2) heroNext(!hero.n); }
+  heroDraw();
+  hero.raf = requestAnimationFrame(heroFrame);
+}
+function heroStart() {
+  cancelAnimationFrame(hero.raf);
+  if (reduce()) { if (!hero.n) heroNext(true); hero.t = 2; heroDraw(); return; }
+  hero.prev = 0; hero.raf = requestAnimationFrame(heroFrame);
+}
+
+/* ---------- round 1: guess ---------- */
+const G_OPTS = [
+  ['own', 'Власний результат кожного', 'Each one\'s own result', 'Це дані саме про цю людину, без чужих', 'It\'s data about this very person, nothing borrowed'],
+  ['team', 'Середнє команди для всіх', 'The team average for everyone', 'Тиждень — замало, щоб вірити окремим результатам', 'A week is too short to trust individual results'],
+  ['pull', 'Власний результат, підтягнутий до середнього', 'The own result pulled toward the average', 'Трохи від кожного, за формулою Джеймса–Стейна', 'A little of each, by the James–Stein formula'],
+  ['same', 'Власний і підтягнутий однаково', 'Own and pulled are the same', 'Власний результат і так у середньому чесний', 'The own result is honest on average anyway']
+];
+let gPick = null;
+function optsText() {
+  $('#g-opts').innerHTML = G_OPTS.map(o => '<button type="button" data-k="' + o[0] + '" aria-pressed="' + (o[0] === gPick) + '"><b>' + L(o[1], o[2]) + '</b><span>' + L(o[3], o[4]) + '</span></button>').join('');
+}
+$('#g-opts').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; gPick = b.dataset.k; optsText(); guessText(); simText(); window.mpSolve && mpSolve(gPick); });
+function guessText() {
+  if (!gPick) return;
+  const verdict = {
+    pull: L('Так. Результат тижня — справжній рівень плюс везіння, і крайні результати здебільшого найбільш везучі або невдалі. Зсув до середнього прибирає частину цього везіння.', 'Yes. A week\'s result is the true level plus luck, and the extreme results are mostly the luckiest or unluckiest. Moving toward the average strips out some of that luck.'),
+    own: L('Це відповідь інтуїції: власні дані здаються найчеснішими. Але в сумі результати тижня розкидані ширше, ніж справжні рівні, і підтягнутий прогноз помиляється на третину менше.', 'This is the intuitive answer: your own data feels the most honest. But together the week\'s results are spread wider than the true levels, and the pulled forecast errs a third less.'),
+    team: L('Тут середнє для всіх навіть гірше за власні результати: люди справді різні, і воно стирає ці відмінності. Найкраще — суміш: власний результат, підтягнутий до середнього.', 'Here one average for all is even worse than the own results: people really differ, and it wipes the differences out. The best is a blend: the own result pulled toward the average.'),
+    same: L('Окремо кожен власний результат справді чесний у середньому. Але сума квадратів помилок у підтягнутих на третину менша: вони прибирають зайвий розкид, який додав шум.', 'Each own result really is honest on average. But the sum of squared errors of the pulled ones is a third smaller: they remove the extra spread the noise added.')
+  }[gPick];
+  const rows = [[L('Власний результат', 'Own result'), 100, 'var(--own)'], [L('Середнє для всіх', 'Average for all'), 110, 'var(--team)'], [L('Підтягнутий', 'Pulled'), 66, SIG()]];
+  $('#guess-out').innerHTML = '<span class="kicker">' + L('Результат', 'Result') + '</span><p class="big sig mono">' + L('Підтягнутий: −34%', 'Pulled: −34%') + '</p>' +
+    '<p>' + verdict + '</p><div class="compare">' + rows.map(x => '<div class="crow"><span>' + x[0] + '</span><div class="bar"><i style="--c:' + x[2] + ';width:' + (x[1] / 1.2) + '%"></i></div><span class="mono">' + x[1] + '</span></div>').join('') + '</div>' +
+    '<p class="note">' + L('Сумарна помилка, власний результат = 100. Менше — краще. Підтягнутий прогноз точніший у 88 % тижнів. Раунди 2–4 показують, чому.', 'Total error, own result = 100. Lower is better. The pulled forecast is closer in 88% of weeks. Rounds 2–4 show why.') + '</p>';
+}
+
+/* ---------- round 2: run weeks yourself, pick or click true conversions ---------- */
+const play = { preset: 0, T: HERO_T.slice(), x: null, js: null, n: 0, wins: 0, eo: 0, ej: 0, t: 1, raf: 0, custom: false, sel: -1 };
+const playHi = () => Math.max(50, Math.ceil((Math.max(...play.T) + 18) / 10) * 10);
+function playPresets() {
+  $('#play-presets').innerHTML = PRESETS.map((p, i) => '<button type="button" data-i="' + i + '" aria-pressed="' + (!play.custom && i === play.preset) + '">' + L(p.uk, p.en) + '</button>').join('') +
+    (play.custom ? '<button type="button" aria-pressed="true" disabled>' + L('Ваша команда', 'Your team') + '</button>' : '');
+}
+let geo = null;
+function playDraw() { geo = drawStrip($('#play-cv'), { T: play.T, x: play.x, est: play.js && play.js.est, m: play.js ? play.js.m : undefined, grow: Math.min(1, play.t), hi: playHi(), sel: play.sel, top: 30 }); }
+function playAdd(k) {
+  for (let i = 0; i < k; i++) {
+    const x = week(play.T), js = stein(x), a = sq(x, play.T), c = sq(js.est, play.T);
+    play.n++; play.eo += a; play.ej += c; if (c < a) play.wins++;
+    play.x = x; play.js = js;
+  }
+}
+function playText() {
+  const n = play.n;
+  const idx = n ? Math.round(100 * play.ej / play.eo) : null;
+  $('#play-tally').innerHTML =
+    '<div><span>' + L('Тижнів', 'Weeks') + '</span><b>' + fmt(n) + '</b></div>' +
+    '<div><span>' + L('Підтягнутий точніший', 'Pulled was closer') + '</span><b>' + (n ? fmt(play.wins) + ' · ' + pc(100 * play.wins / n, 0) : '–') + '</b></div>' +
+    '<div><span>' + L('Типовий промах власного', 'Typical miss, own') + '</span><b style="color:var(--own)">' + (n ? pp(Math.sqrt(play.eo / n / NR)) : '–') + '</b></div>' +
+    '<div><span>' + L('Типовий промах підтягнутого', 'Typical miss, pulled') + '</span><b style="color:var(--pull)">' + (n ? pp(Math.sqrt(play.ej / n / NR)) : '–') + '</b></div>' +
+    '<div><span>' + L('Помилка Стейна, власний = 100', 'Stein\'s error, own = 100') + '</span><b>' + (n ? idx : '–') + '</b></div>' +
+    '<div><span>' + L('Сила підтягування цього тижня', 'Pull strength this week') + '</span><b>' + (play.js ? pc(100 * play.js.B, 0) : '–') + '</b></div>';
+  let msg;
+  if (!n) msg = play.custom ? L('Ви змінили команду. Проженіть тижні й подивіться, чи вийшло змусити Стейна програти.', 'You changed the team. Run some weeks and see whether you made Stein lose.')
+    : L('Натисніть «Новий тиждень»: кожен менеджер отримає результат = справжня конверсія + випадковий шум ±6 в. п.', 'Press "A new week": each rep gets a result = the true conversion + random noise of ±6 points.');
+  else if (n < 30) msg = L('Поки що підтягнутий прогноз точніший у ' + play.wins + ' з ' + n + ' тижнів. Проженіть ще 100, щоб побачити середнє.', 'So far the pulled forecast was closer in ' + play.wins + ' of ' + n + ' weeks. Run 100 more to see the average.');
+  else if (idx < 97) msg = L('Сумарна помилка підтягнутого прогнозу — ' + idx + ' від власних результатів. Стейн виграє. Спробуйте іншу команду або клацніть у рядку, щоб змінити чиюсь справжню конверсію.', 'The pulled forecast\'s total error is ' + idx + ' against the own results\' 100. Stein wins. Try another team, or click in a row to change someone\'s true conversion.');
+  else msg = L('Майже нічия (' + idx + '): люди такі різні, що формула ледь зсуває результати. Але програти в середньому вона не може — у цьому й гарантія Стейна.', 'Nearly a draw (' + idx + '): the people are so different that the formula barely moves the results. But it can\'t lose on average — that is Stein\'s guarantee.');
+  $('#play-msg').textContent = msg;
+}
+function playAnim() {
+  cancelAnimationFrame(play.raf);
+  if (reduce()) { play.t = 1; playDraw(); playText(); return; }
+  play.t = 0; let prev = 0;
+  const step = ts => { if (prev) play.t += (ts - prev) / 700; prev = ts; playDraw(); if (play.t < 1) play.raf = requestAnimationFrame(step); else playText(); };
+  play.raf = requestAnimationFrame(step);
+}
+function playClear() { cancelAnimationFrame(play.raf); Object.assign(play, { x: null, js: null, n: 0, wins: 0, eo: 0, ej: 0, t: 1 }); playPresets(); playDraw(); playText(); }
+$('#play-one').addEventListener('click', () => { playAdd(1); playText(); playAnim(); });
+$('#play-100').addEventListener('click', () => { cancelAnimationFrame(play.raf); playAdd(100); play.t = 1; playDraw(); playText(); });
+$('#play-reset').addEventListener('click', playClear);
+$('#play-presets').addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (!b) return; play.preset = +b.dataset.i; play.T = PRESETS[play.preset].t.slice(); play.custom = false; play.sel = -1; playClear(); });
+// click (or tap) in a rep's row: that rep's true conversion moves to the clicked spot, 5–95%
+$('#play-cv').addEventListener('click', e => {
+  if (!geo) return;
+  const rect = e.currentTarget.getBoundingClientRect(), px = e.clientX - rect.left, py = e.clientY - rect.top;
+  const i = Math.floor((py - geo.top) / geo.rh); if (i < 0 || i >= NR || px < geo.lw - 4) return;
+  const v = Math.round(Math.max(5, Math.min(95, (px - geo.lw) / (geo.W - geo.lw - geo.r) * geo.hi)));
+  play.T[i] = v; play.custom = true; play.sel = i; playClear();
+});
+
+/* ---------- round 3: 100,000 weeks for each preset team ---------- */
+const SIM_N = 100000;
+let simSel = 0, sims = [];
+function simCompute() {
+  sims = PRESETS.map(p => {
+    const T = p.t; let eo = 0, ej = 0, wins = 0, Bs = 0;
+    const po = new Array(NR).fill(0), pj = new Array(NR).fill(0);
+    const m0 = T.reduce((a, b) => a + b, 0) / NR;
+    for (let r = 0; r < SIM_N; r++) {
+      const x = week(T), js = stein(x); let a = 0, c = 0;
+      for (let i = 0; i < NR; i++) { const d1 = (x[i] - T[i]) ** 2, d2 = (js.est[i] - T[i]) ** 2; a += d1; c += d2; po[i] += d1; pj[i] += d2; }
+      eo += a; ej += c; Bs += js.B; if (c < a) wins++;
+    }
+    // one average for all: the spread of the true levels plus the error of the average itself, exact
+    const team = (T.reduce((s, t) => s + (t - m0) ** 2, 0) + NOISE * NOISE) / (NR * NOISE * NOISE) * 100;
+    return { js: 100 * ej / eo, team, wins: wins / SIM_N, B: Bs / SIM_N, po: po.map(v => v / SIM_N), pj: pj.map(v => v / SIM_N) };
+  });
+}
+function simPresets() { $('#sim-n').innerHTML = PRESETS.map((p, i) => '<button type="button" data-i="' + i + '" aria-pressed="' + (i === simSel) + '">' + L(p.uk, p.en) + '</button>').join(''); }
+$('#sim-n').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; simSel = +b.dataset.i; simPresets(); simDraw(); simText(); });
+$('#sim-run').addEventListener('click', () => { simCompute(); simDraw(); simText(); });
+const pickName = k => { const o = G_OPTS.find(x => x[0] === k); return o ? L(o[1], o[2]) : '–'; };
+function simText() {
+  if (!sims.length) return;
+  const s = sims[simSel], T = PRESETS[simSel].t;
+  $('#t-js').textContent = short(s.js, 0);
+  $('#t-js-s').textContent = L('власний = 100; точніший у ', 'own = 100; closer in ') + pc(100 * s.wins, 0) + L(' тижнів', ' of weeks');
+  $('#t-team').textContent = short(s.team, 0);
+  $('#t-team-s').textContent = s.team < s.js ? L('тут краще за Стейна: усі однакові', 'better than Stein here: everyone is the same') : L('гірше за Стейна', 'worse than Stein');
+  $('#t-you').textContent = gPick ? pickName(gPick) : '–';
+  $('#t-you-s').textContent = gPick ? (gPick === 'pull' ? L('найменша помилка', 'the smallest error') : L('правильно: підтягнутий', 'right: the pulled one')) : L('відповідайте в раунді 1', 'answer in round 1');
+  $('#sim-tbl').innerHTML = '<thead><tr><th>' + L('команда', 'team') + '</th><th class="num">' + L('власний', 'own') + '</th><th class="num">' + L('середнє всім', 'avg for all') + '</th><th class="num">' + L('Стейн', 'Stein') + '</th><th class="num">' + L('Стейн точніший', 'Stein closer') + '</th><th class="num">' + L('сила', 'pull') + '</th></tr></thead><tbody>' +
+    sims.map((r, i) => '<tr' + (i === 0 ? ' class="hl"' : '') + '><td>' + L(PRESETS[i].uk, PRESETS[i].en) + '</td><td class="num">100</td><td class="num">' + fmt(Math.round(r.team)) + '</td><td class="num"' + (i === 0 ? ' style="color:' + SIG() + '"' : '') + '>' + short(r.js, 0) + '</td><td class="num">' + pc(100 * r.wins, 0) + '</td><td class="num">' + pc(100 * r.B, 0) + '</td></tr>').join('') + '</tbody>';
+  const worst = s.pj.reduce((b, v, i) => v / s.po[i] > b.r ? { r: v / s.po[i], i } : b, { r: 0, i: 0 });
+  $('#sim-note').textContent = worst.r > 1.02
+    ? L('Сумарно Стейн виграє, але не для кожного: прогноз найкрайнішого менеджера (' + NAMES[worst.i][0] + ', справжня конверсія ' + T[worst.i] + ' %) у середньому гірший за власний результат у ' + short(worst.r, 2) + ' раза. Ціна підтягування лягає на найкрайніших.', 'Stein wins on the total, but not for everyone: the forecast for ' + NAMES[worst.i][1] + ' (true conversion ' + T[worst.i] + '%) is on average ' + short(worst.r, 2) + ' times worse than the own result. The price of pulling falls on the most extreme.')
+    : L('Тут підтягування не гірше за власний результат ні для кого: команда однакова, і формула майже завжди ставить усіх у середнє.', 'Here pulling is no worse than the own result for anyone: the team is uniform, and the formula nearly always puts everyone at the average.');
+}
+function simDraw() {
+  if (!sims.length) return;
+  const s0 = setupCanvas($('#sim-chart')); if (!s0) return;
+  const { ctx, W, H } = s0, l = 40, r = 10, t = 18, b = 44;
+  const s = sims[simSel], T = PRESETS[simSel].t;
+  const order = T.map((v, i) => i).sort((a, c) => T[a] - T[c]);
+  const top = Math.max(40, Math.ceil(Math.max(...s.pj, ...s.po) / 10) * 10);
+  const y = v => t + (1 - v / top) * (H - t - b), cw = (W - l - r) / NR;
+  ctx.strokeStyle = tok('--line'); ctx.lineWidth = 1;
+  for (let v = 0; v <= top; v += top > 60 ? 20 : 10) { ctx.beginPath(); ctx.moveTo(l, y(v)); ctx.lineTo(W - r, y(v)); ctx.stroke(); label(ctx, String(v), l - 6, y(v), { align: 'right' }); }
+  order.forEach((i, k) => {
+    const x0 = l + cw * k, bw = Math.max(2, cw * .34);
+    ctx.fillStyle = tok('--own'); ctx.globalAlpha = .8; ctx.fillRect(x0 + cw * .14, y(s.po[i]), bw, y(0) - y(s.po[i]));
+    ctx.fillStyle = tok('--pull'); ctx.fillRect(x0 + cw * .52, y(s.pj[i]), bw, y(0) - y(s.pj[i])); ctx.globalAlpha = 1;
+    label(ctx, T[i] + '%', x0 + cw / 2, H - b + 12, { size: W < 420 ? 9 : 11 });
+  });
+  label(ctx, L('справжня конверсія менеджера (від найслабшого до найсильнішого)', 'the rep\'s true conversion (weakest to strongest)'), l + (W - l - r) / 2, H - b + 30, { size: W < 420 ? 9 : 11 });
+  label(ctx, L('помилка², в. п.²', 'error², pts²'), l, t - 9, { align: 'left' });
+}
+
+/* ---------- round 4: true levels vs one week's results ---------- */
+function spreadDraw() {
+  const s = setupCanvas($('#spread-cv')); if (!s) return;
+  const { ctx, W, H } = s, l = 12, r = 12, x = v => l + Math.max(0, Math.min(50, v)) / 50 * (W - l - r);
+  const y1 = 44, y2 = H - 52;
+  label(ctx, L('справжні конверсії', 'true conversions'), l, 14, { align: 'left', color: tok('--ink'), weight: 600 });
+  label(ctx, L('результати одного тижня', 'one week\'s results'), l, H - 14, { align: 'left', color: tok('--own'), weight: 600 });
+  ctx.strokeStyle = tok('--line'); ctx.lineWidth = 1;
+  for (let v = 0; v <= 50; v += 10) { ctx.beginPath(); ctx.moveTo(x(v), y1 - 12); ctx.lineTo(x(v), y2 + 12); ctx.stroke(); label(ctx, v + '%', x(v), (y1 + y2) / 2, { size: 10 }); }
+  for (let i = 0; i < NR; i++) {
+    ctx.strokeStyle = tok('--own'); ctx.globalAlpha = .35; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x(HERO_T[i]), y1 + 10); ctx.lineTo(x(DEMO[i]), y2 - 8); ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.fillStyle = tok('--ink'); ctx.fillRect(x(HERO_T[i]) - 1.5, y1 - 10, 3, 20);
+    dot(ctx, x(DEMO[i]), y2, 5, tok('--own'));
+  }
+  const lo = Math.min(...DEMO), hi = Math.max(...DEMO);
+  ctx.strokeStyle = tok('--own'); ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x(lo), y2 + 14); ctx.lineTo(x(hi), y2 + 14); ctx.stroke();
+  ctx.strokeStyle = tok('--ink'); ctx.beginPath(); ctx.moveTo(x(15), y1 - 16); ctx.lineTo(x(35), y1 - 16); ctx.stroke();
+}
+
+/* ---------- round 5: any team size, any spread of true levels; quick simulation ---------- */
+const gN = $('#gen-n'), gS = $('#gen-s');
+let genT = 0;
+function genCalc() {
+  const n = +gN.value, sp = +gS.value, runs = 4000;
+  // evenly spaced true levels with standard deviation sp around 25
+  const T = Array.from({ length: n }, (_, i) => n > 1 ? 25 + sp * Math.sqrt(3 * (n - 1) / (n + 1)) * (2 * i / (n - 1) - 1) : 25);
+  let eo = 0, ej = 0;
+  for (let r = 0; r < runs; r++) { const x = week(T), js = stein(x); eo += sq(x, T); ej += sq(js.est, T); }
+  const m0 = T.reduce((a, b) => a + b, 0) / n;
+  const team = (T.reduce((s, t) => s + (t - m0) ** 2, 0) + NOISE * NOISE) / (n * NOISE * NOISE) * 100;
+  return { n, sp, js: n > 3 ? 100 * ej / eo : 100, team };
+}
+function genText() {
+  const g = genCalc();
+  $('#gen-nv').textContent = g.n;
+  $('#gen-sv').textContent = pp(g.sp, 0);
+  $('#gen-p').textContent = short(g.js, 0);
+  $('#gen-m').textContent = fmt(Math.round(g.team));
+  $('#gen-txt').textContent = g.n <= 3
+    ? L('При ' + g.n + ' менеджерах формула до спільного середнього нічого не зсуває: (p − 3) ≤ 0. Стейн тут дорівнює власному результату, 100.', 'With ' + g.n + ' reps the formula toward the shared average moves nothing: (p − 3) ≤ 0. Stein equals the own result here, 100.')
+    : g.sp === 0
+      ? L('Усі однакові: найкраще було б дати всім середнє, і Стейн майже так і робить. Власний результат = 100.', 'Everyone is the same: the best would be to give all the average, and Stein nearly does that. Own result = 100.')
+      : L('Власний результат = 100. Стейн: ' + short(g.js, 0) + ', середнє для всіх: ' + fmt(Math.round(g.team)) + '. ' + (g.js > 95 ? 'Люди такі різні порівняно з шумом, що виграш майже зник.' : 'Підтягування виграє, бо помітна частка розкиду — шум.'),
+        'Own result = 100. Stein: ' + short(g.js, 0) + ', average for all: ' + fmt(Math.round(g.team)) + '. ' + (g.js > 95 ? 'The people differ so much compared with the noise that the gain has nearly vanished.' : 'Pulling wins because a sizeable share of the spread is noise.'));
+}
+const genLater = () => { clearTimeout(genT); genT = setTimeout(genText, 40); };
+gN.addEventListener('input', genLater); gS.addEventListener('input', genLater);
+
+/* ---------- real data: your own numbers (empirical Bayes with unequal samples) ---------- */
+// rate pᵢ = kᵢ/nᵢ with noise vᵢ = p̄(1 − p̄)/nᵢ; the spread of true rates τ² = max(0, var(p) − mean v);
+// each one keeps the share τ²/(τ² + vᵢ) of its distance from the weighted average (credibility, as insurers do)
+function meParse() {
+  return $('#me-in').value.split(/[,;\n]+/).map(s => s.trim().match(/^(\d+)\s*\/\s*(\d+)$/)).filter(m => m && +m[2] > 0 && +m[1] <= +m[2]).map(m => ({ k: +m[1], n: +m[2] }));
+}
+function meText() {
+  const d = meParse();
+  if (d.length < 3) { $('#me-sum').textContent = L('Введіть хоча б три пари «успіхи/спроби», наприклад 12/45.', 'Enter at least three "successes/tries" pairs, for example 12/45.'); $('#me-tbl').innerHTML = ''; return; }
+  const K = d.reduce((a, o) => a + o.k, 0), N = d.reduce((a, o) => a + o.n, 0), pbar = K / N;
+  const p = d.map(o => o.k / o.n), v = d.map(o => pbar * (1 - pbar) / o.n);
+  const mp = p.reduce((a, b) => a + b, 0) / d.length;
+  const varp = p.reduce((s, x) => s + (x - mp) ** 2, 0) / (d.length - 1), mv = v.reduce((a, b) => a + b, 0) / d.length;
+  const tau2 = Math.max(0, varp - mv);
+  const est = p.map((x, i) => pbar + tau2 / (tau2 + v[i]) * (x - pbar));
+  const rank = a => a.map((x, i) => i).sort((i, j) => a[j] - a[i]);
+  const rOwn = rank(p), rEst = rank(est);
+  const moved = rOwn[0] !== rEst[0];
+  $('#me-sum').textContent = (tau2 === 0
+    ? L('Розкид ваших результатів не більший, ніж дав би сам шум: даних поки замало, щоб відрізнити когось від середнього ' + pc(100 * pbar) + '. Усім чесний прогноз — середнє.', 'The spread of your results is no bigger than noise alone would give: there isn\'t enough data yet to tell anyone from the average of ' + pc(100 * pbar) + '. The honest forecast for all is the average.')
+    : L('Середнє ' + pc(100 * pbar) + '. Справжні відмінності між вашими одиницями близько ±' + pp(100 * Math.sqrt(tau2)) + ', решта розкиду — шум. ', 'The average is ' + pc(100 * pbar) + '. The real differences between your units are about ±' + short(100 * Math.sqrt(tau2), 1) + ' points; the rest of the spread is noise. ') +
+      (moved ? L('Лідер після підтягування інший, ніж за сирими числами.', 'The leader after pulling is not the one the raw numbers show.') : L('Лідер не змінився, але його прогноз скромніший.', 'The leader is the same, but with a more modest forecast.')));
+  $('#me-tbl').innerHTML = '<thead><tr><th class="num">#</th><th class="num">' + L('дані', 'data') + '</th><th class="num">' + L('як є', 'as is') + '</th><th class="num">' + L('підтягнуто', 'pulled') + '</th><th class="num">' + L('частка свого', 'own share') + '</th></tr></thead><tbody>' +
+    d.map((o, i) => '<tr><td class="num">' + (i + 1) + '</td><td class="num">' + o.k + '/' + o.n + '</td><td class="num">' + pc(100 * p[i]) + '</td><td class="num pull">' + pc(100 * est[i]) + '</td><td class="num">' + pc(100 * (tau2 / (tau2 + v[i])), 0) + '</td></tr>').join('') + '</tbody>';
+}
+$('#me-in').addEventListener('input', meText);
+
+/* ---------- real data: Efron & Morris, 1970 season, first 45 at-bats ----------
+   Source: Efron & Morris (1975), JASA 70, 311–319; rstanarm bball1970 docs
+   https://raw.githubusercontent.com/stan-dev/rstanarm/master/R/doc-datasets.R and
+   https://raw.githubusercontent.com/stan-dev/example-models/master/knitr/pool-binary-trials/efron-morris-75-data.tsv
+   (both accessed 2026-12-14; rows agree). [name, hits in first 45, remaining at-bats, remaining hits] */
+const BB = [['Clemente', 18, 367, 127], ['F. Robinson', 17, 426, 127], ['Howard', 16, 521, 144], ['Johnstone', 15, 275, 61], ['Berry', 14, 418, 114], ['Spencer', 14, 466, 126],
+  ['Kessinger', 13, 586, 155], ['Alvarado', 12, 138, 29], ['Santo', 11, 510, 137], ['Swaboda', 11, 200, 46], ['Petrocelli', 10, 538, 142], ['Rodriguez', 10, 186, 42],
+  ['Scott', 10, 435, 132], ['Unser', 10, 277, 73], ['Williams', 10, 591, 195], ['Campaneris', 9, 558, 159], ['Munson', 8, 408, 129], ['Alvis', 7, 70, 14]];
+function bbText() {
+  const y = BB.map(b => b[1] / 45), t = BB.map(b => b[3] / b[2]), p = BB.length;
+  const m = y.reduce((a, b) => a + b, 0) / p, S = y.reduce((s, v) => s + (v - m) ** 2, 0), s2 = m * (1 - m) / 45;
+  const c = 1 - (p - 3) * s2 / S, est = y.map(v => m + c * (v - m));
+  const eo = y.reduce((s, v, i) => s + (v - t[i]) ** 2, 0), ej = est.reduce((s, v, i) => s + (v - t[i]) ** 2, 0);
+  // baseball writes .265 in English; Ukrainian text reads better as 0,265
+  const f3 = v => lang === 'en' ? v.toFixed(3).replace(/^0/, '') : v.toFixed(3).replace('.', ',');
+  let wins = 0;
+  const rows = BB.map((b, i) => { const w = Math.abs(est[i] - t[i]) < Math.abs(y[i] - t[i]); if (w) wins++; return '<tr><td>' + b[0] + '</td><td class="num ' + (w ? 'l' : 'w') + '">' + f3(y[i]) + '</td><td class="num pull ' + (w ? 'w' : '') + '">' + f3(est[i]) + '</td><td class="num">' + f3(t[i]) + '</td></tr>'; });
+  $('#bb-tbl').innerHTML = '<thead><tr><th>' + L('гравець', 'player') + '</th><th class="num">' + L('перші 45', 'first 45') + '</th><th class="num">' + L('підтягнуто', 'pulled') + '</th><th class="num">' + L('решта сезону', 'rest of season') + '</th></tr></thead><tbody>' + rows.join('') + '</tbody>';
+  $('#bb-sum').textContent = L('Середнє ' + f3(m) + ', формула лишає ' + pc(100 * c) + ' відстані до нього. Сумарна квадратична помилка: ' + short(1000 * eo, 1) + ' проти ' + short(1000 * ej, 1) + ' (×0,001), у ' + short(eo / ej, 1) + ' раза менша. Підтягнутий прогноз ближчий для ' + wins + ' гравців із ' + p + '.',
+    'The average is ' + f3(m) + ', and the formula keeps ' + pc(100 * c) + ' of each distance to it. Total squared error: ' + short(1000 * eo, 1) + ' versus ' + short(1000 * ej, 1) + ' (×0.001), ' + short(eo / ej, 1) + ' times smaller. The pulled forecast is closer for ' + wins + ' players of ' + p + '.');
+}
+
+/* ---------- language ---------- */
+function applyLang() {
+  document.documentElement.dataset.lang = lang;
+  document.documentElement.lang = lang;
+  if (!STATIC) document.title = L('Парадокс Стейна', 'Stein\'s Paradox');
+  $('#lang').querySelectorAll('a').forEach(a => a.setAttribute('aria-current', a.dataset.l === lang));
+  $('#play-cv').setAttribute('aria-label', L('Результати тижня і підтягнуті прогнози', 'The week\'s results and the pulled forecasts'));
+  $('#sim-chart').setAttribute('aria-label', L('Помилка прогнозу для кожного менеджера', 'The forecast error for each rep'));
+  $('#spread-cv').setAttribute('aria-label', L('Справжні конверсії і результати тижня', 'True conversions and the week\'s results'));
+  heroDraw(); optsText(); guessText(); playPresets(); playDraw(); playText(); simPresets(); simDraw(); simText(); spreadDraw(); genText(); meText(); bbText();
+}
+$('#lang').addEventListener('click', e => {
+  const a = e.target.closest('a'); if (!a || STATIC) return;
+  e.preventDefault();
+  if (a.dataset.l === lang) return;
+  lang = a.dataset.l;
+  try { localStorage.setItem('mh-lang', lang); } catch (err) {}
+  applyLang();
+});
+document.addEventListener('langchange', () => { lang = document.documentElement.dataset.lang === 'en' ? 'en' : 'uk'; applyLang(); });
+const redraw = () => { heroDraw(); playDraw(); simDraw(); spreadDraw(); };
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(redraw, 100); });
+document.addEventListener('solved', () => setTimeout(() => { heroStart(); redraw(); }, 0));
+document.addEventListener('rounds', () => setTimeout(redraw, 0));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw);
+new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', heroStart);
+
+/* ---------- opening state ---------- */
+simCompute();
+applyLang();
+heroStart();
+})();
+</script>
+
+<script type="application/json" id="mp-terms">{"mean": {"name": "Mean (average)", "short": "The sum of all values divided by how many there are: what everyone would get if it were shared equally.", "hook": "Almost everyone has more legs than average: the average is a little under two.", "url": "https://mathparadoxes.com/glossary/median-vs-mean/", "link": "Try it in a simulation"}, "variance": {"name": "Variance and standard deviation", "short": "A measure of spread: how far values typically stray from the mean. The standard deviation is its square root, in the same units.", "hook": "Two towns with the same average temperature: one stays near +15 all year, the other swings from −20 to +50.", "url": "https://mathparadoxes.com/glossary/variance/", "link": "Try it in a simulation"}, "random-walk": {"name": "Random walk", "short": "A path where each next step is taken at random: forward or back, left or right.", "hook": "A drunk man will always find his way home, but a drunk bird may never return.", "url": "https://mathparadoxes.com/glossary/random-walk/", "link": "Try it in a simulation"}}</script>
+<script>
+(function () {
+  var data = JSON.parse(document.getElementById("mp-terms").textContent), pop = null, cur = null;
+  function close() { if (pop) { pop.remove(); pop = null; } if (cur) { cur.setAttribute("aria-expanded", "false"); cur = null; } }
+  function open(btn) {
+    var t = data[btn.dataset.term]; close(); cur = btn; btn.setAttribute("aria-expanded", "true");
+    pop = document.createElement("div"); pop.className = "mp-term-pop"; pop.setAttribute("role", "dialog");
+    var h = document.createElement("b"); h.textContent = t.name;
+    var d = document.createElement("p"); d.textContent = t.short;
+    var k = document.createElement("p"); k.className = "mp-term-hook"; k.textContent = t.hook;
+    var a = document.createElement("a"); a.href = t.url; a.textContent = t.link + " →";
+    pop.append(h, d, k, a); document.body.appendChild(pop);
+    var r = btn.getBoundingClientRect(), w = pop.offsetWidth;
+    pop.style.left = Math.max(12, Math.min(r.left + scrollX, scrollX + document.documentElement.clientWidth - w - 12)) + "px";
+    pop.style.top = (r.bottom + scrollY + 8) + "px";
+  }
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest(".mp-term");
+    if (btn) { e.preventDefault(); if (btn === cur) close(); else open(btn); return; }
+    if (pop && !pop.contains(e.target)) close();
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+})();
+</script>
+<script>
+(function () {
+  function close(b) { b.setAttribute("aria-expanded", "false"); b.nextElementSibling.hidden = true; }
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest(".mp-level-btn");
+    [].forEach.call(document.querySelectorAll('.mp-level-btn[aria-expanded="true"]'), function (b) { if (b !== btn) close(b); });
+    if (!btn) return;
+    if (btn.getAttribute("aria-expanded") === "true") return close(btn);
+    var hint = btn.nextElementSibling, box = (btn.closest(".problem") || document.documentElement).getBoundingClientRect();
+    btn.setAttribute("aria-expanded", "true"); hint.hidden = false;
+    btn.parentNode.classList.toggle("flip", btn.getBoundingClientRect().left + hint.offsetWidth > box.right - 12);
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") [].forEach.call(document.querySelectorAll('.mp-level-btn[aria-expanded="true"]'), close);
+  });
+})();
+</script>
+<script>
+    !function (t, e, c, n) {
+        var s = e.createElement(c);
+        s.async = 1, s.src = 'https://scripts.claspo.io/scripts/' + n + '.js';
+        s.onerror = function () { t.claspoBlocked = true; t.dispatchEvent(new Event('claspo-blocked')); };
+        var r = e.scripts[0];
+        r.parentNode.insertBefore(s, r);
+        var f = function () {
+            f.c(arguments);
+        };
+        f.q = [];
+        f.c = function () {
+            f.q.push(arguments);
+        };
+        t['claspo'] = t['claspo'] || f;
+    }(window, document, 'script', '3C669B8434174669B9FC04D110EE78ED');
+</script><script>claspo('addVariables', { page_lang: 'en' }); claspo('init');</script>
+<script>(function () {
+  if (window.mpNoTrack) return;
+  var s = document.createElement('script');
+  s.defer = true; s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+  s.setAttribute('data-cf-beacon', '{"token": "adf9fd3e4773416fb45241d58aea741f"}');
+  document.body.appendChild(s);
+})();</script>
+<nav class="mp-fnav" aria-label="Sections"><a href="https://mathparadoxes.com/#all" aria-current="page">Puzzles</a><a href="https://mathparadoxes.com/courses/">Courses</a><a href="https://mathparadoxes.com/glossary/">Glossary</a><a href="https://mathparadoxes.com/blog/">Blog</a><a href="https://mathparadoxes.com/podcast/">Podcast</a><span class="mp-social"><a href="https://www.youtube.com/@mathparadoxes" rel="me noopener">YouTube</a><a href="https://www.tiktok.com/@mathparadoxes" rel="me noopener">TikTok</a><a href="https://www.instagram.com/math.paradoxes/" rel="me noopener">Instagram</a></span></nav>
+<script>
+(function () {
+  var nav = document.querySelector(".mp-nav"), KEY = "mp-recent";
+  if (!nav) return;
+  var lang = document.documentElement.dataset.lang === "en" ? "en" : "uk", list = [];
+  try { list = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) {}
+  var me = nav.dataset.slug, T = JSON.parse(nav.dataset.t), old = false;
+  // items saved before 2026-11 carry the old URLs (Ukrainian at /x/, English at /x/en/): move them to /uk/x/ and /x/
+  list.forEach(function (p) {
+    if (p.u && p.u.uk && !/^https?:\/\/[^\/]+\/uk\//.test(p.u.uk)) {
+      p.u = { uk: p.u.uk.replace(/^(https?:\/\/[^\/]+\/)/, "$1uk/"), en: String(p.u.en).replace(/en\/$/, "") };
+      old = true;
+    }
+  });
+  if (old && !me) try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {}
+  // a puzzle or course page puts itself first in the list of recently opened ones
+  if (me) {
+    list = [JSON.parse(nav.dataset.me)].concat(list.filter(function (p) { return p.s !== me; })).slice(0, 20);
+    try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {}
+  }
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  // a course item carries its chapter ids: the first one not done yet is where to go back to
+  function left(p) {
+    if (!p.c) return get("mp-solved:" + p.s) ? null : p.u[lang];
+    var d = []; try { d = JSON.parse(get("mp-course:" + p.s.slice(7)) || "[]"); } catch (e) {}
+    var rest = p.c.filter(function (c) { return d.indexOf(c) === -1; });
+    return d.length && rest.length ? p.u[lang] + "#" + rest[0] : null;
+  }
+  var a = nav.querySelector(".mp-cont");
+  for (var i = 0; i < list.length; i++) {
+    var p = list[i], u = p.s !== me && left(p);
+    if (u) { a.href = u; a.firstChild.textContent = (p.c ? T.course : T.cont) + ": "; a.querySelector("b").textContent = p.n[lang]; a.hidden = false; break; }
+  }
+  var btn = nav.querySelector(".mp-burger");
+  function set(open) { nav.classList.toggle("open", open); btn.setAttribute("aria-expanded", open); }
+  btn.addEventListener("click", function (e) { e.stopPropagation(); set(!nav.classList.contains("open")); });
+  document.addEventListener("click", function (e) { if (!nav.contains(e.target)) set(false); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") set(false); });
+})();
+</script>
+<script>
+(function () {
+  var btn = document.querySelector(".mp-sx-btn");
+  if (!btn) return;
+  var T = JSON.parse(btn.dataset.t), lang = document.documentElement.dataset.lang === "en" ? "en" : "uk";
+  var data = null, loading = null, box = null, input, list, tabs, foot, tab = "", act = 0, opts = [], back = null;
+  var W = { n: 3, on: 2.5, k: 2, d: 1, x: 0.8, o: 0.8 }, GROUP = { p: "p", c: "c", h: "c", g: "g" };
+  // small words that may match nothing without dropping the result ("задача про монети")
+  var STOP = ["и", "та", "в", "у", "на", "з", "из", "до", "для", "про", "як", "що", "the", "a", "an", "of", "in", "on", "and", "to", "for", "how", "what"];
+  var mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  btn.querySelector("kbd").textContent = mac ? "⌘K" : "Ctrl K";
+
+  function norm(s) {
+    return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’'ʼ`ъ]/g, "")
+      .replace(/[іыий]/g, "и").replace(/[єэё]/g, "е").replace(/ґ/g, "г");
+  }
+  function words(s) { return norm(s).split(/[^0-9a-zа-я]+/).filter(Boolean); }
+  // one edit apart: a letter swapped, missing, extra or two letters transposed
+  function near(a, b) {
+    var la = a.length, lb = b.length, i = 0;
+    if (Math.abs(la - lb) > 1) return false;
+    while (i < la && i < lb && a[i] === b[i]) i++;
+    if (la === lb) return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+    return la > lb ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+  }
+  // how well a query word q fits a word w of the text: whole word, its start, the same stem (Ukrainian endings), a typo
+  function hit(q, w) {
+    if (w === q) return 1;
+    if (w.lastIndexOf(q, 0) === 0) return 0.85;
+    if (q.length >= 4) {
+      if (q.length >= 5 && w.lastIndexOf(q.slice(0, Math.max(4, q.length - 2)), 0) === 0) return 0.6;
+      for (var d = -1; d <= 1; d++) if (near(q, w.slice(0, q.length + d))) return 0.45;
+    }
+    return q.length >= 3 && w.indexOf(q) > 0 ? 0.35 : 0;
+  }
+  // the score of an item, and in it.low the weakest word match (a typo or a piece of a word is weak)
+  function score(it, qs, phrase) {
+    var total = 0;
+    it.low = 1;
+    for (var i = 0; i < qs.length; i++) {
+      var best = 0, bestF;
+      for (var f in W) {
+        var ws = it.w[f];
+        for (var j = 0; j < ws.length; j++) { var h = hit(qs[i], ws[j]) * W[f]; if (h > best) { best = h; bestF = f; } }
+      }
+      if (!best && STOP.indexOf(qs[i]) === -1) return 0;
+      if (best) it.low = Math.min(it.low, best / W[bestF]);
+      total += best;
+    }
+    var name = it.w.nn, alt = it.w.no;
+    if (name.lastIndexOf(phrase, 0) === 0 || alt.lastIndexOf(phrase, 0) === 0) total += 2;
+    else if (name.indexOf(phrase) !== -1 || alt.indexOf(phrase) !== -1) total += 1;
+    return total + (it.t === "p" ? 0.2 : it.t === "h" ? -0.2 : 0);
+  }
+  function load() {
+    if (!loading) loading = fetch(btn.dataset.src).then(function (r) { return r.json(); }).then(function (j) {
+      data = j.items;
+      // a chapter's line under the name is only its course and number, so "парадокси" does not find all 21 chapters
+      data.forEach(function (it) {
+        it.w = { n: words(it.n), on: words(it.on || ""), k: words(it.k || ""), d: it.t === "h" ? [] : words(it.d || ""), x: words(it.x || ""), o: words(it.o || ""),
+                 nn: words(it.n).join(" "), no: words(it.on || "").join(" ") };
+      });
+    });
+    return loading;
+  }
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function done(it) {
+    if (it.t === "p") return !!get("mp-solved:" + it.s);
+    if (it.t !== "c") return false;
+    var d = []; try { d = JSON.parse(get("mp-course:" + it.s) || "[]"); } catch (e) {}
+    return d.length > 0;
+  }
+  function el(tag, cls, text) { var x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; }
+  // the text with the words that match the query in <mark>
+  function marked(text, qs) {
+    var out = document.createDocumentFragment(), parts = String(text).split(/([0-9A-Za-zА-Яа-яЄєІіЇїҐґЁё’'ʼ]+)/);
+    parts.forEach(function (p, i) {
+      if (!p) return;
+      var w = i % 2 && words(p), on = w && qs.length && w.some(function (x) { return qs.some(function (q) { return hit(q, x) >= 0.45; }); });
+      out.appendChild(on ? el("mark", null, p) : document.createTextNode(p));
+    });
+    return out;
+  }
+  function icon(it) {
+    var s = el("span", "mp-sx-ic mp-sx-" + it.t);
+    s.style.setProperty("--tint", it.tint || "var(--soft)");  // not the page's own --tint
+    if (it.t === "p") { var b = s.appendChild(el("span", "mp-bars")); for (var i = 1; i <= 3; i++) b.appendChild(el("i", i <= it.lv ? "on" : "")); }
+    else s.textContent = it.t === "g" ? "Aa" : it.t === "c" ? "≡" : "§";
+    return s;
+  }
+  function row(it, qs) {
+    var a = el("a", "mp-sx-it"); a.href = it.u; a.setAttribute("role", "option"); a.id = "mp-sx-o" + opts.length;
+    var tx = el("span", "mp-sx-tx"), n = el("b"), d = el("span");
+    n.appendChild(marked(it.n, qs)); d.appendChild(marked(it.d || "", qs)); tx.append(n, d);
+    a.append(icon(it), tx);
+    if (done(it)) { var ok = el("span", "mp-sx-ok", "✓"); ok.title = T.solved; a.appendChild(ok); }
+    opts.push(a);
+    return a;
+  }
+  function head(text) { return el("li", "mp-sx-h", text); }
+  function wrap(a) { var li = el("li"); li.setAttribute("role", "presentation"); li.appendChild(a); return li; }
+  function render() {
+    var q = input.value.trim(), qs = words(q), phrase = qs.join(" ");
+    list.textContent = ""; opts = []; act = 0;
+    tabs.hidden = !qs.length;
+    if (!qs.length) {
+      var recent = []; try { recent = JSON.parse(get("mp-recent") || "[]"); } catch (e) {}
+      recent = recent.slice(0, 5).map(function (r) {
+        var it = data && data.filter(function (x) { return (x.t === "p" && x.s === r.s) || (x.t === "c" && "course:" + x.s === r.s); })[0];
+        return it || { t: r.c ? "c" : "p", s: r.s, n: r.n[lang], u: r.u[lang] };
+      });
+      if (recent.length) { list.appendChild(head(T.recent)); recent.forEach(function (it) { list.appendChild(wrap(row(it, []))); }); }
+      var li = el("li", "mp-sx-try"); li.appendChild(el("span", null, T.try + ": "));
+      T.ideas.forEach(function (w, i) {
+        var b = el("button", null, w); b.type = "button";
+        b.addEventListener("click", function () { input.value = w; render(); input.focus(); });
+        if (i) li.appendChild(document.createTextNode(" · "));
+        li.appendChild(b);
+      });
+      list.appendChild(li);
+      return mark();
+    }
+    if (!data) { list.appendChild(el("li", "mp-sx-msg", T.load)); return; }
+    var found = data.map(function (it) { return { it: it, s: score(it, qs, phrase) }; }).filter(function (r) { return r.s > 0; });
+    // typos and pieces of words count only when nothing matches by whole words, their starts or stems
+    if (found.some(function (r) { return r.it.low >= 0.6; })) found = found.filter(function (r) { return r.it.low >= 0.6; });
+    found.sort(function (a, b) { return b.s - a.s; });
+    var count = { "": found.length, p: 0, c: 0, g: 0 };
+    found.forEach(function (r) { count[GROUP[r.it.t]]++; });
+    [].forEach.call(tabs.children, function (b) {
+      b.lastChild.textContent = count[b.dataset.k] ? " " + count[b.dataset.k] : "";
+      b.setAttribute("aria-pressed", b.dataset.k === tab);
+      b.disabled = !count[b.dataset.k] && b.dataset.k !== tab;
+    });
+    if (tab) found = found.filter(function (r) { return GROUP[r.it.t] === tab; });
+    if (!found.length) {
+      var m = el("li", "mp-sx-msg", T.none + " "), a = el("a", null, T.every);
+      a.href = document.querySelector(".mp-nav-list a:not(.mp-cont)").href; m.appendChild(a); list.appendChild(m);
+      return mark();
+    }
+    // groups in the order of their best match; with no tab chosen each shows its first 6
+    var order = [], by = {};
+    found.forEach(function (r) { var g = GROUP[r.it.t]; if (!by[g]) { by[g] = []; order.push(g); } by[g].push(r.it); });
+    order.forEach(function (g) {
+      if (!tab) list.appendChild(head(T[g]));
+      var items = tab ? by[g] : by[g].slice(0, 6);
+      items.forEach(function (it) { list.appendChild(wrap(row(it, qs))); });
+      if (!tab && by[g].length > 6) {
+        var more = el("button", "mp-sx-more", "+" + (by[g].length - 6) + " →"); more.type = "button";
+        more.addEventListener("click", function () { tab = g; render(); input.focus(); });
+        var li = el("li"); li.appendChild(more); list.appendChild(li);
+      }
+    });
+    mark();
+  }
+  function mark() {
+    opts.forEach(function (o, i) { o.setAttribute("aria-selected", i === act); });
+    if (opts[act]) { input.setAttribute("aria-activedescendant", opts[act].id); opts[act].scrollIntoView({ block: "nearest" }); }
+    else input.removeAttribute("aria-activedescendant");
+  }
+  function build() {
+    box = el("div", "mp-sx"); box.hidden = true;
+    box.innerHTML = '<div class="mp-sx-box" role="dialog" aria-modal="true"><div class="mp-sx-head">' + btn.querySelector("svg").outerHTML +
+      '<input type="search" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="mp-sx-list" aria-autocomplete="list">' +
+      '<button type="button" class="mp-sx-x"></button></div><div class="mp-sx-tabs"></div><ul class="mp-sx-list" id="mp-sx-list" role="listbox"></ul>' +
+      '<div class="mp-sx-foot"></div></div>';
+    document.body.appendChild(box);
+    input = box.querySelector("input"); list = box.querySelector("ul"); tabs = box.querySelector(".mp-sx-tabs"); foot = box.querySelector(".mp-sx-foot");
+    box.firstChild.setAttribute("aria-label", T.btn); input.placeholder = T.ph; input.setAttribute("aria-label", T.btn);
+    var x = box.querySelector(".mp-sx-x"); x.textContent = "Esc"; x.setAttribute("aria-label", T.close);
+    foot.textContent = T.keys;
+    [["", T.all], ["p", T.p], ["c", T.c], ["g", T.g]].forEach(function (k) {
+      var b = el("button", null, k[1]); b.type = "button"; b.dataset.k = k[0]; b.appendChild(el("span"));
+      b.addEventListener("click", function () { tab = k[0]; render(); input.focus(); });
+      tabs.appendChild(b);
+    });
+    input.addEventListener("input", function () { tab = ""; render(); });
+    box.addEventListener("click", function (e) { if (e.target === box || e.target === x) close(); });
+    box.addEventListener("mousemove", function (e) {
+      var o = e.target.closest(".mp-sx-it"), i = opts.indexOf(o);
+      if (i !== -1 && i !== act) { act = i; mark(); }
+    });
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (opts.length) { act = (act + (e.key === "ArrowDown" ? 1 : opts.length - 1)) % opts.length; mark(); }
+      } else if (e.key === "Enter" && opts[act]) { e.preventDefault(); opts[act].click(); }
+    });
+  }
+  function open(q) {
+    if (!box) build();
+    if (!box.hidden) return input.focus();
+    back = document.activeElement; box.hidden = false; document.documentElement.classList.add("mp-sx-on");
+    if (q != null) input.value = q;
+    input.focus(); input.select(); render();
+    load().then(render, function () { list.textContent = ""; list.appendChild(el("li", "mp-sx-msg", T.fail)); loading = null; });
+  }
+  function close() {
+    if (!box || box.hidden) return;
+    box.hidden = true; document.documentElement.classList.remove("mp-sx-on");
+    if (back && back.focus) back.focus();
+  }
+  btn.addEventListener("click", function () { open(); });
+  btn.addEventListener("pointerenter", load, { once: true });
+  btn.addEventListener("focus", load, { once: true });
+  document.addEventListener("keydown", function (e) {
+    var t = e.target, typing = t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName);
+    if ((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey)) { e.preventDefault(); box && !box.hidden ? close() : open(); }
+    else if (e.key === "/" && !typing && !e.metaKey && !e.ctrlKey) { e.preventDefault(); open(); }
+    else if (e.key === "Escape" && box && !box.hidden) { e.preventDefault(); close(); }
+    else if (e.key === "Tab" && box && !box.hidden) {
+      // keep the focus inside the palette
+      var f = [].slice.call(box.querySelectorAll("input, button:not([disabled]), a[href]"));
+      var i = f.indexOf(document.activeElement);
+      if (e.shiftKey ? i <= 0 : i === f.length - 1) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
+    }
+  });
+  var q = new URLSearchParams(location.search).get("q");
+  if (q) open(q);
+})();
+</script>
+</body>
+</html>

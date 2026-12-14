@@ -1,0 +1,1867 @@
+<!doctype html>
+<html lang="uk" data-lang="uk" data-static data-spoil>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>(function () {
+  var K = 'notrack', q = new URLSearchParams(location.search).get(K), me = false;
+  try {
+    var s = localStorage;
+    if (s.getItem('mp-notrack') === '1') { s.setItem(K, '1'); s.removeItem('mp-notrack'); }
+    if (q !== null) { if (q === '0') s.removeItem(K); else s.setItem(K, '1'); }
+    me = s.getItem(K) === '1';
+  } catch (e) {}
+  if (q !== null) {
+    var u = new URL(location.href); u.searchParams.delete(K);
+    history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+  }
+  window.mpNoTrack = me || !!navigator.webdriver
+    || /\bClaude\/|HeadlessChrome|Electron\/|bot\/|crawler|spider|Lighthouse|PageSpeed/i.test(navigator.userAgent);
+})();</script>
+<script>
+(function () {
+  var COOKIE = "mp_lang", PATH = "/", HERE = "uk", ALT = {"uk": "/uk/stein-paradox/", "en": "/stein-paradox/"};
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[hreflang]");
+    if (a && ALT[a.hreflang]) document.cookie = COOKIE + "=" + a.hreflang + "; path=" + PATH + "; max-age=31536000; SameSite=Lax";
+  });
+  if (/bot|crawl|spider|slurp|lighthouse|facebookexternalhit|embedly|preview|telegram|whatsapp|discord|vkshare/i.test(navigator.userAgent)) return;
+  var m = document.cookie.match(/(?:^|; )mp_lang=(uk|en)/), want = m && m[1];
+  if (!want && HERE === "uk") return;
+  if (!want) {
+    // the first uk/ru/be or en entry in the browser's preference order decides
+    var langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""];
+    for (var i = 0; i < langs.length && !want; i++) {
+      var p = String(langs[i]).toLowerCase().split("-")[0];
+      if (p === "uk" || p === "ru" || p === "be") want = "uk";
+      else if (p === "en") want = "en";
+    }
+    if (!want) {
+      var tz = ""; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (err) {}
+      want = /Kyiv|Kiev|Zaporozhye|Uzhgorod|Simferopol|Moscow|Minsk/.test(tz) ? "uk" : "en";
+    }
+  }
+  if (want !== HERE) location.replace(ALT[want] + location.search + location.hash);
+})();
+</script>
+<script>
+(function () {
+  var d = document.documentElement, SLUG = "stein-paradox";
+  function key(s) { return "mp-solved:" + s; }
+  function seen(s) { try { return !!localStorage.getItem(key(s)); } catch (e) { return false; } }
+  function mark(s) { try { localStorage.setItem(key(s), "1"); } catch (e) {} }
+  function forget(s) { try { localStorage.removeItem(key(s)); localStorage.removeItem("mp-hints:" + s); } catch (e) {} }
+  function cards() { return [].slice.call(document.querySelectorAll("[data-spoil][id]")); }
+  function some() { d.classList.toggle("some-solved", cards().some(function (c) { return c.classList.contains("solved"); })); }
+  function hideBtn(cls) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "sp-skip sp-after " + cls; b.setAttribute("data-unsolve", "");
+    b.textContent = d.dataset.lang === "en" ? "Hide the answer" : "Сховати відповідь";
+    return b;
+  }
+  if (SLUG && seen(SLUG)) d.classList.add("solved");
+  // "always show all rounds": a visitor who doesn't mind spoilers sees every round on every page (.sp-rounds), the
+  // round-1 guess still works; data-rounds="open" turns it on, "gate" off. Such a browser no longer votes in the stats.
+  try { if (localStorage.getItem("mp-rounds") === "open") d.classList.add("rounds-open"); } catch (e) {}
+  // the gate card sits after round 1; once it hides, the browser would keep the bottom of the page in view, so jump to round 2
+  function toRounds(b) {
+    var r = b.closest(".sp-gate") && document.querySelector(".sp-rounds");
+    if (r) requestAnimationFrame(function () { r.scrollIntoView({ block: "start" }); });
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-rounds]");
+    if (!b) return;
+    var on = b.getAttribute("data-rounds") === "open";
+    d.classList.toggle("rounds-open", on);
+    try { if (on) localStorage.setItem("mp-rounds", "open"); else localStorage.removeItem("mp-rounds"); } catch (e2) {}
+    document.dispatchEvent(new Event("rounds"));
+    if (on) toRounds(b);
+  });
+  window.mpSolved = function () { return d.classList.contains("solved"); };
+  // a page passes the visitor's round-1 guess, if any; the answer-stats script reads it from the event
+  window.mpSolve = function (guess) {
+    if (!SLUG || window.mpSolved()) return;
+    d.classList.add("solved"); mark(SLUG);
+    document.dispatchEvent(new CustomEvent("solved", { detail: { guess: guess } }));
+  };
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-solve], [data-unsolve]");
+    if (!b) return;
+    var card = b.closest("[data-spoil][id]"), hide = b.hasAttribute("data-unsolve");
+    if (hide && b.getAttribute("data-unsolve") === "all") {
+      cards().forEach(function (c) { c.classList.remove("solved"); forget(c.id); });
+    } else if (card && card !== d) {
+      card.classList.toggle("solved", !hide);
+      if (hide) forget(card.id); else mark(card.id);
+    } else if (hide) {
+      // the page may already show a guess result or a played game, so start it over
+      forget(SLUG); scrollTo(0, 0); location.replace(location.pathname);
+      return;
+    } else { window.mpSolve(); toRounds(b); }
+    some();
+  });
+  document.addEventListener("DOMContentLoaded", function () {
+    if (SLUG) {
+      var go = document.querySelector(".hero .hero-go");
+      if (go) { var w = document.createElement("div"); w.className = "hero-go sp-after"; w.appendChild(hideBtn("")); go.parentNode.insertBefore(w, go.nextSibling); }
+      return;
+    }
+    cards().forEach(function (c) {
+      if (seen(c.id)) c.classList.add("solved");
+      var a = c.querySelector(".tz-ans");
+      if (a) a.parentNode.insertBefore(hideBtn("tz-hide"), a.nextSibling);
+    });
+    some();
+  });
+})();
+</script>
+<script>
+(function () {
+  function fit() {
+    document.querySelectorAll(".fx math").forEach(function (m) {
+      m.style.fontSize = "";
+      var w = m.clientWidth, s = m.scrollWidth;
+      if (s > w) m.style.fontSize = Math.max(0.7, (w - 2) / s) * parseFloat(getComputedStyle(m).fontSize) + "px";
+    });
+  }
+  var t;
+  function later() { clearTimeout(t); t = setTimeout(fit, 60); }
+  document.addEventListener("DOMContentLoaded", function () {
+    if (!document.querySelector(".fx")) return;
+    fit();
+    addEventListener("resize", later);
+    if (document.fonts) document.fonts.ready.then(fit);
+    document.querySelectorAll(".fx").forEach(function (f) { new MutationObserver(later).observe(f, { childList: true, subtree: true, characterData: true }); });
+  });
+})();
+</script>
+<title>Парадокс Стейна: прогноз точніший, якщо підтягнути всіх до середнього</title>
+<meta name="description" content="Власний результат кожного менеджера — гірший прогноз, ніж результат, підтягнутий до середнього команди: помилка на третину менша. Гра, симуляція, бізнес-кейси.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="author" content="Дмитро Кудренко">
+<link rel="canonical" href="https://mathparadoxes.com/uk/stein-paradox/">
+<link rel="alternate" hreflang="uk" href="https://mathparadoxes.com/uk/stein-paradox/">
+<link rel="alternate" hreflang="en" href="https://mathparadoxes.com/stein-paradox/">
+<link rel="alternate" hreflang="x-default" href="https://mathparadoxes.com/stein-paradox/">
+<meta name="theme-color" content="#2A3DD1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="https://mathparadoxes.com/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="Математичні парадокси" href="https://mathparadoxes.com/uk/feed.xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Математичні парадокси">
+<meta property="og:title" content="Парадокс Стейна: як передбачити, хто скільки продаватиме?">
+<meta property="og:description" content="12 нових менеджерів, тиждень дзвінків, у кожного своя конверсія. Як найточніше передбачити конверсію кожного на квартал: за власним результатом, за середнім команди чи інакше?">
+<meta property="og:url" content="https://mathparadoxes.com/uk/stein-paradox/">
+<meta property="og:locale" content="uk_UA">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:image" content="https://mathparadoxes.com/stein-paradox/og-uk.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Дванадцять менеджерів і результати першого тижня продажів. Як найточніше передбачити конверсію кожного на квартал?">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Парадокс Стейна: як передбачити, хто скільки продаватиме?">
+<meta name="twitter:description" content="12 нових менеджерів, тиждень дзвінків, у кожного своя конверсія. Як найточніше передбачити конверсію кожного на квартал: за власним результатом, за середнім команди чи інакше?">
+<meta name="twitter:image" content="https://mathparadoxes.com/stein-paradox/og-uk.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": ["WebPage", "LearningResource"], "@id": "https://mathparadoxes.com/uk/stein-paradox/#page", "url": "https://mathparadoxes.com/uk/stein-paradox/", "name": "Парадокс Стейна: прогноз точніший, якщо підтягнути всіх до середнього", "description": "Власний результат кожного менеджера — гірший прогноз, ніж результат, підтягнутий до середнього команди: помилка на третину менша. Гра, симуляція, бізнес-кейси.", "inLanguage": "uk", "isAccessibleForFree": true, "learningResourceType": ["interactive simulation", "game", "explanation"], "educationalLevel": "advanced", "about": {"@type": "Thing", "name": "Stein's example", "sameAs": "https://en.wikipedia.org/wiki/Stein%27s_example"}, "image": "https://mathparadoxes.com/stein-paradox/og-uk.png", "datePublished": "2026-12-14", "dateModified": "2026-12-14", "isPartOf": {"@type": "WebSite", "name": "Математичні парадокси", "url": "https://mathparadoxes.com/uk/"}, "author": {"@id": "https://mathparadoxes.com/#author"}, "workTranslation": {"@id": "https://mathparadoxes.com/stein-paradox/#page"}}, {"@type": "Person", "@id": "https://mathparadoxes.com/#author", "name": "Дмитро Кудренко", "alternateName": "Dmytro Kudrenko", "jobTitle": "Co-founder", "url": "https://mathparadoxes.com/uk/#author", "image": "https://mathparadoxes.com/author.jpg", "worksFor": [{"@type": "Organization", "name": "Stripo", "url": "https://stripo.email/"}, {"@type": "Organization", "name": "Claspo", "url": "https://claspo.io/"}, {"@type": "Organization", "name": "Yespo", "url": "https://yespo.io/"}, {"@type": "Organization", "name": "Reteno", "url": "https://reteno.com/"}, {"@type": "Organization", "name": "eSputnik", "url": "https://esputnik.com/"}]}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Математичні парадокси", "item": "https://mathparadoxes.com/uk/"}, {"@type": "ListItem", "position": 2, "name": "Парадокс Стейна", "item": "https://mathparadoxes.com/uk/stein-paradox/"}]}, {"@type": "FAQPage", "@id": "https://mathparadoxes.com/uk/stein-paradox/#faq", "inLanguage": "uk", "mainEntity": [{"@type": "Question", "name": "Що таке парадокс Стейна?", "acceptedAnswer": {"@type": "Answer", "text": "Якщо одночасно оцінювати три або більше величини, кожну виміряну з однаковим випадковим шумом, то власні вимірювання — не найкраща оцінка. Якщо підтягнути кожне вимірювання до спільної точки, наприклад до середнього всіх, сумарна квадратична помилка буде меншою, і так за будь-яких справжніх значень. Чарлз Стейн довів це 1956 року, а 1961 року разом із Віллардом Джеймсом дав просту формулу."}}, {"@type": "Question", "name": "Наскільки краще працює оцінка Джеймса–Стейна?", "acceptedAnswer": {"@type": "Answer", "text": "Залежить від того, яку частку розкиду результатів дає шум. У задачі з 12 менеджерами, де шум тижня ±6 в. п., а справжні конверсії від 15 до 35 %, сумарна помилка на 34 % менша, ніж за власними результатами, і підтягнутий прогноз точніший у 88 % тижнів. На бейсбольних даних 1970 року (18 гравців після 45 виходів на біту) помилка в 3,2 раза менша."}}, {"@type": "Question", "name": "Чи погіршується прогноз для когось окремо?", "acceptedAnswer": {"@type": "Answer", "text": "Так, для найкрайніших. У задачі прогноз найсильнішого і найслабшого менеджера в середньому трохи гірший, ніж за їхніми власними результатами, а для середніх набагато кращий. Теорема Стейна гарантує меншу сумарну помилку, а не меншу помилку для кожного."}}, {"@type": "Question", "name": "Де парадокс Стейна застосовують у бізнесі?", "acceptedAnswer": {"@type": "Answer", "text": "Скрізь, де багато схожих одиниць виміряно на малих вибірках: рейтинги товарів і фільмів із малою кількістю оцінок (зважений рейтинг IMDb), страхові тарифи (теорія довіри, з 1918 року), CTR креативів, конверсія сторінок, продажі нових магазинів, план для менеджерів, коваріації акцій у портфелі (Ледуа і Вольф, 2004)."}}]}]}</script>
+<style>
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; }
+img { max-width: 100%; }
+[hidden] { display: none !important; }
+</style>
+<style>
+/* Layout: same running order as the other pages. The signature object is a dot strip: one row per sales rep,
+   the week's result (blue), the true level (a black tick) and the forecast pulled toward the team average (teal). */
+:root {
+  --tint: #E2ECE8;
+  --paper: #EDEFF5;
+  --surface: #FFFFFF;
+  --ink: #141A30;
+  --muted: #586079;
+  --line: #D3D8E5;
+  --day: #2A3DD1;
+  --day-ink: #F2F4FF;
+  --hit: #DB9500;
+  --hit-soft: #FFF1CF;
+  --own: #5B6FD6;
+  --pull: #0E8A7B;
+  --team: #C98500;
+  --band: #E7EAF3;
+  --loss: #BF3E28;
+  --f-display: "Unbounded", "Arial Black", system-ui, sans-serif;
+  --f-body: "Onest", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --r: 14px;
+}
+:root:not([data-lang="en"]) .en, :root[data-lang="en"] .uk { display: none !important; }
+
+* { box-sizing: border-box; }
+body {
+  background: var(--paper); color: var(--ink);
+  font-family: var(--f-body); font-size: 16px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1080px; margin: 0 auto; }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; line-height: 1.12; letter-spacing: -0.01em; }
+h1 { font-size: clamp(2.1rem, 6vw, 4rem); font-weight: 800; }
+h2 { font-size: clamp(1.45rem, 3.4vw, 2.1rem); font-weight: 800; }
+h3 { font-size: 1.05rem; font-weight: 600; }
+p { margin: 0; }
+.lead { color: var(--muted); max-width: 62ch; font-size: 1.05rem; }
+.mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+a { color: var(--day); }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--hit); outline-offset: 3px; border-radius: 6px; }
+
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-block: 18px 0; }
+.brand { font-family: var(--f-mono); font-size: .78rem; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); }
+.seg button, .seg a { border: 0; background: none; padding: 8px 12px; cursor: pointer; font-size: .88rem; color: var(--ink); text-decoration: none; font-weight: 500; }
+.seg button[aria-pressed="true"], .seg a[aria-current="true"] { background: var(--ink); color: var(--paper); }
+.lang a { padding: 6px 12px; font-weight: 600; font-size: .82rem; }
+
+/* ---------- hero ---------- */
+.hero { padding-block: 48px 40px; display: grid; grid-template-columns: 1.15fr 1fr; gap: 40px; align-items: center; }
+.hero > div { min-width: 0; }
+.hero h1 .q { color: var(--day); }
+.hero h1 .kw { display: block; font-family: var(--f-mono); font-size: .8rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--hit); margin-bottom: 14px; }
+.hero .lead { margin-top: 20px; }
+.odds { display: flex; gap: 12px; margin-top: 24px; flex-wrap: wrap; }
+.odd { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 16px; }
+.odd b { font-family: var(--f-display); font-size: 1.5rem; display: block; line-height: 1.1; color: var(--c, var(--ink)); }
+.odd.sig b { color: var(--signal, #D9318F); }
+.odd > span { font-size: .82rem; color: var(--muted); }
+.hero-cal { display: grid; gap: 10px; }
+.hero-cal .cap { font-family: var(--f-mono); font-size: .76rem; color: var(--muted); min-height: 3.9em; }
+#hero-cv { height: 320px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+
+/* ---------- sections ---------- */
+section.round { padding-block: 56px; border-top: 1px solid var(--line); }
+.round-head { display: grid; gap: 12px; margin-bottom: 28px; }
+.eyebrow { font-family: var(--f-mono); font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--hit); font-weight: 600; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 22px; min-width: 0; }
+.kicker { font-family: var(--f-mono); font-size: .75rem; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+.note { font-size: .84rem; color: var(--muted); }
+.btn { border: 0; border-radius: 10px; padding: 11px 18px; font-weight: 600; cursor: pointer; background: var(--ink); color: var(--paper); font-size: .95rem; }
+.btn.pri { background: var(--day); color: var(--day-ink); }
+.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.btn:hover { filter: brightness(1.08); }
+.btn:disabled { opacity: .45; cursor: default; filter: none; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.controls { display: flex; flex-wrap: wrap; gap: 18px 24px; align-items: end; margin-bottom: 18px; }
+.ctl { display: grid; gap: 6px; font-size: .84rem; color: var(--muted); font-weight: 500; }
+.ctl input[type=range] { width: 320px; max-width: 100%; accent-color: var(--pull); }
+.big { font-family: var(--f-display); font-weight: 800; font-size: clamp(2rem, 5vw, 3rem); line-height: 1.05; }
+.big.sig { color: var(--signal, #D9318F); }
+canvas { display: block; width: 100%; }
+/* a canvas's pixel width must not size the grid column it sits in */
+.stage, .why-grid .card, .esc-text, .ctl { grid-template-columns: minmax(0, 1fr); }
+.stage > * { min-width: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: .8rem; color: var(--muted); margin-top: 10px; }
+.legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.legend > span::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.legend > span.ln::before { width: 3px; height: 12px; border-radius: 0; }
+.legend > span.sq::before { border-radius: 2px; }
+.legend b { font-weight: inherit; }
+
+/* ---------- puzzle ---------- */
+.setup { display: grid; grid-template-columns: 1.45fr 1fr; gap: 24px; align-items: start; }
+.setup > * { min-width: 0; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; border-top: 1px solid var(--line); }
+.steps li { display: grid; grid-template-columns: 34px 1fr; gap: 16px; padding-block: 18px; border-bottom: 1px solid var(--line); }
+.steps li > div { display: grid; gap: 6px; min-width: 0; }
+.steps .n { font-family: var(--f-display); font-weight: 800; font-size: 1.3rem; color: var(--day); line-height: 1.1; }
+.steps p { color: var(--muted); font-size: .95rem; max-width: 60ch; }
+.side { display: grid; gap: 16px; }
+.ask { background: var(--hit-soft); border-color: transparent; display: grid; gap: 10px; }
+.ask .q { font-family: var(--f-display); font-weight: 800; font-size: 1.15rem; line-height: 1.25; text-wrap: balance; }
+.ask p:not(.q) { font-size: .93rem; }
+.rules { margin: 12px 0; padding-left: 20px; display: grid; gap: 6px; font-size: .93rem; }
+.ways { display: grid; gap: 8px; margin-top: 6px; }
+.ways div { border-left: 3px solid var(--c); padding: 2px 0 2px 10px; font-size: .93rem; color: var(--muted); }
+.ways b { color: var(--ink); }
+
+/* ---------- guess ---------- */
+.guess { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.guess > * { min-width: 0; }
+.opts { display: grid; gap: 8px; }
+.opts button { text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 12px 14px; cursor: pointer; display: grid; gap: 2px; }
+.opts button b { font-weight: 700; }
+.opts button span { font-size: .86rem; color: var(--muted); }
+.opts button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: #fff; }
+.opts button[aria-pressed="true"] span { color: #DDE1EC; }
+.reveal { display: grid; gap: 12px; align-content: start; }
+.compare { display: grid; gap: 10px; }
+.crow { display: grid; grid-template-columns: 170px 1fr 52px; gap: 10px; align-items: center; font-size: .88rem; }
+.crow .bar { height: 14px; background: var(--paper); border: 1px solid var(--line); border-radius: 7px; position: relative; overflow: hidden; }
+.crow .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--c); border-radius: 7px; transition: width .6s ease; }
+
+/* ---------- play ---------- */
+.room { display: grid; grid-template-columns: 1.45fr 1fr; gap: 20px; align-items: start; }
+.room > * { min-width: 0; }
+.room .stage { display: grid; gap: 16px; }
+.msg { min-height: 3em; font-weight: 500; }
+.tally { display: grid; gap: 0; }
+.tally div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: .92rem; align-items: baseline; }
+.tally div span { color: var(--muted); }
+.tally div b { font-family: var(--f-mono); font-weight: 600; text-align: right; font-size: 1.15rem; }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; }
+.presets button { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 12px; cursor: pointer; font-size: .86rem; }
+.presets button[aria-pressed="true"] { border-color: var(--pull); background: var(--pull); color: #fff; }
+#play-cv { height: 400px; cursor: crosshair; touch-action: manipulation; }
+
+/* ---------- computation ---------- */
+#sim-chart { height: 300px; }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+.tile { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; min-width: 0; }
+.tile .k { font-size: .82rem; color: var(--muted); }
+.tile .v { font-family: var(--f-display); font-size: 1.35rem; font-weight: 800; line-height: 1.15; color: var(--c, var(--ink)); overflow-wrap: anywhere; }
+.tile .s { font-family: var(--f-mono); font-size: .78rem; color: var(--muted); overflow-wrap: anywhere; }
+
+/* ---------- explanations ---------- */
+.why-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.why-grid .card { display: grid; gap: 14px; align-content: start; }
+.why-grid .wide { grid-column: 1 / -1; }
+.why-grid .card > p { color: var(--muted); font-size: .95rem; }
+#spread-cv { height: 190px; }
+.vs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.vs > div { border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 4px; min-width: 0; }
+.vs b { font-family: var(--f-display); font-size: 1.4rem; color: var(--c, var(--ink)); }
+.vs span { font-size: .84rem; color: var(--muted); }
+.mini-tbl { font-family: var(--f-mono); font-size: .86rem; }
+.mini-tbl td, .mini-tbl th { padding: 6px 8px; }
+
+/* ---------- going further ---------- */
+.esc { display: grid; gap: 20px; }
+.esc-block { display: grid; grid-template-columns: 1.1fr 1fr; gap: 20px; align-items: start; }
+.esc-block > * { min-width: 0; }
+.esc-block .stage { display: grid; gap: 14px; }
+.result-row { display: flex; gap: 22px; flex-wrap: wrap; align-items: end; }
+.result-row > div { min-width: 0; }
+.result-row .k { font-size: .8rem; color: var(--muted); display: block; }
+.result-row b { font-size: 1.45rem; }
+.esc-text { display: grid; gap: 12px; align-content: start; }
+.esc-text p { color: var(--muted); font-size: .95rem; }
+.tbl-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: .78rem; }
+td.num, th.num { font-family: var(--f-mono); text-align: right; white-space: nowrap; }
+tr.hl td { font-weight: 700; }
+
+/* ---------- real data ---------- */
+#me-in { width: 100%; min-height: 84px; font: inherit; font-family: var(--f-mono); font-size: .9rem; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--paper); color: var(--ink); resize: vertical; }
+.me-out td.pull, .bb td.pull { color: var(--pull); font-weight: 600; }
+.bb td.w { color: var(--pull); }
+.bb td.l { color: var(--loss); }
+
+footer { padding-block: 36px 48px; border-top: 1px solid var(--line); color: var(--muted); font-size: .86rem; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+@media (max-width: 860px) {
+  .hero, .setup, .guess, .room, .why-grid, .esc-block { grid-template-columns: 1fr; }
+  .hero { padding-block: 32px 28px; gap: 28px; }
+  section.round { padding-block: 40px; }
+  #hero-cv { height: 300px; }
+}
+@media (max-width: 480px) {
+  .card { padding: 16px; }
+  .crow { grid-template-columns: 112px 1fr 44px; }
+  td, th { padding: 8px 6px; }
+  .tiles { grid-template-columns: 1fr; }
+  .tile .v { font-size: 1.15rem; }
+  .vs { grid-template-columns: 1fr; }
+  #sim-chart { height: 260px; }
+  #play-cv { height: 380px; }
+  table.mini-tbl td, table.mini-tbl th { padding: 6px 4px; font-size: .76rem; }
+  table.mini-tbl th { white-space: normal; letter-spacing: 0; }
+  #sim-tbl td:first-child { min-width: 92px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+</style>
+<link rel="stylesheet" href="https://mathparadoxes.com/site.css?v=79cf45b0">
+</head>
+<body>
+<div class="wrap">
+
+<div class="topbar">
+  <a class="brand" href="https://mathparadoxes.com/uk/" style="text-decoration:none"><svg class="brand-mark" viewBox="0 0 114 90" aria-hidden="true"><path d="M3 84V31A14 14 0 0 1 31 31V84" fill="none" stroke="currentColor" stroke-width="8"/><path d="M43 84V31A14 14 0 0 1 71 31V84" fill="none" stroke="currentColor" stroke-width="8"/><path d="M83 84V31A14 14 0 0 1 111 31V84Z" fill="var(--signal)" stroke="var(--signal)" stroke-width="8" stroke-linejoin="round"/><path d="M0 87H114" stroke="currentColor" stroke-width="8"/></svg>Математичні парадокси</a>
+  <nav class="mp-nav" aria-label="Розділи" data-t="{&quot;cont&quot;: &quot;Продовжити&quot;, &quot;course&quot;: &quot;Продовжити курс&quot;}" data-slug="stein-paradox" data-me="{&quot;s&quot;: &quot;stein-paradox&quot;, &quot;n&quot;: {&quot;uk&quot;: &quot;Парадокс Стейна&quot;, &quot;en&quot;: &quot;Stein&#x27;s paradox&quot;}, &quot;u&quot;: {&quot;uk&quot;: &quot;https://mathparadoxes.com/uk/stein-paradox/&quot;, &quot;en&quot;: &quot;https://mathparadoxes.com/stein-paradox/&quot;}}"><button type="button" class="mp-burger" aria-expanded="false" aria-label="Меню"><i></i><i></i><i></i></button><div class="mp-nav-list"><a class="mp-cont" href="#" hidden>Продовжити: <b></b></a><a href="https://mathparadoxes.com/uk/#all" aria-current="page">Задачі</a><a href="https://mathparadoxes.com/uk/courses/">Курси</a><a href="https://mathparadoxes.com/uk/glossary/">Словник</a><a href="https://mathparadoxes.com/uk/blog/">Блог</a></div><button type="button" class="mp-sx-btn" aria-haspopup="dialog" aria-label="Пошук" data-src="https://mathparadoxes.com/uk/search.json" data-t="{&quot;btn&quot;: &quot;Пошук&quot;, &quot;ph&quot;: &quot;Задача, курс або термін&quot;, &quot;all&quot;: &quot;Усе&quot;, &quot;p&quot;: &quot;Задачі&quot;, &quot;c&quot;: &quot;Курси&quot;, &quot;g&quot;: &quot;Словник&quot;, &quot;recent&quot;: &quot;Нещодавно відкриті&quot;, &quot;try&quot;: &quot;Спробуйте&quot;, &quot;none&quot;: &quot;Нічого не знайшлося. Спробуйте інше слово або&quot;, &quot;every&quot;: &quot;подивіться всі задачі&quot;, &quot;keys&quot;: &quot;↑↓ вибрати · Enter відкрити · Esc закрити&quot;, &quot;solved&quot;: &quot;розв&#x27;язано&quot;, &quot;load&quot;: &quot;Завантаження…&quot;, &quot;fail&quot;: &quot;Не вдалося завантажити пошук. Перевірте з&#x27;єднання.&quot;, &quot;close&quot;: &quot;Закрити&quot;, &quot;course&quot;: &quot;Курс&quot;, &quot;chapter&quot;: &quot;розділ %d з %d&quot;, &quot;glossary&quot;: &quot;Словник&quot;, &quot;ideas&quot;: [&quot;ймовірність&quot;, &quot;A/B-тест&quot;, &quot;Монті Голл&quot;, &quot;медіана&quot;, &quot;співбесіда&quot;, &quot;аукціон&quot;]}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="mp-sx-lbl">Пошук</span><kbd>/</kbd></button></nav>
+  <nav class="seg lang" id="lang" aria-label="Мова / Language">
+    <a href="https://mathparadoxes.com/uk/stein-paradox/" hreflang="uk" lang="uk" data-l="uk">UA</a>
+    <a href="https://mathparadoxes.com/stein-paradox/" hreflang="en" lang="en" data-l="en">EN</a>
+  </nav>
+</div>
+
+<header class="hero">
+  <div>
+    <div class="mp-meta"><span class="mp-level"><button type="button" class="mp-level-btn" aria-expanded="false"><span class="mp-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i></span>Поглиблено</button><span class="mp-level-hint" hidden>Сподівання, дисперсія, кореляція, логарифми, ряди<a href="https://mathparadoxes.com/uk/?l=3#all">Усі задачі цього рівня →</a></span></span></div>
+    <h1 class="uk"><span class="kw">Парадокс Стейна</span> 12 нових менеджерів, тиждень дзвінків. <span class="q sp-before">Як найточніше передбачити, хто скільки продаватиме?</span><span class="q sp-after">Підтягнути кожного до середнього: помилка на третину менша.</span></h1>
+    
+    <p class="lead uk sp-before">У відділ продажів прийшли 12 менеджерів. За перший тиждень у кожного своя конверсія дзвінків у продаж: в одного 36&nbsp;%, в іншого 12&nbsp;%. Треба передбачити конверсію кожного на квартал, щоб поставити план, бонуси й вирішити, кого вчити. Що дасть найменшу помилку: власний результат кожного, середнє команди чи щось третє? Зафіксуйте відповідь, а потім перевірте: погодуйте модель тижнями, порахуйте на комп'ютері й прочитайте пояснення.</p>
+    <p class="lead uk sp-after">Здається, що власний результат кожного&nbsp;— найчесніший прогноз: це ж його дані, без чужих. Але тиждень&nbsp;— це справжній рівень плюс везіння, і найкращі та найгірші результати тижня здебільшого найвезучіші й найневдаліші. Якщо підтягнути кожен результат до середнього команди на частку, яку дає формула Джеймса–Стейна, сумарна помилка прогнозу стає на 34&nbsp;% меншою. Чарлз Стейн довів 1956 року, що таке підтягування виграє для будь-яких трьох і більше величин, навіть зовсім не пов'язаних.</p>
+    
+    
+    <div class="hero-go sp-before">
+      <a class="btn pri" href="#guess"><span class="uk">Вгадати відповідь</span></a>
+      <button type="button" class="sp-skip" data-solve><span class="uk">Одразу показати відповідь</span></button>
+    </div>
+    <div class="odds sp-after">
+      <div class="odd sig"><b>−34%</b><span><span class="uk">помилки, якщо підтягнути до середнього</span></span></div>
+      <div class="odd" style="--c:var(--pull)"><b>88%</b><span><span class="uk">тижнів, коли підтягнутий прогноз точніший</span></span></div>
+      <div class="odd" style="--c:var(--team)"><b>+10%</b><span><span class="uk">помилки, якщо всім дати середнє</span></span></div>
+    </div>
+  </div>
+  <div class="hero-cal" aria-hidden="true">
+    <canvas id="hero-cv"></canvas>
+    <p class="cap" id="hero-cap"></p>
+  </div>
+</header>
+
+<!-- THE PUZZLE -->
+<section class="round" id="puzzle">
+  <div class="round-head">
+    <span class="eyebrow"><span class="uk">Умова задачі</span></span>
+    <h2><span class="uk">12 менеджерів, один тиждень, прогноз на квартал</span></h2>
+    <p class="lead uk">Такі рішення в бізнесі ухвалюють щодня: за малою вибіркою оцінити кожного з багатьох&nbsp;— менеджерів, магазини, креативи, товари. Відповідайте так, як відповіли б на нараді.</p>
+    
+  </div>
+  <div class="setup">
+    <ol class="steps">
+      <li><span class="n">1</span><div><h3><span class="uk">Перший тиждень</span></h3>
+        <p class="uk">Кожен із 12 менеджерів зробив по 45 дзвінків. Конверсія в продаж вийшла різна: від 12 до 36&nbsp;%. Справжня конверсія кожного (те, що він покаже за квартал) невідома.</p>
+        </div></li>
+      <li><span class="n">2</span><div><h3><span class="uk">Треба прогноз для кожного</span></h3>
+        <p class="uk">Прогноз потрібен для плану на квартал, бонусів і рішення, кого вчити. Помилку рахуємо так: для кожного менеджера різниця між прогнозом і квартальною конверсією, піднесена до квадрата, і сума по всіх 12.</p>
+        </div></li>
+      <li><span class="n">3</span><div><h3><span class="uk">Три способи</span></h3>
+        <div class="ways">
+          <div style="--c:var(--own)"><b class="uk">Власний результат.</b> <span class="uk">Кожному прогноз дорівнює його конверсії за тиждень.</span></div>
+          <div style="--c:var(--team)"><b class="uk">Середнє команди.</b> <span class="uk">Усім однаковий прогноз: середня конверсія 12 менеджерів.</span></div>
+          <div style="--c:var(--pull)"><b class="uk">Підтягнутий результат.</b> <span class="uk">Власний результат, зсунутий у бік середнього команди. На скільки&nbsp;— каже формула Джеймса–Стейна: що ближче результати один до одного, порівняно з шумом тижня, то сильніше.</span></div>
+        </div></div></li>
+      <li><span class="n">4</span><div><h3><span class="uk">Питання</span></h3>
+        <p class="uk">Який спосіб дасть найменшу сумарну помилку прогнозу на квартал?</p>
+        </div></li>
+    </ol>
+    <div class="side">
+      <div class="card ask sp-after">
+        <span class="kicker"><span class="uk">Інтуїція каже</span></span>
+        <p class="q"><span class="uk">«Власний результат&nbsp;— це дані про людину. Змішувати їх із чужими лише псує прогноз»</span></p>
+        <p class="uk">Насправді підтягнутий результат дає на 34&nbsp;% меншу помилку. Результат тижня складається зі справжнього рівня і везіння. Найкращі й найгірші результати тижня здебільшого найбільш везучі й найбільш невдалі, тому їх варто зсунути до середини. А середнє для всіх гірше навіть за власні результати: воно стирає справжні відмінності між людьми.</p>
+        
+      </div>
+      <div class="card">
+        <h3><span class="uk">Що ми припускаємо</span></h3>
+        <ul class="rules uk">
+          <li>Справжні конверсії менеджерів різні: від 15 до 35&nbsp;%.</li>
+          <li>Результат тижня = справжня конверсія + випадковий шум. Шум однаковий для всіх: зазвичай у межах ±6 в. п. Приблизно так коливається конверсія з 45 дзвінків.</li>
+          <li>Менеджери не впливають один на одного. За квартал дзвінків так багато, що квартальна конверсія практично дорівнює справжній.</li>
+        </ul>
+        
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ROUND 1: guess -->
+<section class="round" id="guess">
+  <div class="round-head">
+    <span class="eyebrow"><span class="uk">Раунд 1 · Вгадайте</span></span>
+    <h2><span class="uk">Який прогноз помиляється найменше?</span></h2>
+    <p class="lead uk">Оберіть один варіант. Помилка&nbsp;— сума квадратів промахів по всіх 12 менеджерах, у середньому за багато тижнів.</p>
+    
+  </div>
+  <div class="guess">
+    <div class="card" style="display:grid;gap:16px;align-content:start">
+      <span class="note"><span class="uk">Найменшу сумарну помилку на квартал дасть…</span></span>
+      <div class="opts" id="g-opts"></div>
+    </div>
+    <div class="card reveal" id="guess-out">
+      <p class="note uk">Тут з'явиться порівняння вашої відповіді з правильною.</p>
+      
+    </div>
+  </div>
+  <div class="mp-hints sp-before">
+    <span class="kicker">Підказки</span>
+    <p class="mp-hints-intro">Важко вирішити? Відкривайте підказки по одній: спочатку легка, далі сильніша.</p>
+    <ol class="mp-hints-list">
+    <li class="mp-hint" tabindex="-1" hidden><span class="mp-hint-n">1</span><p>Результат тижня = справжній рівень + везіння. Хто з менеджерів, найімовірніше, мав найбільше везіння, добре чи погане?</p></li>
+    <li class="mp-hint" tabindex="-1" hidden><span class="mp-hint-n">2</span><p>Порівняйте розкид результатів тижня з розкидом справжніх рівнів. Що більше, і чому?</p></li>
+    <li class="mp-hint" tabindex="-1" hidden><span class="mp-hint-n">3</span><p>Власний результат помиляється через шум, середнє команди&nbsp;— через те, що люди різні. Чи можна взяти трохи від кожного?</p></li>
+    </ol>
+    <button type="button" class="btn ghost mp-hint-next" data-labels="[&quot;Показати підказку 1 з 3 · легка&quot;, &quot;Показати підказку 2 з 3 · середня&quot;, &quot;Показати підказку 3 з 3 · сильна&quot;]">Показати підказку 1 з 3 · легка</button>
+  </div>
+<script>
+(function () {
+  var box = document.querySelector(".mp-hints"), KEY = "mp-hints:" + "stein-paradox";
+  if (!box) return;
+  var items = [].slice.call(box.querySelectorAll(".mp-hint")), btn = box.querySelector(".mp-hint-next");
+  var labels = JSON.parse(btn.getAttribute("data-labels")), open = 0;
+  try { open = Math.min(items.length, +localStorage.getItem(KEY) || 0); } catch (e) {}
+  function show() {
+    items.forEach(function (li, i) { li.hidden = i >= open; });
+    btn.hidden = open >= items.length;
+    if (!btn.hidden) btn.textContent = labels[open];
+  }
+  btn.addEventListener("click", function () {
+    open++; show();
+    try { localStorage.setItem(KEY, open); } catch (e) {}
+    items[open - 1].focus();
+  });
+  show();
+})();
+</script>
+  <div class="mp-poll sp-after" aria-live="polite" hidden></div>
+<script>
+(function () {
+  var API = "https://mathparadoxes-stats.dmitry-kudrenko.workers.dev/", SLUG = "stein-paradox", RULE = {"right": ["pull"]}, MIN = 30, T = {"kicker": "Як відповідають інші", "all": "Відповідей: {n}. Правильних серед них {p}.", "yes": "Ви серед тих, хто впорався.", "no": "Не засмучуйтеся: інтуїція підводить більшість.", "bar": "правильно", "note": "Рахуємо лише першу відповідь з кожного браузера, до того як він побачив розв'язок. Анонімно."}, KEY = "mp-voted:" + SLUG;
+  var box = document.querySelector(".mp-poll"), d = document.documentElement, en = d.dataset.lang === "en";
+  if (!box || !window.fetch) return;
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function key(g) {
+    if (Array.isArray(g)) return g.map(key).join("|");
+    return typeof g === "number" && isFinite(g) ? String(+g.toPrecision(4)) : String(g);
+  }
+  function inRange(r, k) { var x = +k; return Array.isArray(r) ? x >= r[0] && x <= r[1] : r === k; }
+  function right(k) {
+    if (RULE.each) { var p = k.split("|"); return p.length === RULE.each.length && RULE.each.every(function (r, i) { return inRange(r, p[i]); }); }
+    return RULE.right.some(function (r) { return inRange(r, k); });
+  }
+  function fmt(x) { return x.toLocaleString(en ? "en-US" : "uk-UA"); }
+  function show(data, mine) {
+    // "crowd" pages have no right answer: they get the raw counts and draw their own block
+    if (RULE.crowd) { document.dispatchEvent(new CustomEvent("mp-crowd", { detail: { k: data.k || {}, mine: mine } })); return; }
+    var n = 0, ok = 0;
+    Object.keys(data.k || {}).forEach(function (k) { n += data.k[k]; if (right(k)) ok += data.k[k]; });
+    if (n < MIN) return;
+    var p = Math.round(100 * ok / n), html = '<span class="kicker">' + T.kicker + '</span>';
+    html += "<p>" + T.all.replace("{n}", fmt(n)).replace("{p}", '<b class="mp-poll-p">' + p + "%</b>") +
+        (mine ? " " + (right(mine) ? T.yes : T.no) : "") + "</p>" +
+        '<div class="mp-poll-bar" role="img" aria-label="' + p + "% " + T.bar + '"><i style="width:' + p + '%"></i></div>';
+    box.innerHTML = html + '<p class="mp-poll-note">' + T.note + "</p>";
+    box.hidden = false;
+  }
+  function load(mine) {
+    fetch(API + "?s=" + encodeURIComponent(SLUG)).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (j) show(j, mine); }).catch(function () {});
+  }
+  // a browser that already saw the answer (before this feature, or via "show the answer") only reads the stats
+  if (d.classList.contains("solved") && !get(KEY)) set(KEY, "seen");
+  document.addEventListener("solved", function (e) {
+    var g = e.detail && e.detail.guess;
+    if (get(KEY) || g === undefined || g === null || window.mpNoTrack || d.classList.contains("rounds-open")) { if (!get(KEY)) set(KEY, "seen"); load(); return; }
+    var k = key(g), h = Math.min(9, Math.max(0, parseInt(get("mp-hints:" + SLUG), 10) || 0));
+    set(KEY, "1");
+    fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ s: SLUG, k: k, h: h }) })
+      .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j) show(j, k); }).catch(function () {});
+  });
+  if (d.classList.contains("solved")) load();
+})();
+</script>
+</section>
+
+<!-- rounds 2–5 and the facts give the answer away, so they open only after a guess, "go on", or "always show all rounds" -->
+<section class="round sp-gate" id="next">
+  <div class="card gate">
+    <span class="kicker"><span class="uk">Далі розв'язок</span></span>
+    <h3><span class="uk">Далі пояснення, і в ньому спойлери</span></h3>
+    <p class="uk">Наступні раунди проганяють тижні продажів: ви проженете їх самі, комп'ютер&nbsp;— сто тисяч, а потім пояснення і бізнес-кейси. Спершу відповісти в раунді 1 чи йти далі?</p>
+    
+    <div class="actions"><a class="btn pri" href="#guess"><span class="uk">Відповісти в раунді 1</span></a><button type="button" class="btn ghost" data-solve><span class="uk">Йти далі</span></button></div>
+    <button type="button" class="sp-skip" data-rounds="open"><span class="uk">Завжди показувати всі раунди, я не боюся спойлерів</span></button>
+  </div>
+</section>
+
+<div class="sp-rounds">
+<p class="note rounds-on"><span class="uk">Ви обрали завжди показувати всі раунди.</span> <button type="button" class="sp-skip" data-rounds="gate"><span class="uk">Ховати їх до відповіді</span></button></p>
+
+<!-- ROUND 2: play -->
+<section class="round" id="game">
+  <div class="round-head">
+    <span class="eyebrow"><span class="uk">Раунд 2 · Спробуйте самі</span></span>
+    <h2><span class="uk">Спробуйте змусити Стейна програти</span></h2>
+    <p class="lead uk">Ви знаєте справжні конверсії (чорні риски), модель&nbsp;— ні. Кожен тиждень вона бачить лише результати (сині точки) і підтягує їх до середнього (бірюзові). Хто ближче до чорних рисок? Оберіть команду або клацніть у рядку менеджера, щоб поставити йому будь-яку справжню конверсію, і шукайте команду, де підтягування програє.</p>
+    
+  </div>
+  <div class="room">
+    <div class="card stage">
+      <div class="presets" id="play-presets"></div>
+      <canvas id="play-cv" role="img" aria-label="Результати тижня і підтягнуті прогнози"></canvas>
+      <div class="legend">
+        <span class="ln" style="--c:var(--ink)"><b class="uk">справжня конверсія</b></span>
+        <span style="--c:var(--own)"><b class="uk">результат тижня</b></span>
+        <span style="--c:var(--pull)"><b class="uk">підтягнутий прогноз</b></span>
+        <span class="ln" style="--c:var(--team)"><b class="uk">середнє команди</b></span>
+      </div>
+      <div class="actions">
+        <button class="btn pri" id="play-one"><span class="uk">Новий тиждень</span></button>
+        <button class="btn" id="play-100"><span class="uk">Ще 100 тижнів</span></button>
+        <button class="btn ghost" id="play-reset"><span class="uk">Почати знову</span></button>
+      </div>
+      <p class="msg" id="play-msg" aria-live="polite"></p>
+    </div>
+    <div class="card">
+      <h3 style="margin-bottom:10px"><span class="uk">Журнал тижнів</span></h3>
+      <div class="tally" id="play-tally"></div>
+      <p class="note" style="margin-top:14px"><span class="uk">Промах&nbsp;— наскільки прогноз у середньому далекий від справжньої конверсії, у відсоткових пунктах. «Сила підтягування»&nbsp;— яку частку шляху до середнього формула пройшла цього тижня.</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- ROUND 3: computation -->
+<section class="round" id="sim">
+  <div class="round-head">
+    <span class="eyebrow"><span class="uk">Раунд 3 · Обчислення</span></span>
+    <h2><span class="uk">Сто тисяч тижнів для п'яти різних команд</span></h2>
+    <p class="lead uk">Комп'ютер проганяє 100&nbsp;000 тижнів для кожної команди з раунду 2 і рахує сумарну помилку трьох способів. Власний результат узято за 100: менше число&nbsp;— менша помилка. Графік показує, як помиляється прогноз для кожного менеджера обраної команди.</p>
+    
+  </div>
+  <div class="card">
+    <div class="controls">
+      <div class="ctl"><span><span class="uk">Команда</span></span><div class="presets" id="sim-n"></div></div>
+      <button class="btn pri" id="sim-run"><span class="uk">Прогнати ще раз</span></button>
+    </div>
+    <canvas id="sim-chart" role="img" aria-label="Помилка прогнозу для кожного менеджера"></canvas>
+    <div class="legend">
+      <span class="sq" style="--c:var(--own)"><b class="uk">власний результат</b></span>
+      <span class="sq" style="--c:var(--pull)"><b class="uk">підтягнутий прогноз</b></span>
+    </div>
+    <div class="tiles">
+      <div class="tile" style="--c:var(--pull)"><div class="k"><span class="uk">Помилка підтягнутого</span></div><div class="v mono" id="t-js">–</div><div class="s" id="t-js-s"></div></div>
+      <div class="tile" style="--c:var(--team)"><div class="k"><span class="uk">Помилка середнього для всіх</span></div><div class="v mono" id="t-team">–</div><div class="s" id="t-team-s"></div></div>
+      <div class="tile"><div class="k"><span class="uk">Ваша відповідь</span></div><div class="v mono" id="t-you" style="font-size:1.05rem">–</div><div class="s" id="t-you-s"></div></div>
+    </div>
+    <h3 style="margin:24px 0 12px"><span class="uk">Усі команди</span></h3>
+    <div class="tbl-wrap"><table class="mini-tbl" id="sim-tbl"></table></div>
+    <p class="note" style="margin-top:12px" id="sim-note"></p>
+  </div>
+  <p class="note mp-code-wait sp-before">Після вашої відповіді тут з'явиться код симуляції, який можна запустити в себе.</p>
+  <details class="card mp-code sp-after">
+    <summary><b>Перевірте самі в коді</b></summary>
+    <p class="note">Та сама симуляція коротко і без бібліотек. JavaScript запускається в консолі браузера (F12) або в Node, Python потребує лише стандартної бібліотеки.</p>
+    <div class="mp-code-file"><div class="mp-code-head"><span>JavaScript</span><button type="button" class="btn ghost mp-code-copy" data-k="js" data-done="Скопійовано">Копіювати</button></div><pre><code>// 12 менеджерів зі справжніми конверсіями від 15 до 35 %. Результат тижня = справжня конверсія + шум ±6 в. п.
+// Порівнюємо сумарну квадратичну помилку: власний результат проти підтягнутого до середнього (Джеймс–Стейн).
+const T = [27, 19, 33, 23, 15, 29, 25, 21, 35, 17, 31, 25], NOISE = 6, N = 100000, p = T.length;
+const gauss = () =&gt; { let u = 0; while (!u) u = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random()); };
+let own = 0, pulled = 0, wins = 0;
+for (let w = 0; w &lt; N; w++) {
+  const x = T.map(t =&gt; t + NOISE * gauss());
+  const m = x.reduce((a, b) =&gt; a + b) / p;
+  const S = x.reduce((s, v) =&gt; s + (v - m) ** 2, 0);
+  const B = Math.min(1, (p - 3) * NOISE * NOISE / S);  // яку частку шляху до середнього пройти
+  let a = 0, c = 0;
+  for (let i = 0; i &lt; p; i++) { a += (x[i] - T[i]) ** 2; c += (m + (1 - B) * (x[i] - m) - T[i]) ** 2; }
+  own += a; pulled += c; if (c &lt; a) wins++;
+}
+console.log(&#x27;Помилка підтягнутого, власний = 100:&#x27;, (100 * pulled / own).toFixed(1));
+console.log(&#x27;Підтягнутий точніший у тижнів:&#x27;, (100 * wins / N).toFixed(1) + &#x27;%&#x27;);
+</code></pre></div>
+    <div class="mp-code-file"><div class="mp-code-head"><span>Python</span><button type="button" class="btn ghost mp-code-copy" data-k="py" data-done="Скопійовано">Копіювати</button></div><pre><code># 12 менеджерів зі справжніми конверсіями від 15 до 35 %. Результат тижня = справжня конверсія + шум ±6 в. п.
+# Порівнюємо сумарну квадратичну помилку: власний результат проти підтягнутого до середнього (Джеймс–Стейн).
+import random
+
+T, NOISE, N = [27, 19, 33, 23, 15, 29, 25, 21, 35, 17, 31, 25], 6, 100000
+p = len(T)
+own = pulled = wins = 0
+for _ in range(N):
+    x = [t + random.gauss(0, NOISE) for t in T]
+    m = sum(x) / p
+    S = sum((v - m) ** 2 for v in x)
+    B = min(1, (p - 3) * NOISE ** 2 / S)  # яку частку шляху до середнього пройти
+    a = sum((v - t) ** 2 for v, t in zip(x, T))
+    c = sum((m + (1 - B) * (v - m) - t) ** 2 for v, t in zip(x, T))
+    own += a
+    pulled += c
+    wins += c &lt; a
+print(&quot;Помилка підтягнутого, власний = 100:&quot;, f&quot;{100 * pulled / own:.1f}&quot;)
+print(&quot;Підтягнутий точніший у тижнів:&quot;, f&quot;{100 * wins / N:.1f}%&quot;)
+</code></pre></div>
+  </details>
+<script>
+(function () {
+  var API = "https://mathparadoxes-stats.dmitry-kudrenko.workers.dev/", SLUG = "stein-paradox", d = document.querySelector(".mp-code");
+  if (!d) return;
+  function count(k) {
+    var off = !!window.mpNoTrack;
+    if (!API || off || !window.fetch) return;
+    fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ s: "mp-code", k: SLUG + "." + k, h: 0 }) }).catch(function () {});
+  }
+  d.addEventListener("toggle", function () { if (d.open) count("open"); });
+  [].forEach.call(d.querySelectorAll(".mp-code-copy"), function (b) {
+    var label = b.textContent;
+    b.addEventListener("click", function () {
+      var el = b.closest(".mp-code-file").querySelector("code");
+      // without clipboard access the code gets selected, ready for Ctrl+C
+      function select() { var r = document.createRange(), s = getSelection(); r.selectNodeContents(el); s.removeAllRanges(); s.addRange(r); }
+      if (navigator.clipboard) navigator.clipboard.writeText(el.textContent).then(function () {
+        b.textContent = b.dataset.done; setTimeout(function () { b.textContent = label; }, 1500);
+      }, select);
+      else select();
+      count("copy." + b.dataset.k);
+    });
+  });
+})();
+</script>
+</section>
+
+<!-- ROUND 4: explanations -->
+<section class="round" id="why">
+  <div class="round-head">
+    <span class="eyebrow"><span class="uk">Раунд 4 · Пояснення</span></span>
+    <h2><span class="uk">Шум роздуває відмінності, а Стейн їх стискає назад</span></h2>
+    <p class="lead uk">Власний результат у <a href="https://mathparadoxes.com/uk/glossary/median-vs-mean/" class="mp-term" data-term="mean" aria-expanded="false">середньому</a> чесний: він не завищує й не занижує нікого конкретно. Але разом результати тижня розкидані ширше, ніж справжні рівні, бо шум додає свій розкид. Підтягування до середнього стискає цей зайвий розкид.</p>
+    
+  </div>
+  <div class="mp-layer" data-layer="easy">
+    <div class="mp-layer-head"><span class="mp-layer-name">На пальцях</span><span class="mp-layer-desc">картинки, аналогії, маленькі числа</span><button type="button" class="mp-layer-hide">Сховати на всіх задачах</button></div>
+    <p class="mp-layer-stub">Шар «На пальцях» приховано на всіх задачах. <button type="button" class="mp-layer-show">Показати</button></p>
+  <div class="why-grid">
+
+    <div class="card">
+      <span class="kicker"><span class="uk">Зірки тижня</span></span>
+      <h3><span class="uk">Найкращий результат тижня здебільшого найвезучіший</span></h3>
+      <canvas id="spread-cv" role="img" aria-label="Справжні конверсії і результати тижня"></canvas>
+      <p class="uk">Вгорі справжні конверсії 12 менеджерів, від 15 до 35&nbsp;%. Унизу результати одного тижня: вони розкидані значно ширше. Той, хто показав 40&nbsp;%, найімовірніше, сильний менеджер, якому ще й пощастило. Тому прогноз «у нього буде 40&nbsp;%» завищений, а «у того, хто показав 10&nbsp;%, буде 10&nbsp;%» занижений. Чесніше зсунути обидва до середини.</p>
+      
+      <p class="note"><span class="uk">Це суть задачі, хоч і не вся розповідь: чому зсувати саме на стільки, чому це працює навіть для непов'язаних величин і кому від цього гірше, далі.</span></p>
+    </div>
+
+    <div class="card">
+      <span class="kicker"><span class="uk">Два порадники</span></span>
+      <h3><span class="uk">Чому не просто середнє для всіх</span></h3>
+      <div class="vs">
+        <div style="--c:var(--own)"><span><span class="uk">власний</span></span><b>100</b><span><span class="uk">помиляється через шум</span></span></div>
+        <div style="--c:var(--team)"><span><span class="uk">середнє всім</span></span><b>110</b><span><span class="uk">через різницю між людьми</span></span></div>
+        <div style="--c:var(--pull)"><span><span class="uk">підтягнутий</span></span><b>66</b><span><span class="uk">трохи від кожного</span></span></div>
+      </div>
+      <p class="uk">Уявіть двох порадників. Перший знає саме цього менеджера, але бачив його лише тиждень, тож помиляється через шум. Другий знає всю команду, але нічого про конкретну людину, тож помиляється через те, що люди різні. Тут вони помиляються майже однаково (100 і 110), і найкраща порада&nbsp;— зважена суміш: десь посередині між ними. Формула Стейна вираховує пропорцію сама, із самих результатів тижня.</p>
+      
+    </div>
+
+    <div class="card wide">
+      <span class="kicker"><span class="uk">Ціна</span></span>
+      <h3><span class="uk">Сумарно краще, але не для кожного</span></h3>
+      <p class="uk">Підтягування виграє за сумою, а не в кожному рядку. У раунді 3 видно: для менеджерів посередині (21–29&nbsp;%) помилка падає майже вдвічі, а для найсильнішого (35&nbsp;%) і найслабшого (15&nbsp;%) у середньому трохи зростає. Справжня зірка справді тягне вгору довше, ніж формула вірить, і формула її трохи недооцінює. Якщо ж у команді одна людина зовсім не схожа на інших (раунд 2, «Одна зірка»), її прогноз погіршується сильно, хоча сумарно Стейн однаково виграє.</p>
+      
+      <p class="uk">Тому в бізнесі підтягнутий прогноз беруть для плану, бюджету й рейтингу, де важить загальна точність. А шукати справжніх зірок і справжні провали варто окремо: додатковими даними, а не відкиданням формули.</p>
+      
+    </div>
+
+  </div>
+  </div>
+  <div class="mp-layer" data-layer="strict">
+    <div class="mp-layer-head"><span class="mp-layer-name">Строго</span><span class="mp-layer-desc">таблиці, графіки, формули</span><button type="button" class="mp-layer-hide">Сховати на всіх задачах</button></div>
+    <p class="mp-layer-stub">Шар «Строго» приховано на всіх задачах. <button type="button" class="mp-layer-show">Показати</button></p>
+  <div class="why-grid">
+
+    <div class="card">
+      <span class="kicker"><span class="uk">На скільки тягнути</span></span>
+      <h3><span class="uk">Частка шуму в розкиді результатів</span></h3>
+      <p class="uk"><a href="https://mathparadoxes.com/uk/glossary/variance/" class="mp-term" data-term="variance" aria-expanded="false">Дисперсія</a> результатів тижня&nbsp;— це дисперсія справжніх рівнів плюс дисперсія шуму. Тут справжні рівні розкидані на ±6 в. п. і шум теж ±6, тож шум дає близько половини розкиду. Тому результат варто зсунути приблизно на половину шляху до середнього.</p>
+      
+      <p class="uk">Формула не знає справжніх рівнів і оцінює частку шуму з того, що бачить: відома дисперсія шуму (6² = 36) поділена на розкид результатів навколо середнього. Коли результати тижня скупчені, майже весь розкид&nbsp;— шум, і формула тягне сильно. Коли розкидані далеко,&nbsp;— ледь торкає. У середньому тут вона проходить 44&nbsp;% шляху.</p>
+      
+    </div>
+
+    <div class="card">
+      <span class="kicker"><span class="uk">Таблиця</span></span>
+      <h3><span class="uk">Що схожіші люди, то більший виграш</span></h3>
+      <div class="tbl-wrap">
+        <table class="mini-tbl">
+          <thead><tr><th><span class="uk">команда</span></th><th class="num"><span class="uk">середнє всім</span></th><th class="num"><span class="uk">Стейн</span></th></tr></thead>
+          <tbody>
+            <tr><td><span class="uk">усі 25&nbsp;%</span></td><td class="num">8</td><td class="num">19</td></tr>
+            <tr class="hl"><td><span class="uk">15–35&nbsp;% (задача)</span></td><td class="num">110</td><td class="num" style="color:var(--signal,#D9318F)">66</td></tr>
+            <tr><td><span class="uk">дві групи, 15 і 35&nbsp;%</span></td><td class="num">286</td><td class="num">83</td></tr>
+            <tr><td><span class="uk">одна зірка 80&nbsp;%</span></td><td class="num">650</td><td class="num">92</td></tr>
+            <tr><td><span class="uk">10–90&nbsp;%</span></td><td class="num">1&nbsp;754</td><td class="num">97</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="uk">Власний результат усюди дорівнює 100. «Середнє всім» то геніальне (коли всі однакові), то катастрофічне. Стейн ніколи не гірший за 100: коли люди схожі, він майже стає середнім, коли зовсім різні&nbsp;— майже лишає власні результати.</p>
+      
+    </div>
+
+    <div class="card wide">
+      <span class="kicker"><span class="uk">Для тих, хто любить формули</span></span>
+      <h3><span class="uk">Оцінка Джеймса–Стейна до середнього</span></h3>
+      <div class="fx">
+        <div class="fx-row">
+          <p class="fx-cap"><span class="uk">p результатів xᵢ, кожен = справжнє θᵢ + нормальний шум з відомою дисперсією σ². x̄ — їхнє середнє, S — сума квадратів відхилень від нього. Кожен результат зсуваємо до x̄ на частку B (не більше 1).</span></p>
+          <math display="block"><msub><mover><mi>θ</mi><mo>^</mo></mover><mi>i</mi></msub><mo>=</mo><mover><mi>x</mi><mo>¯</mo></mover><mo>+</mo><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>B</mi><mo stretchy="false">)</mo><mo stretchy="false">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mover><mi>x</mi><mo>¯</mo></mover><mo stretchy="false">)</mo><mo>,</mo><mspace width="1em"/><mi>B</mi><mo>=</mo><mfrac><mrow><mo stretchy="false">(</mo><mi>p</mi><mo>−</mo><mn>3</mn><mo stretchy="false">)</mo><msup><mi>σ</mi><mn>2</mn></msup></mrow><mrow><mo>∑</mo><msup><mrow><mo stretchy="false">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mover><mi>x</mi><mo>¯</mo></mover><mo stretchy="false">)</mo></mrow><mn>2</mn></msup></mrow></mfrac></math>
+        </div>
+        <div class="fx-row">
+          <p class="fx-cap"><span class="uk">Сумарна очікувана помилка власних результатів — pσ². У підтягнутих вона менша на додатну величину за будь-яких θ, щойно p ≥ 4 (до наперед обраної точки — щойно p ≥ 3).</span></p>
+          <math display="block"><mi>E</mi><mo>∑</mo><msup><mrow><mo stretchy="false">(</mo><msub><mover><mi>θ</mi><mo>^</mo></mover><mi>i</mi></msub><mo>−</mo><msub><mi>θ</mi><mi>i</mi></msub><mo stretchy="false">)</mo></mrow><mn>2</mn></msup><mo>≤</mo><mi>p</mi><msup><mi>σ</mi><mn>2</mn></msup><mo>−</mo><msup><mrow><mo stretchy="false">(</mo><mi>p</mi><mo>−</mo><mn>3</mn><mo stretchy="false">)</mo></mrow><mn>2</mn></msup><msup><mi>σ</mi><mn>4</mn></msup><mi>E</mi><mfrac><mn>1</mn><mi>S</mi></mfrac><mo>&lt;</mo><mrow class="hl"><mi>p</mi><msup><mi>σ</mi><mn>2</mn></msup></mrow></math>
+        </div>
+        <div class="fx-row">
+          <p class="fx-cap"><span class="uk">У задачі p = 12, σ² = 36: власні результати дають 432, середнє для всіх — сума квадратів відхилень справжніх рівнів (440) плюс помилка самого середнього (36) = 476, підтягнуті — близько 284.</span></p>
+          <math display="block"><mfrac><mn>284</mn><mn>432</mn></mfrac><mo>≈</mo><mn class="uk">0,66</mn><mo>,</mo><mspace width="1em"/><mfrac><mn>476</mn><mn>432</mn></mfrac><mo>≈</mo><mn class="uk">1,10</mn></math>
+        </div>
+      </div>
+      <p class="uk">Обрізання <span class="vl">B</span> ≤ 1 (так звана додатна частина) не дає формулі перестрибнути через середнє, коли результати випадково дуже скупчені. Така версія ще трохи краща за початкову формулу Джеймса–Стейна, і всі обчислення на сторінці використовують саме її.</p>
+      
+    </div>
+
+  </div>
+  </div>
+  <div class="mp-layer" data-layer="deep">
+    <div class="mp-layer-head"><span class="mp-layer-name">Глибше</span><span class="mp-layer-desc">узагальнення, теорія, історія</span><button type="button" class="mp-layer-hide">Сховати на всіх задачах</button></div>
+    <p class="mp-layer-stub">Шар «Глибше» приховано на всіх задачах. <button type="button" class="mp-layer-show">Показати</button></p>
+  <div class="why-grid">
+
+    <div class="card">
+      <span class="kicker"><span class="uk">Справжній парадокс</span></span>
+      <h3><span class="uk">Навіть зовсім непов'язані величини</span></h3>
+      <p class="uk">Менеджери з однієї команди схожі, тож підтягування до їхнього середнього здається просто здоровим глуздом. Шок у тому, що теорема Стейна не вимагає жодної схожості. Вона працює, навіть якщо оцінювати разом урожай пшениці в США, кількість глядачів Вімблдону і вагу шоколадного батончика (приклад із Вікіпедії). Якщо кожне виміряно з однаковим шумом, підтягування всіх трьох до будь-якої наперед обраної точки зменшує сумарну очікувану помилку.</p>
+      
+      <p class="uk">Секрет у тому, що гарантія стосується лише суми. Виграш на одних величинах перекриває втрату на інших, а формула сама стає обережною, коли величини розкидані далеко: тоді вона майже нічого не зсуває, і виграш майже нульовий. Для непов'язаних величин він зазвичай мізерний, а для схожих одиниць бізнесу&nbsp;— великий.</p>
+      
+    </div>
+
+    <div class="card">
+      <span class="kicker"><span class="uk">Чому від трьох</span></span>
+      <h3><span class="uk">П'яна людина і п'яний птах</span></h3>
+      <p class="uk">Для однієї чи двох величин власні вимірювання не можна покращити так, щоб виграти за будь-яких справжніх значень. Для трьох уже можна. 1971 року Лоуренс Браун пов'язав цю межу з випадковими блуканнями: звичайна оцінка не покращувана рівно тоді, коли броунівський рух у цій розмірності повертається до початку. На прямій і площині він повертається, у просторі&nbsp;— ні.</p>
+      
+      <p class="uk">Це той самий результат Пойа 1921 року, який Какутані, за переказами, пояснював так: п'яний чоловік завжди знайде дорогу додому, а п'яний птах може загубитися назавжди. Підтягування до середнього всіх, як у задачі, «витрачає» одну розмірність на оцінку самого середнього, тому там межа не 3, а 4.</p>
+      
+    </div>
+
+    <div class="card wide">
+      <span class="kicker"><span class="uk">Історія</span></span>
+      <h3><span class="uk">Від страхових тарифів до емпіричного Баєса</span></h3>
+      <p class="uk">Практики підтягували оцінки до середнього задовго до Стейна. Страхові актуарії з 1918 року (стаття Вітні про тарифи за досвідом) рахують премію як зважену суміш власної історії клієнта і тарифу його класу: це теорія довіри. 1956 року Герберт Роббінс назвав такий підхід емпіричним Баєсом: «апріорне» знання про групу беруть із самих даних.</p>
+      
+      <p class="uk">Стейн додав до цього дивовижну гарантію. Підтягування виграє не лише тоді, коли величини справді схожі і ми вгадали модель, а завжди, у сумі, для трьох і більше. Тому сьогодні ця ідея стоїть за регуляризацією в машинному навчанні, ієрархічними моделями в A/B-тестах і оцінками ризику в портфелях.</p>
+      
+    </div>
+
+  </div>
+  </div>
+
+<script>
+(function run() {
+  if (document.readyState === "loading") return document.addEventListener("DOMContentLoaded", run);
+  var API = "https://mathparadoxes-stats.dmitry-kudrenko.workers.dev/", SLUG = "stein-paradox" + "-layer", KEY = "mp-layers-hidden";
+  var layers = [].slice.call(document.querySelectorAll(".mp-layer"));
+  if (!layers.length) return;
+  function get() { try { return (localStorage.getItem(KEY) || "").split(" ").filter(Boolean); } catch (e) { return []; } }
+  function put(a) { try { localStorage.setItem(KEY, a.join(" ")); } catch (e) {} }
+  function paint() { var h = get(); layers.forEach(function (l) { l.classList.toggle("off", h.indexOf(l.dataset.layer) >= 0); }); }
+  function count(k) {
+    var off = !!window.mpNoTrack;
+    if (!API || off || !window.fetch) return;
+    fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ s: SLUG, k: k, h: 0 }) }).catch(function () {});
+  }
+  layers.forEach(function (l) {
+    var name = l.dataset.layer;
+    l.querySelector(".mp-layer-hide").addEventListener("click", function () {
+      var h = get(); if (h.indexOf(name) < 0) { h.push(name); put(h); count("hide." + name); } paint();
+    });
+    l.querySelector(".mp-layer-show").addEventListener("click", function () {
+      put(get().filter(function (x) { return x !== name; })); count("show." + name); paint();
+      window.dispatchEvent(new Event("resize"));  // charts drawn while the layer was hidden had no width
+    });
+  });
+  paint();
+})();
+</script>
+</section>
+
+<!-- ROUND 5: going further -->
+<section class="round" id="more">
+  <div class="round-head">
+    <span class="eyebrow"><span class="uk">Раунд 5 · Ускладнюємо</span></span>
+    <h2><span class="uk">Скільки людей, наскільки різні і де це в бізнесі</span></h2>
+    <p class="lead uk">Спершу подивимося, від чого залежить виграш. Потім&nbsp;— коли підтягування допомагає, а коли шкодить, і як воно виглядає в рейтингах, рекламі та продажах.</p>
+    
+  </div>
+  <div class="esc">
+    <div class="esc-block">
+      <div class="card stage">
+        <span class="kicker"><span class="uk">Математика</span></span>
+        <h3><span class="uk">Ваша власна команда</span></h3>
+        <label class="ctl" for="gen-n"><span><span class="uk">Менеджерів:</span> <b class="mono" id="gen-nv"></b></span><input type="range" id="gen-n" min="1" max="40" step="1" value="12"></label>
+        <label class="ctl" for="gen-s"><span><span class="uk">Наскільки різні справжні конверсії: ±</span><b class="mono" id="gen-sv"></b></span><input type="range" id="gen-s" min="0" max="30" step="1" value="6"></label>
+        <div class="result-row">
+          <div><span class="k"><span class="uk">Стейн</span></span><b class="big mono" id="gen-p" style="color:var(--pull)"></b></div>
+          <div><span class="k"><span class="uk">Середнє всім</span></span><b class="big mono" id="gen-m" style="color:var(--team)"></b></div>
+        </div>
+        <p class="note" id="gen-txt"></p>
+      </div>
+      <div class="card esc-text">
+        <span class="kicker"><span class="uk">Математика</span></span>
+        <h3><span class="uk">Більше людей і менше відмінностей&nbsp;— більший виграш</span></h3>
+        <p class="uk">Шум тижня тут завжди ±6 в. п., власний результат&nbsp;— 100. Виграш Стейна росте з кількістю людей: формулі легше відрізнити шум від справжніх відмінностей. І росте, коли люди схожі: тоді більша частка розкиду&nbsp;— шум. При 1–3 менеджерах формула до спільного середнього нічого не робить: з такою кількістю гарантії немає.</p>
+        
+        <p class="uk">Найважливіше для бізнесу: виграш визначає не розмір компанії, а співвідношення шуму і справжніх відмінностей. Тиждень із 45 дзвінків&nbsp;— шумно. Квартал із тисячею&nbsp;— ні, і тоді формула майже не зсуває результати.</p>
+        
+      </div>
+    </div>
+
+    <div class="card esc-text">
+      <span class="kicker"><span class="uk">Логіка</span></span>
+      <h3><span class="uk">Коли підтягувати, а коли ні</span></h3>
+      <div class="tiles" style="margin-top:4px">
+        <div class="tile" style="--c:var(--pull)"><div class="k"><span class="uk">Багато схожих одиниць, малі вибірки</span></div><div class="v mono"><span class="uk">тягнути</span></div><div class="s"><span class="uk">менеджери, креативи, магазини, товари</span></div></div>
+        <div class="tile" style="--c:var(--team)"><div class="k"><span class="uk">Великі вибірки або різний шум</span></div><div class="v mono"><span class="uk">тягнути менше</span></div><div class="s"><span class="uk">вага за обсягом даних кожного</span></div></div>
+        <div class="tile" style="--c:var(--loss)"><div class="k"><span class="uk">Треба знайти аномалію</span></div><div class="v mono"><span class="uk">не тягнути</span></div><div class="s"><span class="uk">шахрайство, поломка, одна зірка</span></div></div>
+      </div>
+      <p class="uk">Теорема гарантує меншу сумарну помилку, коли шум у всіх однаковий. Якщо в одного магазину 30 покупців, а в іншого 3&nbsp;000, шум різний, і кожного тягнуть до середнього пропорційно тому, наскільки мало про нього даних: так роблять страховики, IMDb і калькулятор нижче, у «Реальних даних». А коли мета&nbsp;— знайти рідкісний виняток (шахрая, зламаний сервер, справжнього генія продажів), підтягування його ховає, і тоді дивляться на власні дані з поправкою на те, скільки кандидатів перебрали.</p>
+      
+    </div>
+
+    <div class="card">
+      <span class="kicker"><span class="uk">Практика</span></span>
+      <h3><span class="uk">Чотири бізнес-рішення, де варто підтягувати</span></h3>
+      <p class="note" style="margin:6px 0 12px"><span class="uk">Числа умовні, але кожне пораховано за тими самими правилами, що й у задачі.</span></p>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th><span class="uk">Ситуація</span></th><th><span class="uk">Без підтягування</span></th><th><span class="uk">З підтягуванням</span></th></tr></thead>
+          <tbody>
+            <tr><td><span class="uk">Рейтинг продавців на маркетплейсі: новий має 5,0 із 4 відгуків, досвідчений 4,8 з 900, середнє по категорії 4,6</span></td><td><span class="uk">новий вище за досвідченого</span></td><td><span class="uk">Зважений рейтинг (як в IMDb, з вагою 20 відгуків для середнього): новий 4,67, досвідчений 4,80. Чотири відгуки ще мало що кажуть.</span></td></tr>
+            <tr><td><span class="uk">20 рекламних креативів по 1&nbsp;000 показів, справжній CTR у всіх близько 2&nbsp;% ± 0,3</span></td><td><span class="uk">найкращий показав 3,1&nbsp;% CTR, бюджет переводять на нього з розрахунку на 3,1&nbsp;%</span></td><td><span class="uk">Його справжній CTR у середньому 2,3&nbsp;%, підтягнутий прогноз 2,4&nbsp;%. Сумарна помилка прогнозів по 20 креативах на 60&nbsp;% менша.</span></td></tr>
+            <tr><td><span class="uk">План продажів для 12 нових менеджерів за першим тижнем (задача)</span></td><td><span class="uk">план за власною конверсією: «зірці» тижня ставлять нереальний план, «аутсайдера» звільняють</span></td><td><span class="uk">План за підтягнутою конверсією: сумарна помилка на 34&nbsp;% менша, і рішення про «аутсайдера» чекає на більше даних.</span></td></tr>
+            <tr><td><span class="uk">Тест 10 варіантів лендингу, переможця обирають за найкращою конверсією</span></td><td><span class="uk">прогноз приросту для переможця береться як є і виявляється завищеним</span></td><td><span class="uk">Ієрархічна модель, що тягне всі варіанти до спільного середнього, дає чесніший прогноз. Див. <a href="../winners-curse/">прокляття переможця</a> і <a href="../multiple-testing/">множинні тести</a>.</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- REAL DATA -->
+<section class="round mp-real" id="real">
+  <div class="round-head">
+    <span class="eyebrow"><span class="uk">Реальні дані</span></span>
+    <h2><span class="uk">Ваші числа і бейсбол 1970 року</span></h2>
+    <p class="lead uk">Спершу підтягніть власні дані: конверсії менеджерів, CTR креативів, рейтинги товарів. Потім подивіться на класичний справжній приклад Ефрона і Морріса.</p>
+    
+  </div>
+  <div class="card mp-real-me">
+    <span class="kicker"><span class="uk">Перевірте на собі</span></span>
+    <label class="ctl" for="me-in" style="margin-top:12px"><span class="uk">Успіхи / спроби для кожного, через кому: продажі / дзвінки, кліки / покази, конверсії / відвідувачі</span>
+      <textarea id="me-in" spellcheck="false">18/45, 7/45, 12/40, 3/12, 25/60, 9/45, 15/50, 2/20</textarea>
+    </label>
+    <p class="msg" id="me-sum" aria-live="polite" style="margin-top:12px"></p>
+    <div class="tbl-wrap"><table class="mini-tbl me-out" id="me-tbl"></table></div>
+    <p class="note" style="margin-top:10px"><span class="uk">Тут у кожного свій обсяг даних, тому працює практична версія тієї самої ідеї (емпіричний Баєс): частку, на яку тягнути до середнього, рахуємо для кожного окремо, і що менше спроб, то вона більша. Нічого не надсилається: усе рахує ваш браузер.</span></p>
+  </div>
+  <div class="card mp-real-data" style="margin-top:20px">
+    <span class="kicker"><span class="uk">Реальні дані</span></span>
+    <h3 style="margin:6px 0 8px"><span class="uk">18 бейсболістів після перших 45 виходів на біту</span></h3>
+    <p class="note" style="margin-bottom:12px"><span class="uk">Частка влучань (batting average) кожного гравця за перші 45 спроб сезону 1970 року, підтягнута за формулою Стейна, і його справжня частка за решту сезону. Бірюзовим позначено прогноз, ближчий до решти сезону.</span></p>
+    <p class="msg" id="bb-sum" aria-live="polite"></p>
+    <div class="tbl-wrap"><table class="mini-tbl bb" id="bb-tbl"></table></div>
+    <p class="mp-real-src note" style="margin-top:12px"><span class="uk">Джерело: B. Efron, C. Morris, «Data analysis using Stein's estimator and its generalizations», Journal of the American Statistical Association 70 (1975), 311–319; дані з пакета rstanarm (bball1970) і з набору Stan example-models. Розрахунок підтягування наш, той самий, що в раундах 2–3, з шумом p̄(1 − p̄)/45.</span></p>
+  </div>
+</section>
+
+<!-- FUN FACTS -->
+<section class="round mp-work" id="work">
+  <div class="round-head">
+    <span class="eyebrow">Бонус · У роботі</span>
+    <h2>Де це трапляється в роботі</h2>
+    <p class="lead">Реальні ситуації з маркетингу, аналітики, продукту й бізнесу, де працює та сама математика. Лише відомі дані, дослідження і прості розрахунки, які можна перевірити.</p>
+  </div>
+  <div class="mp-work-list">
+    <article class="mp-work-case"><span class="kicker">Продукт і рейтинги</span><h3>IMDb не вірить фільмам із кількома тисячами голосів</h3><dl><div><dt>Ситуація</dt><dd>Будь-який каталог із оцінками&nbsp;— фільми, товари, продавці, курси&nbsp;— має проблему: новинка з десятком захоплених оцінок обганяє перевірену класику, хоча її середнє майже нічого не важить.</dd></div><div><dt>Де пастка</dt><dd>Сортування за простим середнім ставить нагору тих, кому пощастило з малою вибіркою, так само як найкращий менеджер першого тижня здебільшого просто найвезучіший.</dd></div><div><dt>Як врахувати</dt><dd>Топ-250 IMDb рахує зважений рейтинг: (v ÷ (v + m)) · R + (m ÷ (v + m)) · <span class="vl">C</span>, де R&nbsp;— середня оцінка фільму з v голосами, <span class="vl">C</span>&nbsp;— середня по всіх, m&nbsp;— поріг чарту (за довідкою IMDb зараз 25&nbsp;000). Це підтягування до середнього, і IMDb сама називає його байєсівською оцінкою. Для свого каталогу візьміть як m типову кількість оцінок, з якої середнє стає стабільним.</dd></div></dl><p class="mp-work-src"><b>Джерело:</b> <a href="https://help.imdb.com/article/imdb/track-movies-tv/ratings-faq/G67Y87TFYYP6TWAV">IMDb Help, Ratings FAQ</a>, звірено 14.12.2026.</p></article>
+    <article class="mp-work-case"><span class="kicker">Ціноутворення і ризики</span><h3>Страховики підтягують клієнтів до тарифу з 1918 року</h3><dl><div><dt>Ситуація</dt><dd>Страхова компанія ставить тариф для клієнта: власний автопарк, підприємство чи регіон. У нього є своя історія збитків за кілька років, а в компанії&nbsp;— середній рівень по всьому класу таких клієнтів.</dd></div><div><dt>Де пастка</dt><dd>Тариф лише за власною історією карає клієнта за один невдалий рік і винагороджує за один щасливий. Тариф лише за класом ігнорує справжні відмінності. Обидва помиляються, як «власний результат» і «середнє для всіх» у задачі.</dd></div><div><dt>Як врахувати</dt><dd>Теорія довіри (credibility) бере зважену суміш: z · власна історія + (1 − z) · тариф класу, де z тим більше, що більше даних про клієнта і що сильніше клієнти справді різняться. У прикладі з Вікіпедії при z = 30&nbsp;% виходить 0,3 · 3,1 + 0,7 · 7,4 = 6,1 аварії на мільйон. Той самий підхід підходить для бюджетів відділів, планів філій і лімітів для нових клієнтів.</dd></div></dl><p class="mp-work-src"><b>Джерело:</b> A. W. Whitney, «The Theory of Experience Rating», Proceedings of the Casualty Actuarial Society 4 (1918); <a href="https://en.wikipedia.org/wiki/Credibility_theory">Credibility theory</a>, Вікіпедія.</p></article>
+    <article class="mp-work-case"><span class="kicker">Performance-маркетинг</span><h3>Креатив-переможець обіцяє більше, ніж дасть</h3><dl><div><dt>Ситуація</dt><dd>20 рекламних креативів отримали по 1&nbsp;000 показів. Справжній CTR у всіх близько 2&nbsp;% ± 0,3. Найкращий за тестом показав у середньому 3,1&nbsp;%, і медіабаєр планує бюджет з розрахунку на 3,1&nbsp;%.</dd></div><div><dt>Де пастка</dt><dd>При 1&nbsp;000 показів CTR коливається приблизно на ±0,45 в. п., більше, ніж справжні відмінності між креативами. Найкращий за тестом&nbsp;— здебільшого найвезучіший: його справжній CTR у середньому 2,3&nbsp;%, а не 3,1&nbsp;%. Кампанія не добере близько чверті кліків.</dd></div><div><dt>Як врахувати</dt><dd>Підтягніть CTR усіх креативів до спільного середнього за формулою Джеймса–Стейна (або калькулятором у «Реальних даних» вище): прогноз для переможця стає 2,4&nbsp;%, а сумарна помилка прогнозів по 20 креативах&nbsp;— на 60&nbsp;% меншою (наша симуляція). Переможця залиште, але плануйте за підтягнутим числом.</dd></div></dl></article>
+  </div>
+</section>
+<script>
+(function () {
+  var API = "https://mathparadoxes-stats.dmitry-kudrenko.workers.dev/", SLUG = "stein-paradox" + "-work", s = document.querySelector(".mp-work");
+  if (!s || !API || !("IntersectionObserver" in window)) return;
+  var io = new IntersectionObserver(function (es) {
+    if (!es.some(function (x) { return x.isIntersecting; })) return;
+    io.disconnect();
+    var off = !!window.mpNoTrack;
+    if (!off && window.fetch) fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ s: SLUG, k: "seen", h: 0 }) }).catch(function () {});
+  }, { threshold: 0.3 });
+  io.observe(s);
+})();
+</script>
+
+<section class="round" id="facts">
+  <div class="round-head">
+    <span class="eyebrow"><span class="uk">Бонус · Цікаві факти</span></span>
+    <h2><span class="uk">Що розповісти друзям</span></h2>
+  </div>
+  <div class="facts">
+      <article class="fact">
+        <span class="fact-n">1956</span>
+        <h3><span class="uk">Доведення без формули</span></h3>
+        <p class="uk">Чарлз Стейн відкрив явище 1955 року і опублікував 1956-го на Третьому Берклійському симпозіумі зі статистики. Він довів, що звичайну оцінку можна покращити, але простої робочої формули не дав. Її 1961 року на наступному симпозіумі вивели Віллард Джеймс і Стейн, тому оцінку називають оцінкою Джеймса–Стейна.</p>
+        
+      </article>
+      <article class="fact">
+        <span class="fact-n"><span class="uk">0,212</span></span>
+        <h3><span class="uk">Бейсбол, який переконав скептиків</span></h3>
+        <p class="uk">Бред Ефрон і Карл Морріс показали силу формули на 18 гравцях сезону 1970 року: результати перших 45 спроб треба було зберегти лише на 21,2&nbsp;% відстані від загального середнього 0,265, тобто зсунути майже на 80&nbsp;% шляху. За нашим підрахунком, сумарна помилка такого прогнозу в 3,2 раза менша, а ближчим він виявився для 16 гравців із 18.</p>
+        
+      </article>
+      <article class="fact">
+        <span class="fact-n">3D</span>
+        <h3><span class="uk">Птах, що не повертається</span></h3>
+        <p class="uk">Межа «від трьох» у Стейна&nbsp;— та сама, що в Пойа: випадкове блукання на прямій і площині обов'язково повертається додому, а в тривимірному просторі&nbsp;— лише з імовірністю близько 34&nbsp;%. 1971 року Лоуренс Браун довів, що це не збіг, а одна й та сама математика.</p>
+        
+      </article>
+      <article class="fact">
+        <span class="fact-n">2004</span>
+        <h3><span class="uk">«Люба, я зменшив матрицю»</span></h3>
+        <p class="uk">Олів'є Ледуа і Міхаель Вольф застосували ту саму ідею до ризиків акцій: оцінка коваріацій сотень акцій із короткої історії дуже шумна, і портфель, побудований на ній, ганяється за шумом. Їхня стаття 2004 року в Journal of Portfolio Management називається «Honey, I Shrunk the Sample Covariance Matrix», як комедія про зменшених дітей. Метод Ледуа–Вольфа є в стандартних бібліотеках машинного навчання.</p>
+        
+      </article>
+      <article class="fact">
+        <span class="fact-n">25&nbsp;000</span>
+        <h3><span class="uk">Рейтинг, що не вірить новим фільмам</span></h3>
+        <p class="uk">Топ-250 IMDb ранжує фільми не за середньою оцінкою, а за зваженою: (v ÷ (v + m)) · R + (m ÷ (v + m)) · <span class="vl">C</span>, де R&nbsp;— середня оцінка фільму з v голосами, <span class="vl">C</span>&nbsp;— середня по всіх, m&nbsp;— поріг входу в чарт, за довідкою IMDb зараз 25&nbsp;000. Сама IMDb називає це справжньою байєсівською оцінкою: фільм із кількома тисячами захоплених голосів підтягнуто до середнього.</p>
+        
+      </article>
+      <article class="fact">
+        <span class="fact-n">1920–2016</span>
+        <h3><span class="uk">Статистик і антивоєнний активіст</span></h3>
+        <p class="uk">Чарлз Стейн захистив дисертацію в Колумбійському університеті 1947 року в Абрахама Вальда, того самого, що вивчав літаки з пробоїнами (<a href="../survivorship-bias/">помилка тих, хто вижив</a>). Майже все життя викладав у Стенфорді, придумав також метод Стейна в теорії ймовірностей і помер у 96 років. Некролог Стенфорда назвав його надзвичайним статистиком і антивоєнним активістом.</p>
+        
+      </article>
+  </div>
+</section>
+</div>
+
+<section class="mp-related" id="related">
+  <div class="mp-related-head">
+    <span class="eyebrow">Ще задачі</span>
+    <h2>Інші парадокси</h2>
+  </div>
+  <div class="mp-related-grid">
+    <a class="mp-related-card" href="https://mathparadoxes.com/uk/benford-law/"><h3>Закон Бенфорда</h3><p>Візьміть степені двійки від 2 до 2^1000. Яка частка з них починається з цифри 1?</p></a>
+    <a class="mp-related-card" href="https://mathparadoxes.com/uk/ab-test/"><h3>A/A-тест: дві однакові сторінки</h3><p>Та сама сторінка показується як «<span class="vl">A</span>» і як «<span class="vl">B</span>», конверсія 5%, по 1&nbsp;000 відвідувачів. Як часто одна з двох однакових сторінок «переможе» на 20% або більше?</p></a>
+    <a class="mp-related-card" href="https://mathparadoxes.com/uk/ab-test-peeking/"><h3>Підглядання в A/B-тест</h3><p>Дві однакові сторінки, тест на 30 днів, перевірка щовечора і зупинка на першому «95%». Як часто одну з однакових сторінок оголосять переможцем?</p></a>
+    <a class="mp-related-card" href="https://mathparadoxes.com/uk/multiple-testing/"><h3>Ріжте результат, доки щось не виграє</h3><p>Новий лист нічим не кращий за старий. Аналітик перевіряє результат у 20 країнах. Який шанс, що хоча б одна покаже «значущу» різницю?</p></a>
+    <a class="mp-related-card" href="https://mathparadoxes.com/uk/winners-curse/"><h3>Прокляття переможця</h3><p>Десятеро чесно оцінюють банку з монетами на 100 гривень і ставлять свої оцінки. Скільки в середньому заробить переможець аукціону?</p></a>
+    <a class="mp-related-card" href="https://mathparadoxes.com/uk/german-tank-problem/"><h3>Задача про німецькі танки</h3><p>Завод нумерує танки 1, 2, 3, … Вам трапилися чотири з номерами 4, 10, 15 і 60. Скільки танків випустив завод?</p></a>
+  </div>
+  <p class="mp-related-all"><a href="https://mathparadoxes.com/uk/">Усі задачі →</a> <a href="https://mathparadoxes.com/uk/glossary/">Словник →</a></p>
+</section>
+
+<section class="mp-discuss" id="discuss">
+  <div class="mp-discuss-text">
+    <span class="eyebrow">Обговорення</span>
+    <h2>Що ви думаєте?</h2>
+    <p>Поділіться своїм поясненням, запереченням чи варіантом задачі. Для коментаря потрібен акаунт GitHub.</p>
+    <div class="mp-lvote"><p>Рівень «Поглиблено» відповідає задачі?</p><div class="mp-lvote-btns"><button type="button" data-vote="harder">Ні, складніше</button><button type="button" data-vote="right">Так</button><button type="button" data-vote="easier">Ні, простіше</button></div><p class="mp-lvote-thanks">Дякуємо! Це допоможе точніше ставити рівні.</p></div>
+<script>
+(function () {
+  var box = document.querySelector(".mp-lvote"), API = "https://mathparadoxes-stats.dmitry-kudrenko.workers.dev/", SLUG = "stein-paradox" + "-lvl", LEVEL = 3, KEY = "mp-lvote:" + SLUG;
+  if (!box || !window.fetch) return;
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function done() { box.classList.add("done"); }
+  if (get(KEY)) return done();
+  box.addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-vote]");
+    if (!b) return;
+    try { localStorage.setItem(KEY, b.dataset.vote); } catch (err) {}
+    done();
+    if (window.mpNoTrack) return;
+    fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify({ s: SLUG, k: b.dataset.vote + "." + LEVEL, h: 0 }) }).catch(function () {});
+  });
+})();
+</script>
+  </div>
+  <div class="mp-discuss-thread">
+    <script src="https://giscus.app/client.js"
+      data-repo="dmitrykudrenko/mathproblems" data-repo-id="R_kgDOVP1Ehw"
+      data-category="Announcements" data-category-id="DIC_kwDOVP1Eh84DJCIi"
+      data-mapping="specific" data-term="stein-paradox" data-strict="1"
+      data-reactions-enabled="1" data-emit-metadata="0" data-input-position="top"
+      data-theme="light" data-lang="uk" data-loading="lazy"
+      crossorigin="anonymous" async></script>
+  </div>
+</section>
+
+<section class="mp-subscribe" id="subscribe">
+  <div class="mp-subscribe-text">
+    <span class="eyebrow">Розсилка</span>
+    <h2>Нові задачі, пояснення й обговорення</h2>
+    <p>Я поступово додаю нові задачі, інші способи їх пояснити й розбори дискусій. Залиште email, і я напишу, коли з'явиться щось нове. Без спаму, відписатися можна в один клік.</p>
+  </div>
+  <div class="mp-subscribe-slot" id="mp-subscribe"><p class="mp-subscribe-wait">Форма підписки з'явиться тут найближчим часом.</p></div>
+</section>
+<script>
+(function () {
+  var box = document.getElementById("subscribe"), slot = document.getElementById("mp-subscribe");
+  var wait = slot.querySelector(".mp-subscribe-wait"), done = false;
+  // the form is a Claspo inline widget; drop the placeholder once it is inserted (inside the slot or next to it)
+  function check() {
+    if (done) return;
+    var inSlot = [].some.call(slot.children, function (el) { return el !== wait; });
+    var nextTo = [].some.call(box.children, function (el) { return !/mp-subscribe-(text|slot)/.test(el.className); });
+    if (inSlot || nextTo) { done = true; if (wait) wait.remove(); }
+  }
+  // no form for this visitor (script blocked by an extension, or Claspo's display rules skip them):
+  // hide the whole block instead of promising a form that will not come
+  function giveUp() {
+    if (done) return;
+    done = true; box.hidden = true;
+    if (window.console) console.info("Newsletter form did not load" + (window.claspoBlocked ? ": the Claspo script was blocked" : ""));
+  }
+  check();
+  new MutationObserver(check).observe(box, { childList: true, subtree: true });
+  if (window.claspoBlocked) giveUp();
+  window.addEventListener("claspo-blocked", giveUp);
+  setTimeout(giveUp, 10000);
+})();
+</script>
+
+<footer>
+  <span class="uk">12 менеджерів, тиждень із шумом ±6 в. п.: прогноз «власний результат, підтягнутий до середнього за формулою Джеймса–Стейна» дає на 34&nbsp;% меншу сумарну помилку, ніж власні результати, і на 40&nbsp;% меншу, ніж одне середнє для всіх.</span>
+  
+  <span class="mono">θ̂ = x̄ + (1 − B)(x − x̄)</span>
+</footer>
+
+</div>
+
+<script>
+(() => {
+const $ = (s, r = document) => r.querySelector(s);
+const tok = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const SIG = () => tok('--signal') || '#D9318F';
+const STATIC = document.documentElement.hasAttribute('data-static');
+const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- language ---------- */
+let lang = document.documentElement.dataset.lang || 'uk';
+if (!STATIC) try {
+  const saved = localStorage.getItem('mh-lang');
+  if (location.hash === '#en' || location.hash === '#uk') lang = location.hash.slice(1);
+  else if (saved === 'en' || saved === 'uk') lang = saved;
+  else if (!/^(uk|ru|be)/i.test(navigator.language || '')) lang = 'en';
+} catch (e) {}
+const L = (uk, en) => lang === 'en' ? en : uk;
+const dec = s => lang === 'en' ? s : s.replace('.', ',');
+// a number with at most d decimals, trailing zeros removed
+const short = (x, d = 1) => dec(String(+x.toFixed(d)));
+const fmt = n => n.toLocaleString(lang === 'en' ? 'en-US' : 'uk-UA');
+const pc = (x, d = 1) => short(x, d) + '%';
+const pp = (x, d = 1) => short(x, d) + L(' в. п.', ' pts');
+
+/* ---------- the model: 12 reps, a week's result = true conversion + normal noise, sd 6 points ---------- */
+const NOISE = 6, NR = 12;
+const NAMES = [['Олена', 'Anna'], ['Андрій', 'Ben'], ['Ірина', 'Chloe'], ['Максим', 'Dan'], ['Софія', 'Emma'], ['Тарас', 'Finn'],
+  ['Марта', 'Grace'], ['Денис', 'Hugo'], ['Юлія', 'Iris'], ['Остап', 'Jack'], ['Віра', 'Kate'], ['Богдан', 'Leo']];
+const HERO_T = [27, 19, 33, 23, 15, 29, 25, 21, 35, 17, 31, 25];
+const PRESETS = [
+  { k: 'team', uk: 'Звичайна команда, 15–35 %', en: 'A normal team, 15–35%', t: HERO_T },
+  { k: 'same', uk: 'Усі однакові, 25 %', en: 'All the same, 25%', t: Array(NR).fill(25) },
+  { k: 'two', uk: 'Дві групи, 15 і 35 %', en: 'Two groups, 15 and 35%', t: [15, 35, 15, 35, 15, 35, 15, 35, 15, 35, 15, 35] },
+  { k: 'star', uk: 'Одна зірка, 80 %', en: 'One star, 80%', t: [25, 25, 25, 25, 25, 25, 25, 25, 80, 25, 25, 25] },
+  { k: 'wide', uk: 'Дуже різні, 10–90 %', en: 'Very different, 10–90%', t: [53, 24, 82, 39, 10, 68, 46, 31, 90, 17, 75, 60] }
+];
+// uniform → standard normal (Box–Muller)
+const gauss = (r = Math.random) => { let u = 0; while (!u) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); };
+// a small seeded generator for the fixed demo week on the first screen and in round 4
+const seeded = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const week = (T, r) => T.map(t => t + NOISE * gauss(r));
+// James–Stein toward the grand mean, positive part: B = (p − 3)σ² / Σ(x − x̄)², capped at 1
+function stein(x) {
+  const p = x.length, m = x.reduce((a, b) => a + b, 0) / p;
+  let S = 0; for (const v of x) S += (v - m) ** 2;
+  const B = p > 3 ? (S > 0 ? Math.min(1, (p - 3) * NOISE * NOISE / S) : 1) : 0;
+  return { m, B, est: x.map(v => m + (1 - B) * (v - m)) };
+}
+const sq = (a, T) => a.reduce((s, v, i) => s + (v - T[i]) ** 2, 0);
+// the demo week (fixed seed: one typical week, results from about 12 to 36%)
+const DEMO = week(HERO_T, seeded(20));
+
+/* ---------- canvas helpers ---------- */
+function setupCanvas(c) {
+  const dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
+  if (!W || !H) return null;
+  c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+  const ctx = c.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  return { ctx, W, H };
+}
+const label = (ctx, txt, x, y, o = {}) => {
+  ctx.save(); ctx.fillStyle = o.color || tok('--muted'); ctx.font = (o.weight || '') + ' ' + (o.size || 11) + 'px ' + tok('--f-mono');
+  ctx.textAlign = o.align || 'center'; ctx.textBaseline = o.base || 'middle'; ctx.fillText(txt, x, y); ctx.restore();
+};
+const dot = (ctx, x, y, r, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); };
+// the dot strip: one row per rep, conversion across. Draws what it is given: truths (T), results (x), pulled (est), team mean (m), grow 0…1 animates the pull.
+function drawStrip(cv, o) {
+  const s = setupCanvas(cv); if (!s) return null;
+  const { ctx, W, H } = s;
+  const hi = o.hi || 50, lw = Math.min(70, W * .2), r = 12, top = o.top || 30, bot = 26;
+  const x = v => lw + Math.max(0, Math.min(hi, v)) / hi * (W - lw - r);
+  const rh = (H - top - bot) / NR;
+  ctx.strokeStyle = tok('--line'); ctx.lineWidth = 1;
+  const step = hi > 60 ? 20 : 10;
+  for (let v = 0; v <= hi; v += step) { ctx.beginPath(); ctx.moveTo(x(v), top - 4); ctx.lineTo(x(v), H - bot + 2); ctx.stroke(); label(ctx, v + '%', x(v), H - bot + 13); }
+  if (o.m !== undefined) {
+    ctx.strokeStyle = tok('--team'); ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(x(o.m), top - 10); ctx.lineTo(x(o.m), H - bot + 2); ctx.stroke(); ctx.setLineDash([]);
+    const mt = L('середнє ', 'average ') + short(o.m, 1) + '%', right = x(o.m) + 6 + mt.length * 6.6 > W;
+    label(ctx, mt, x(o.m) + (right ? -6 : 6), top - 16, { align: right ? 'right' : 'left', color: tok('--team'), weight: 700 });
+  }
+  const grow = o.grow === undefined ? 1 : o.grow, own = tok('--own'), pull = tok('--pull'), ink = tok('--ink');
+  for (let i = 0; i < NR; i++) {
+    const cy = top + rh * i + rh / 2;
+    if (o.sel === i) { ctx.fillStyle = tok('--band'); ctx.fillRect(lw - 4, cy - rh / 2, W - lw - r + 8, rh); }
+    label(ctx, L(...NAMES[i]), lw - 8, cy, { align: 'right', color: ink, size: rh < 20 ? 10 : 11 });
+    if (o.T) { ctx.fillStyle = ink; ctx.fillRect(x(o.T[i]) - 1.5, cy - rh * .38, 3, rh * .76); }
+    if (o.x) {
+      const rad = Math.max(3, Math.min(6, rh * .27));
+      if (o.est) {
+        const e = o.x[i] + (o.est[i] - o.x[i]) * grow;
+        ctx.strokeStyle = pull; ctx.globalAlpha = .55; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x(o.x[i]), cy); ctx.lineTo(x(e), cy); ctx.stroke(); ctx.globalAlpha = 1;
+        dot(ctx, x(o.x[i]), cy, rad, own); dot(ctx, x(e), cy, rad, pull);
+      } else dot(ctx, x(o.x[i]), cy, rad, own);
+    }
+    if (o.ask) label(ctx, '?', W - r - 4, cy, { align: 'right', color: tok('--day'), weight: 700, size: 13 });
+  }
+  return { ctx, W, H, x, top, rh, lw, r, hi };
+}
+
+/* ---------- hero: before the answer, the demo week and a "?" per rep; after it, week after week, pulled ---------- */
+const heroHide = () => window.mpSolved && !mpSolved();
+const hero = { x: DEMO, t: 0, raf: 0, prev: 0, n: 0, wins: 0 };
+function heroDraw() {
+  const hide = heroHide(), cv = $('#hero-cv');
+  if (hide) {
+    drawStrip(cv, { x: DEMO, ask: true, top: 26 });
+    $('#hero-cap').textContent = L('Конверсія кожного з 12 менеджерів за перший тиждень (сині точки). Який прогноз на квартал помилиться найменше?', 'Each of the 12 reps\' conversion in the first week (blue dots). Which forecast for the quarter will err least?');
+    return;
+  }
+  const js = stein(hero.x), g = Math.min(1, hero.t / 1.1);
+  drawStrip(cv, { x: hero.x, est: js.est, T: g >= 1 ? HERO_T : null, m: js.m, grow: g, top: 30 });
+  $('#hero-cap').textContent = L('Тиждень за тижнем: сині — результати, бірюзові — підтягнуті до середнього, чорні риски — справжні конверсії. Підтягнутий прогноз точніший у ' + hero.wins + ' з ' + hero.n + ' тижнів.', 'Week after week: blue are the results, teal the results pulled toward the average, black ticks the true conversions. The pulled forecast was closer in ' + hero.wins + ' of ' + hero.n + ' weeks.');
+}
+function heroNext(first) {
+  hero.x = first ? DEMO : week(HERO_T); hero.t = 0; hero.n++;
+  if (sq(stein(hero.x).est, HERO_T) < sq(hero.x, HERO_T)) hero.wins++;
+}
+function heroFrame(ts) {
+  const dt = hero.prev ? Math.min(.1, (ts - hero.prev) / 1000) : 0; hero.prev = ts;
+  if (!heroHide()) { hero.t += dt; if (!hero.n || hero.t > 3.2) heroNext(!hero.n); }
+  heroDraw();
+  hero.raf = requestAnimationFrame(heroFrame);
+}
+function heroStart() {
+  cancelAnimationFrame(hero.raf);
+  if (reduce()) { if (!hero.n) heroNext(true); hero.t = 2; heroDraw(); return; }
+  hero.prev = 0; hero.raf = requestAnimationFrame(heroFrame);
+}
+
+/* ---------- round 1: guess ---------- */
+const G_OPTS = [
+  ['own', 'Власний результат кожного', 'Each one\'s own result', 'Це дані саме про цю людину, без чужих', 'It\'s data about this very person, nothing borrowed'],
+  ['team', 'Середнє команди для всіх', 'The team average for everyone', 'Тиждень — замало, щоб вірити окремим результатам', 'A week is too short to trust individual results'],
+  ['pull', 'Власний результат, підтягнутий до середнього', 'The own result pulled toward the average', 'Трохи від кожного, за формулою Джеймса–Стейна', 'A little of each, by the James–Stein formula'],
+  ['same', 'Власний і підтягнутий однаково', 'Own and pulled are the same', 'Власний результат і так у середньому чесний', 'The own result is honest on average anyway']
+];
+let gPick = null;
+function optsText() {
+  $('#g-opts').innerHTML = G_OPTS.map(o => '<button type="button" data-k="' + o[0] + '" aria-pressed="' + (o[0] === gPick) + '"><b>' + L(o[1], o[2]) + '</b><span>' + L(o[3], o[4]) + '</span></button>').join('');
+}
+$('#g-opts').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; gPick = b.dataset.k; optsText(); guessText(); simText(); window.mpSolve && mpSolve(gPick); });
+function guessText() {
+  if (!gPick) return;
+  const verdict = {
+    pull: L('Так. Результат тижня — справжній рівень плюс везіння, і крайні результати здебільшого найбільш везучі або невдалі. Зсув до середнього прибирає частину цього везіння.', 'Yes. A week\'s result is the true level plus luck, and the extreme results are mostly the luckiest or unluckiest. Moving toward the average strips out some of that luck.'),
+    own: L('Це відповідь інтуїції: власні дані здаються найчеснішими. Але в сумі результати тижня розкидані ширше, ніж справжні рівні, і підтягнутий прогноз помиляється на третину менше.', 'This is the intuitive answer: your own data feels the most honest. But together the week\'s results are spread wider than the true levels, and the pulled forecast errs a third less.'),
+    team: L('Тут середнє для всіх навіть гірше за власні результати: люди справді різні, і воно стирає ці відмінності. Найкраще — суміш: власний результат, підтягнутий до середнього.', 'Here one average for all is even worse than the own results: people really differ, and it wipes the differences out. The best is a blend: the own result pulled toward the average.'),
+    same: L('Окремо кожен власний результат справді чесний у середньому. Але сума квадратів помилок у підтягнутих на третину менша: вони прибирають зайвий розкид, який додав шум.', 'Each own result really is honest on average. But the sum of squared errors of the pulled ones is a third smaller: they remove the extra spread the noise added.')
+  }[gPick];
+  const rows = [[L('Власний результат', 'Own result'), 100, 'var(--own)'], [L('Середнє для всіх', 'Average for all'), 110, 'var(--team)'], [L('Підтягнутий', 'Pulled'), 66, SIG()]];
+  $('#guess-out').innerHTML = '<span class="kicker">' + L('Результат', 'Result') + '</span><p class="big sig mono">' + L('Підтягнутий: −34%', 'Pulled: −34%') + '</p>' +
+    '<p>' + verdict + '</p><div class="compare">' + rows.map(x => '<div class="crow"><span>' + x[0] + '</span><div class="bar"><i style="--c:' + x[2] + ';width:' + (x[1] / 1.2) + '%"></i></div><span class="mono">' + x[1] + '</span></div>').join('') + '</div>' +
+    '<p class="note">' + L('Сумарна помилка, власний результат = 100. Менше — краще. Підтягнутий прогноз точніший у 88 % тижнів. Раунди 2–4 показують, чому.', 'Total error, own result = 100. Lower is better. The pulled forecast is closer in 88% of weeks. Rounds 2–4 show why.') + '</p>';
+}
+
+/* ---------- round 2: run weeks yourself, pick or click true conversions ---------- */
+const play = { preset: 0, T: HERO_T.slice(), x: null, js: null, n: 0, wins: 0, eo: 0, ej: 0, t: 1, raf: 0, custom: false, sel: -1 };
+const playHi = () => Math.max(50, Math.ceil((Math.max(...play.T) + 18) / 10) * 10);
+function playPresets() {
+  $('#play-presets').innerHTML = PRESETS.map((p, i) => '<button type="button" data-i="' + i + '" aria-pressed="' + (!play.custom && i === play.preset) + '">' + L(p.uk, p.en) + '</button>').join('') +
+    (play.custom ? '<button type="button" aria-pressed="true" disabled>' + L('Ваша команда', 'Your team') + '</button>' : '');
+}
+let geo = null;
+function playDraw() { geo = drawStrip($('#play-cv'), { T: play.T, x: play.x, est: play.js && play.js.est, m: play.js ? play.js.m : undefined, grow: Math.min(1, play.t), hi: playHi(), sel: play.sel, top: 30 }); }
+function playAdd(k) {
+  for (let i = 0; i < k; i++) {
+    const x = week(play.T), js = stein(x), a = sq(x, play.T), c = sq(js.est, play.T);
+    play.n++; play.eo += a; play.ej += c; if (c < a) play.wins++;
+    play.x = x; play.js = js;
+  }
+}
+function playText() {
+  const n = play.n;
+  const idx = n ? Math.round(100 * play.ej / play.eo) : null;
+  $('#play-tally').innerHTML =
+    '<div><span>' + L('Тижнів', 'Weeks') + '</span><b>' + fmt(n) + '</b></div>' +
+    '<div><span>' + L('Підтягнутий точніший', 'Pulled was closer') + '</span><b>' + (n ? fmt(play.wins) + ' · ' + pc(100 * play.wins / n, 0) : '–') + '</b></div>' +
+    '<div><span>' + L('Типовий промах власного', 'Typical miss, own') + '</span><b style="color:var(--own)">' + (n ? pp(Math.sqrt(play.eo / n / NR)) : '–') + '</b></div>' +
+    '<div><span>' + L('Типовий промах підтягнутого', 'Typical miss, pulled') + '</span><b style="color:var(--pull)">' + (n ? pp(Math.sqrt(play.ej / n / NR)) : '–') + '</b></div>' +
+    '<div><span>' + L('Помилка Стейна, власний = 100', 'Stein\'s error, own = 100') + '</span><b>' + (n ? idx : '–') + '</b></div>' +
+    '<div><span>' + L('Сила підтягування цього тижня', 'Pull strength this week') + '</span><b>' + (play.js ? pc(100 * play.js.B, 0) : '–') + '</b></div>';
+  let msg;
+  if (!n) msg = play.custom ? L('Ви змінили команду. Проженіть тижні й подивіться, чи вийшло змусити Стейна програти.', 'You changed the team. Run some weeks and see whether you made Stein lose.')
+    : L('Натисніть «Новий тиждень»: кожен менеджер отримає результат = справжня конверсія + випадковий шум ±6 в. п.', 'Press "A new week": each rep gets a result = the true conversion + random noise of ±6 points.');
+  else if (n < 30) msg = L('Поки що підтягнутий прогноз точніший у ' + play.wins + ' з ' + n + ' тижнів. Проженіть ще 100, щоб побачити середнє.', 'So far the pulled forecast was closer in ' + play.wins + ' of ' + n + ' weeks. Run 100 more to see the average.');
+  else if (idx < 97) msg = L('Сумарна помилка підтягнутого прогнозу — ' + idx + ' від власних результатів. Стейн виграє. Спробуйте іншу команду або клацніть у рядку, щоб змінити чиюсь справжню конверсію.', 'The pulled forecast\'s total error is ' + idx + ' against the own results\' 100. Stein wins. Try another team, or click in a row to change someone\'s true conversion.');
+  else msg = L('Майже нічия (' + idx + '): люди такі різні, що формула ледь зсуває результати. Але програти в середньому вона не може — у цьому й гарантія Стейна.', 'Nearly a draw (' + idx + '): the people are so different that the formula barely moves the results. But it can\'t lose on average — that is Stein\'s guarantee.');
+  $('#play-msg').textContent = msg;
+}
+function playAnim() {
+  cancelAnimationFrame(play.raf);
+  if (reduce()) { play.t = 1; playDraw(); playText(); return; }
+  play.t = 0; let prev = 0;
+  const step = ts => { if (prev) play.t += (ts - prev) / 700; prev = ts; playDraw(); if (play.t < 1) play.raf = requestAnimationFrame(step); else playText(); };
+  play.raf = requestAnimationFrame(step);
+}
+function playClear() { cancelAnimationFrame(play.raf); Object.assign(play, { x: null, js: null, n: 0, wins: 0, eo: 0, ej: 0, t: 1 }); playPresets(); playDraw(); playText(); }
+$('#play-one').addEventListener('click', () => { playAdd(1); playText(); playAnim(); });
+$('#play-100').addEventListener('click', () => { cancelAnimationFrame(play.raf); playAdd(100); play.t = 1; playDraw(); playText(); });
+$('#play-reset').addEventListener('click', playClear);
+$('#play-presets').addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (!b) return; play.preset = +b.dataset.i; play.T = PRESETS[play.preset].t.slice(); play.custom = false; play.sel = -1; playClear(); });
+// click (or tap) in a rep's row: that rep's true conversion moves to the clicked spot, 5–95%
+$('#play-cv').addEventListener('click', e => {
+  if (!geo) return;
+  const rect = e.currentTarget.getBoundingClientRect(), px = e.clientX - rect.left, py = e.clientY - rect.top;
+  const i = Math.floor((py - geo.top) / geo.rh); if (i < 0 || i >= NR || px < geo.lw - 4) return;
+  const v = Math.round(Math.max(5, Math.min(95, (px - geo.lw) / (geo.W - geo.lw - geo.r) * geo.hi)));
+  play.T[i] = v; play.custom = true; play.sel = i; playClear();
+});
+
+/* ---------- round 3: 100,000 weeks for each preset team ---------- */
+const SIM_N = 100000;
+let simSel = 0, sims = [];
+function simCompute() {
+  sims = PRESETS.map(p => {
+    const T = p.t; let eo = 0, ej = 0, wins = 0, Bs = 0;
+    const po = new Array(NR).fill(0), pj = new Array(NR).fill(0);
+    const m0 = T.reduce((a, b) => a + b, 0) / NR;
+    for (let r = 0; r < SIM_N; r++) {
+      const x = week(T), js = stein(x); let a = 0, c = 0;
+      for (let i = 0; i < NR; i++) { const d1 = (x[i] - T[i]) ** 2, d2 = (js.est[i] - T[i]) ** 2; a += d1; c += d2; po[i] += d1; pj[i] += d2; }
+      eo += a; ej += c; Bs += js.B; if (c < a) wins++;
+    }
+    // one average for all: the spread of the true levels plus the error of the average itself, exact
+    const team = (T.reduce((s, t) => s + (t - m0) ** 2, 0) + NOISE * NOISE) / (NR * NOISE * NOISE) * 100;
+    return { js: 100 * ej / eo, team, wins: wins / SIM_N, B: Bs / SIM_N, po: po.map(v => v / SIM_N), pj: pj.map(v => v / SIM_N) };
+  });
+}
+function simPresets() { $('#sim-n').innerHTML = PRESETS.map((p, i) => '<button type="button" data-i="' + i + '" aria-pressed="' + (i === simSel) + '">' + L(p.uk, p.en) + '</button>').join(''); }
+$('#sim-n').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; simSel = +b.dataset.i; simPresets(); simDraw(); simText(); });
+$('#sim-run').addEventListener('click', () => { simCompute(); simDraw(); simText(); });
+const pickName = k => { const o = G_OPTS.find(x => x[0] === k); return o ? L(o[1], o[2]) : '–'; };
+function simText() {
+  if (!sims.length) return;
+  const s = sims[simSel], T = PRESETS[simSel].t;
+  $('#t-js').textContent = short(s.js, 0);
+  $('#t-js-s').textContent = L('власний = 100; точніший у ', 'own = 100; closer in ') + pc(100 * s.wins, 0) + L(' тижнів', ' of weeks');
+  $('#t-team').textContent = short(s.team, 0);
+  $('#t-team-s').textContent = s.team < s.js ? L('тут краще за Стейна: усі однакові', 'better than Stein here: everyone is the same') : L('гірше за Стейна', 'worse than Stein');
+  $('#t-you').textContent = gPick ? pickName(gPick) : '–';
+  $('#t-you-s').textContent = gPick ? (gPick === 'pull' ? L('найменша помилка', 'the smallest error') : L('правильно: підтягнутий', 'right: the pulled one')) : L('відповідайте в раунді 1', 'answer in round 1');
+  $('#sim-tbl').innerHTML = '<thead><tr><th>' + L('команда', 'team') + '</th><th class="num">' + L('власний', 'own') + '</th><th class="num">' + L('середнє всім', 'avg for all') + '</th><th class="num">' + L('Стейн', 'Stein') + '</th><th class="num">' + L('Стейн точніший', 'Stein closer') + '</th><th class="num">' + L('сила', 'pull') + '</th></tr></thead><tbody>' +
+    sims.map((r, i) => '<tr' + (i === 0 ? ' class="hl"' : '') + '><td>' + L(PRESETS[i].uk, PRESETS[i].en) + '</td><td class="num">100</td><td class="num">' + fmt(Math.round(r.team)) + '</td><td class="num"' + (i === 0 ? ' style="color:' + SIG() + '"' : '') + '>' + short(r.js, 0) + '</td><td class="num">' + pc(100 * r.wins, 0) + '</td><td class="num">' + pc(100 * r.B, 0) + '</td></tr>').join('') + '</tbody>';
+  const worst = s.pj.reduce((b, v, i) => v / s.po[i] > b.r ? { r: v / s.po[i], i } : b, { r: 0, i: 0 });
+  $('#sim-note').textContent = worst.r > 1.02
+    ? L('Сумарно Стейн виграє, але не для кожного: прогноз найкрайнішого менеджера (' + NAMES[worst.i][0] + ', справжня конверсія ' + T[worst.i] + ' %) у середньому гірший за власний результат у ' + short(worst.r, 2) + ' раза. Ціна підтягування лягає на найкрайніших.', 'Stein wins on the total, but not for everyone: the forecast for ' + NAMES[worst.i][1] + ' (true conversion ' + T[worst.i] + '%) is on average ' + short(worst.r, 2) + ' times worse than the own result. The price of pulling falls on the most extreme.')
+    : L('Тут підтягування не гірше за власний результат ні для кого: команда однакова, і формула майже завжди ставить усіх у середнє.', 'Here pulling is no worse than the own result for anyone: the team is uniform, and the formula nearly always puts everyone at the average.');
+}
+function simDraw() {
+  if (!sims.length) return;
+  const s0 = setupCanvas($('#sim-chart')); if (!s0) return;
+  const { ctx, W, H } = s0, l = 40, r = 10, t = 18, b = 44;
+  const s = sims[simSel], T = PRESETS[simSel].t;
+  const order = T.map((v, i) => i).sort((a, c) => T[a] - T[c]);
+  const top = Math.max(40, Math.ceil(Math.max(...s.pj, ...s.po) / 10) * 10);
+  const y = v => t + (1 - v / top) * (H - t - b), cw = (W - l - r) / NR;
+  ctx.strokeStyle = tok('--line'); ctx.lineWidth = 1;
+  for (let v = 0; v <= top; v += top > 60 ? 20 : 10) { ctx.beginPath(); ctx.moveTo(l, y(v)); ctx.lineTo(W - r, y(v)); ctx.stroke(); label(ctx, String(v), l - 6, y(v), { align: 'right' }); }
+  order.forEach((i, k) => {
+    const x0 = l + cw * k, bw = Math.max(2, cw * .34);
+    ctx.fillStyle = tok('--own'); ctx.globalAlpha = .8; ctx.fillRect(x0 + cw * .14, y(s.po[i]), bw, y(0) - y(s.po[i]));
+    ctx.fillStyle = tok('--pull'); ctx.fillRect(x0 + cw * .52, y(s.pj[i]), bw, y(0) - y(s.pj[i])); ctx.globalAlpha = 1;
+    label(ctx, T[i] + '%', x0 + cw / 2, H - b + 12, { size: W < 420 ? 9 : 11 });
+  });
+  label(ctx, L('справжня конверсія менеджера (від найслабшого до найсильнішого)', 'the rep\'s true conversion (weakest to strongest)'), l + (W - l - r) / 2, H - b + 30, { size: W < 420 ? 9 : 11 });
+  label(ctx, L('помилка², в. п.²', 'error², pts²'), l, t - 9, { align: 'left' });
+}
+
+/* ---------- round 4: true levels vs one week's results ---------- */
+function spreadDraw() {
+  const s = setupCanvas($('#spread-cv')); if (!s) return;
+  const { ctx, W, H } = s, l = 12, r = 12, x = v => l + Math.max(0, Math.min(50, v)) / 50 * (W - l - r);
+  const y1 = 44, y2 = H - 52;
+  label(ctx, L('справжні конверсії', 'true conversions'), l, 14, { align: 'left', color: tok('--ink'), weight: 600 });
+  label(ctx, L('результати одного тижня', 'one week\'s results'), l, H - 14, { align: 'left', color: tok('--own'), weight: 600 });
+  ctx.strokeStyle = tok('--line'); ctx.lineWidth = 1;
+  for (let v = 0; v <= 50; v += 10) { ctx.beginPath(); ctx.moveTo(x(v), y1 - 12); ctx.lineTo(x(v), y2 + 12); ctx.stroke(); label(ctx, v + '%', x(v), (y1 + y2) / 2, { size: 10 }); }
+  for (let i = 0; i < NR; i++) {
+    ctx.strokeStyle = tok('--own'); ctx.globalAlpha = .35; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x(HERO_T[i]), y1 + 10); ctx.lineTo(x(DEMO[i]), y2 - 8); ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.fillStyle = tok('--ink'); ctx.fillRect(x(HERO_T[i]) - 1.5, y1 - 10, 3, 20);
+    dot(ctx, x(DEMO[i]), y2, 5, tok('--own'));
+  }
+  const lo = Math.min(...DEMO), hi = Math.max(...DEMO);
+  ctx.strokeStyle = tok('--own'); ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x(lo), y2 + 14); ctx.lineTo(x(hi), y2 + 14); ctx.stroke();
+  ctx.strokeStyle = tok('--ink'); ctx.beginPath(); ctx.moveTo(x(15), y1 - 16); ctx.lineTo(x(35), y1 - 16); ctx.stroke();
+}
+
+/* ---------- round 5: any team size, any spread of true levels; quick simulation ---------- */
+const gN = $('#gen-n'), gS = $('#gen-s');
+let genT = 0;
+function genCalc() {
+  const n = +gN.value, sp = +gS.value, runs = 4000;
+  // evenly spaced true levels with standard deviation sp around 25
+  const T = Array.from({ length: n }, (_, i) => n > 1 ? 25 + sp * Math.sqrt(3 * (n - 1) / (n + 1)) * (2 * i / (n - 1) - 1) : 25);
+  let eo = 0, ej = 0;
+  for (let r = 0; r < runs; r++) { const x = week(T), js = stein(x); eo += sq(x, T); ej += sq(js.est, T); }
+  const m0 = T.reduce((a, b) => a + b, 0) / n;
+  const team = (T.reduce((s, t) => s + (t - m0) ** 2, 0) + NOISE * NOISE) / (n * NOISE * NOISE) * 100;
+  return { n, sp, js: n > 3 ? 100 * ej / eo : 100, team };
+}
+function genText() {
+  const g = genCalc();
+  $('#gen-nv').textContent = g.n;
+  $('#gen-sv').textContent = pp(g.sp, 0);
+  $('#gen-p').textContent = short(g.js, 0);
+  $('#gen-m').textContent = fmt(Math.round(g.team));
+  $('#gen-txt').textContent = g.n <= 3
+    ? L('При ' + g.n + ' менеджерах формула до спільного середнього нічого не зсуває: (p − 3) ≤ 0. Стейн тут дорівнює власному результату, 100.', 'With ' + g.n + ' reps the formula toward the shared average moves nothing: (p − 3) ≤ 0. Stein equals the own result here, 100.')
+    : g.sp === 0
+      ? L('Усі однакові: найкраще було б дати всім середнє, і Стейн майже так і робить. Власний результат = 100.', 'Everyone is the same: the best would be to give all the average, and Stein nearly does that. Own result = 100.')
+      : L('Власний результат = 100. Стейн: ' + short(g.js, 0) + ', середнє для всіх: ' + fmt(Math.round(g.team)) + '. ' + (g.js > 95 ? 'Люди такі різні порівняно з шумом, що виграш майже зник.' : 'Підтягування виграє, бо помітна частка розкиду — шум.'),
+        'Own result = 100. Stein: ' + short(g.js, 0) + ', average for all: ' + fmt(Math.round(g.team)) + '. ' + (g.js > 95 ? 'The people differ so much compared with the noise that the gain has nearly vanished.' : 'Pulling wins because a sizeable share of the spread is noise.'));
+}
+const genLater = () => { clearTimeout(genT); genT = setTimeout(genText, 40); };
+gN.addEventListener('input', genLater); gS.addEventListener('input', genLater);
+
+/* ---------- real data: your own numbers (empirical Bayes with unequal samples) ---------- */
+// rate pᵢ = kᵢ/nᵢ with noise vᵢ = p̄(1 − p̄)/nᵢ; the spread of true rates τ² = max(0, var(p) − mean v);
+// each one keeps the share τ²/(τ² + vᵢ) of its distance from the weighted average (credibility, as insurers do)
+function meParse() {
+  return $('#me-in').value.split(/[,;\n]+/).map(s => s.trim().match(/^(\d+)\s*\/\s*(\d+)$/)).filter(m => m && +m[2] > 0 && +m[1] <= +m[2]).map(m => ({ k: +m[1], n: +m[2] }));
+}
+function meText() {
+  const d = meParse();
+  if (d.length < 3) { $('#me-sum').textContent = L('Введіть хоча б три пари «успіхи/спроби», наприклад 12/45.', 'Enter at least three "successes/tries" pairs, for example 12/45.'); $('#me-tbl').innerHTML = ''; return; }
+  const K = d.reduce((a, o) => a + o.k, 0), N = d.reduce((a, o) => a + o.n, 0), pbar = K / N;
+  const p = d.map(o => o.k / o.n), v = d.map(o => pbar * (1 - pbar) / o.n);
+  const mp = p.reduce((a, b) => a + b, 0) / d.length;
+  const varp = p.reduce((s, x) => s + (x - mp) ** 2, 0) / (d.length - 1), mv = v.reduce((a, b) => a + b, 0) / d.length;
+  const tau2 = Math.max(0, varp - mv);
+  const est = p.map((x, i) => pbar + tau2 / (tau2 + v[i]) * (x - pbar));
+  const rank = a => a.map((x, i) => i).sort((i, j) => a[j] - a[i]);
+  const rOwn = rank(p), rEst = rank(est);
+  const moved = rOwn[0] !== rEst[0];
+  $('#me-sum').textContent = (tau2 === 0
+    ? L('Розкид ваших результатів не більший, ніж дав би сам шум: даних поки замало, щоб відрізнити когось від середнього ' + pc(100 * pbar) + '. Усім чесний прогноз — середнє.', 'The spread of your results is no bigger than noise alone would give: there isn\'t enough data yet to tell anyone from the average of ' + pc(100 * pbar) + '. The honest forecast for all is the average.')
+    : L('Середнє ' + pc(100 * pbar) + '. Справжні відмінності між вашими одиницями близько ±' + pp(100 * Math.sqrt(tau2)) + ', решта розкиду — шум. ', 'The average is ' + pc(100 * pbar) + '. The real differences between your units are about ±' + short(100 * Math.sqrt(tau2), 1) + ' points; the rest of the spread is noise. ') +
+      (moved ? L('Лідер після підтягування інший, ніж за сирими числами.', 'The leader after pulling is not the one the raw numbers show.') : L('Лідер не змінився, але його прогноз скромніший.', 'The leader is the same, but with a more modest forecast.')));
+  $('#me-tbl').innerHTML = '<thead><tr><th class="num">#</th><th class="num">' + L('дані', 'data') + '</th><th class="num">' + L('як є', 'as is') + '</th><th class="num">' + L('підтягнуто', 'pulled') + '</th><th class="num">' + L('частка свого', 'own share') + '</th></tr></thead><tbody>' +
+    d.map((o, i) => '<tr><td class="num">' + (i + 1) + '</td><td class="num">' + o.k + '/' + o.n + '</td><td class="num">' + pc(100 * p[i]) + '</td><td class="num pull">' + pc(100 * est[i]) + '</td><td class="num">' + pc(100 * (tau2 / (tau2 + v[i])), 0) + '</td></tr>').join('') + '</tbody>';
+}
+$('#me-in').addEventListener('input', meText);
+
+/* ---------- real data: Efron & Morris, 1970 season, first 45 at-bats ----------
+   Source: Efron & Morris (1975), JASA 70, 311–319; rstanarm bball1970 docs
+   https://raw.githubusercontent.com/stan-dev/rstanarm/master/R/doc-datasets.R and
+   https://raw.githubusercontent.com/stan-dev/example-models/master/knitr/pool-binary-trials/efron-morris-75-data.tsv
+   (both accessed 2026-12-14; rows agree). [name, hits in first 45, remaining at-bats, remaining hits] */
+const BB = [['Clemente', 18, 367, 127], ['F. Robinson', 17, 426, 127], ['Howard', 16, 521, 144], ['Johnstone', 15, 275, 61], ['Berry', 14, 418, 114], ['Spencer', 14, 466, 126],
+  ['Kessinger', 13, 586, 155], ['Alvarado', 12, 138, 29], ['Santo', 11, 510, 137], ['Swaboda', 11, 200, 46], ['Petrocelli', 10, 538, 142], ['Rodriguez', 10, 186, 42],
+  ['Scott', 10, 435, 132], ['Unser', 10, 277, 73], ['Williams', 10, 591, 195], ['Campaneris', 9, 558, 159], ['Munson', 8, 408, 129], ['Alvis', 7, 70, 14]];
+function bbText() {
+  const y = BB.map(b => b[1] / 45), t = BB.map(b => b[3] / b[2]), p = BB.length;
+  const m = y.reduce((a, b) => a + b, 0) / p, S = y.reduce((s, v) => s + (v - m) ** 2, 0), s2 = m * (1 - m) / 45;
+  const c = 1 - (p - 3) * s2 / S, est = y.map(v => m + c * (v - m));
+  const eo = y.reduce((s, v, i) => s + (v - t[i]) ** 2, 0), ej = est.reduce((s, v, i) => s + (v - t[i]) ** 2, 0);
+  // baseball writes .265 in English; Ukrainian text reads better as 0,265
+  const f3 = v => lang === 'en' ? v.toFixed(3).replace(/^0/, '') : v.toFixed(3).replace('.', ',');
+  let wins = 0;
+  const rows = BB.map((b, i) => { const w = Math.abs(est[i] - t[i]) < Math.abs(y[i] - t[i]); if (w) wins++; return '<tr><td>' + b[0] + '</td><td class="num ' + (w ? 'l' : 'w') + '">' + f3(y[i]) + '</td><td class="num pull ' + (w ? 'w' : '') + '">' + f3(est[i]) + '</td><td class="num">' + f3(t[i]) + '</td></tr>'; });
+  $('#bb-tbl').innerHTML = '<thead><tr><th>' + L('гравець', 'player') + '</th><th class="num">' + L('перші 45', 'first 45') + '</th><th class="num">' + L('підтягнуто', 'pulled') + '</th><th class="num">' + L('решта сезону', 'rest of season') + '</th></tr></thead><tbody>' + rows.join('') + '</tbody>';
+  $('#bb-sum').textContent = L('Середнє ' + f3(m) + ', формула лишає ' + pc(100 * c) + ' відстані до нього. Сумарна квадратична помилка: ' + short(1000 * eo, 1) + ' проти ' + short(1000 * ej, 1) + ' (×0,001), у ' + short(eo / ej, 1) + ' раза менша. Підтягнутий прогноз ближчий для ' + wins + ' гравців із ' + p + '.',
+    'The average is ' + f3(m) + ', and the formula keeps ' + pc(100 * c) + ' of each distance to it. Total squared error: ' + short(1000 * eo, 1) + ' versus ' + short(1000 * ej, 1) + ' (×0.001), ' + short(eo / ej, 1) + ' times smaller. The pulled forecast is closer for ' + wins + ' players of ' + p + '.');
+}
+
+/* ---------- language ---------- */
+function applyLang() {
+  document.documentElement.dataset.lang = lang;
+  document.documentElement.lang = lang;
+  if (!STATIC) document.title = L('Парадокс Стейна', 'Stein\'s Paradox');
+  $('#lang').querySelectorAll('a').forEach(a => a.setAttribute('aria-current', a.dataset.l === lang));
+  $('#play-cv').setAttribute('aria-label', L('Результати тижня і підтягнуті прогнози', 'The week\'s results and the pulled forecasts'));
+  $('#sim-chart').setAttribute('aria-label', L('Помилка прогнозу для кожного менеджера', 'The forecast error for each rep'));
+  $('#spread-cv').setAttribute('aria-label', L('Справжні конверсії і результати тижня', 'True conversions and the week\'s results'));
+  heroDraw(); optsText(); guessText(); playPresets(); playDraw(); playText(); simPresets(); simDraw(); simText(); spreadDraw(); genText(); meText(); bbText();
+}
+$('#lang').addEventListener('click', e => {
+  const a = e.target.closest('a'); if (!a || STATIC) return;
+  e.preventDefault();
+  if (a.dataset.l === lang) return;
+  lang = a.dataset.l;
+  try { localStorage.setItem('mh-lang', lang); } catch (err) {}
+  applyLang();
+});
+document.addEventListener('langchange', () => { lang = document.documentElement.dataset.lang === 'en' ? 'en' : 'uk'; applyLang(); });
+const redraw = () => { heroDraw(); playDraw(); simDraw(); spreadDraw(); };
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(redraw, 100); });
+document.addEventListener('solved', () => setTimeout(() => { heroStart(); redraw(); }, 0));
+document.addEventListener('rounds', () => setTimeout(redraw, 0));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw);
+new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', heroStart);
+
+/* ---------- opening state ---------- */
+simCompute();
+applyLang();
+heroStart();
+})();
+</script>
+
+<script type="application/json" id="mp-terms">{"mean": {"name": "Середнє", "short": "Сума всіх значень, поділена на їхню кількість: скільки дісталося б кожному, якби поділити порівну.", "hook": "Майже кожна людина має більше ніг, ніж у середньому: середнє трохи менше за дві.", "url": "https://mathparadoxes.com/uk/glossary/median-vs-mean/", "link": "Спробувати на симуляції"}, "variance": {"name": "Дисперсія і стандартне відхилення", "short": "Міра розкиду: наскільки значення в середньому відходять від середнього. Стандартне відхилення — корінь з дисперсії, у тих самих одиницях.", "hook": "Два міста з однаковою середньою температурою: в одному весь рік близько +15, в іншому то −20, то +50.", "url": "https://mathparadoxes.com/uk/glossary/variance/", "link": "Спробувати на симуляції"}}</script>
+<script>
+(function () {
+  var data = JSON.parse(document.getElementById("mp-terms").textContent), pop = null, cur = null;
+  function close() { if (pop) { pop.remove(); pop = null; } if (cur) { cur.setAttribute("aria-expanded", "false"); cur = null; } }
+  function open(btn) {
+    var t = data[btn.dataset.term]; close(); cur = btn; btn.setAttribute("aria-expanded", "true");
+    pop = document.createElement("div"); pop.className = "mp-term-pop"; pop.setAttribute("role", "dialog");
+    var h = document.createElement("b"); h.textContent = t.name;
+    var d = document.createElement("p"); d.textContent = t.short;
+    var k = document.createElement("p"); k.className = "mp-term-hook"; k.textContent = t.hook;
+    var a = document.createElement("a"); a.href = t.url; a.textContent = t.link + " →";
+    pop.append(h, d, k, a); document.body.appendChild(pop);
+    var r = btn.getBoundingClientRect(), w = pop.offsetWidth;
+    pop.style.left = Math.max(12, Math.min(r.left + scrollX, scrollX + document.documentElement.clientWidth - w - 12)) + "px";
+    pop.style.top = (r.bottom + scrollY + 8) + "px";
+  }
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest(".mp-term");
+    if (btn) { e.preventDefault(); if (btn === cur) close(); else open(btn); return; }
+    if (pop && !pop.contains(e.target)) close();
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+})();
+</script>
+<script>
+(function () {
+  function close(b) { b.setAttribute("aria-expanded", "false"); b.nextElementSibling.hidden = true; }
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest(".mp-level-btn");
+    [].forEach.call(document.querySelectorAll('.mp-level-btn[aria-expanded="true"]'), function (b) { if (b !== btn) close(b); });
+    if (!btn) return;
+    if (btn.getAttribute("aria-expanded") === "true") return close(btn);
+    var hint = btn.nextElementSibling, box = (btn.closest(".problem") || document.documentElement).getBoundingClientRect();
+    btn.setAttribute("aria-expanded", "true"); hint.hidden = false;
+    btn.parentNode.classList.toggle("flip", btn.getBoundingClientRect().left + hint.offsetWidth > box.right - 12);
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") [].forEach.call(document.querySelectorAll('.mp-level-btn[aria-expanded="true"]'), close);
+  });
+})();
+</script>
+<script>
+    !function (t, e, c, n) {
+        var s = e.createElement(c);
+        s.async = 1, s.src = 'https://scripts.claspo.io/scripts/' + n + '.js';
+        s.onerror = function () { t.claspoBlocked = true; t.dispatchEvent(new Event('claspo-blocked')); };
+        var r = e.scripts[0];
+        r.parentNode.insertBefore(s, r);
+        var f = function () {
+            f.c(arguments);
+        };
+        f.q = [];
+        f.c = function () {
+            f.q.push(arguments);
+        };
+        t['claspo'] = t['claspo'] || f;
+    }(window, document, 'script', '3C669B8434174669B9FC04D110EE78ED');
+</script><script>claspo('addVariables', { page_lang: 'uk' }); claspo('init');</script>
+<script>(function () {
+  if (window.mpNoTrack) return;
+  var s = document.createElement('script');
+  s.defer = true; s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+  s.setAttribute('data-cf-beacon', '{"token": "adf9fd3e4773416fb45241d58aea741f"}');
+  document.body.appendChild(s);
+})();</script>
+<nav class="mp-fnav" aria-label="Розділи"><a href="https://mathparadoxes.com/uk/#all" aria-current="page">Задачі</a><a href="https://mathparadoxes.com/uk/courses/">Курси</a><a href="https://mathparadoxes.com/uk/glossary/">Словник</a><a href="https://mathparadoxes.com/uk/blog/">Блог</a><a href="https://mathparadoxes.com/uk/podcast/">Подкаст</a><span class="mp-social"><a href="https://www.youtube.com/@mathparadoxes" rel="me noopener">YouTube</a><a href="https://www.tiktok.com/@mathparadoxes" rel="me noopener">TikTok</a><a href="https://www.instagram.com/math.paradoxes/" rel="me noopener">Instagram</a><a href="https://t.me/mathparadoxes" rel="me noopener">Telegram</a></span></nav>
+<script>
+(function () {
+  var nav = document.querySelector(".mp-nav"), KEY = "mp-recent";
+  if (!nav) return;
+  var lang = document.documentElement.dataset.lang === "en" ? "en" : "uk", list = [];
+  try { list = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) {}
+  var me = nav.dataset.slug, T = JSON.parse(nav.dataset.t), old = false;
+  // items saved before 2026-11 carry the old URLs (Ukrainian at /x/, English at /x/en/): move them to /uk/x/ and /x/
+  list.forEach(function (p) {
+    if (p.u && p.u.uk && !/^https?:\/\/[^\/]+\/uk\//.test(p.u.uk)) {
+      p.u = { uk: p.u.uk.replace(/^(https?:\/\/[^\/]+\/)/, "$1uk/"), en: String(p.u.en).replace(/en\/$/, "") };
+      old = true;
+    }
+  });
+  if (old && !me) try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {}
+  // a puzzle or course page puts itself first in the list of recently opened ones
+  if (me) {
+    list = [JSON.parse(nav.dataset.me)].concat(list.filter(function (p) { return p.s !== me; })).slice(0, 20);
+    try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {}
+  }
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  // a course item carries its chapter ids: the first one not done yet is where to go back to
+  function left(p) {
+    if (!p.c) return get("mp-solved:" + p.s) ? null : p.u[lang];
+    var d = []; try { d = JSON.parse(get("mp-course:" + p.s.slice(7)) || "[]"); } catch (e) {}
+    var rest = p.c.filter(function (c) { return d.indexOf(c) === -1; });
+    return d.length && rest.length ? p.u[lang] + "#" + rest[0] : null;
+  }
+  var a = nav.querySelector(".mp-cont");
+  for (var i = 0; i < list.length; i++) {
+    var p = list[i], u = p.s !== me && left(p);
+    if (u) { a.href = u; a.firstChild.textContent = (p.c ? T.course : T.cont) + ": "; a.querySelector("b").textContent = p.n[lang]; a.hidden = false; break; }
+  }
+  var btn = nav.querySelector(".mp-burger");
+  function set(open) { nav.classList.toggle("open", open); btn.setAttribute("aria-expanded", open); }
+  btn.addEventListener("click", function (e) { e.stopPropagation(); set(!nav.classList.contains("open")); });
+  document.addEventListener("click", function (e) { if (!nav.contains(e.target)) set(false); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") set(false); });
+})();
+</script>
+<script>
+(function () {
+  var btn = document.querySelector(".mp-sx-btn");
+  if (!btn) return;
+  var T = JSON.parse(btn.dataset.t), lang = document.documentElement.dataset.lang === "en" ? "en" : "uk";
+  var data = null, loading = null, box = null, input, list, tabs, foot, tab = "", act = 0, opts = [], back = null;
+  var W = { n: 3, on: 2.5, k: 2, d: 1, x: 0.8, o: 0.8 }, GROUP = { p: "p", c: "c", h: "c", g: "g" };
+  // small words that may match nothing without dropping the result ("задача про монети")
+  var STOP = ["и", "та", "в", "у", "на", "з", "из", "до", "для", "про", "як", "що", "the", "a", "an", "of", "in", "on", "and", "to", "for", "how", "what"];
+  var mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  btn.querySelector("kbd").textContent = mac ? "⌘K" : "Ctrl K";
+
+  function norm(s) {
+    return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’'ʼ`ъ]/g, "")
+      .replace(/[іыий]/g, "и").replace(/[єэё]/g, "е").replace(/ґ/g, "г");
+  }
+  function words(s) { return norm(s).split(/[^0-9a-zа-я]+/).filter(Boolean); }
+  // one edit apart: a letter swapped, missing, extra or two letters transposed
+  function near(a, b) {
+    var la = a.length, lb = b.length, i = 0;
+    if (Math.abs(la - lb) > 1) return false;
+    while (i < la && i < lb && a[i] === b[i]) i++;
+    if (la === lb) return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+    return la > lb ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+  }
+  // how well a query word q fits a word w of the text: whole word, its start, the same stem (Ukrainian endings), a typo
+  function hit(q, w) {
+    if (w === q) return 1;
+    if (w.lastIndexOf(q, 0) === 0) return 0.85;
+    if (q.length >= 4) {
+      if (q.length >= 5 && w.lastIndexOf(q.slice(0, Math.max(4, q.length - 2)), 0) === 0) return 0.6;
+      for (var d = -1; d <= 1; d++) if (near(q, w.slice(0, q.length + d))) return 0.45;
+    }
+    return q.length >= 3 && w.indexOf(q) > 0 ? 0.35 : 0;
+  }
+  // the score of an item, and in it.low the weakest word match (a typo or a piece of a word is weak)
+  function score(it, qs, phrase) {
+    var total = 0;
+    it.low = 1;
+    for (var i = 0; i < qs.length; i++) {
+      var best = 0, bestF;
+      for (var f in W) {
+        var ws = it.w[f];
+        for (var j = 0; j < ws.length; j++) { var h = hit(qs[i], ws[j]) * W[f]; if (h > best) { best = h; bestF = f; } }
+      }
+      if (!best && STOP.indexOf(qs[i]) === -1) return 0;
+      if (best) it.low = Math.min(it.low, best / W[bestF]);
+      total += best;
+    }
+    var name = it.w.nn, alt = it.w.no;
+    if (name.lastIndexOf(phrase, 0) === 0 || alt.lastIndexOf(phrase, 0) === 0) total += 2;
+    else if (name.indexOf(phrase) !== -1 || alt.indexOf(phrase) !== -1) total += 1;
+    return total + (it.t === "p" ? 0.2 : it.t === "h" ? -0.2 : 0);
+  }
+  function load() {
+    if (!loading) loading = fetch(btn.dataset.src).then(function (r) { return r.json(); }).then(function (j) {
+      data = j.items;
+      // a chapter's line under the name is only its course and number, so "парадокси" does not find all 21 chapters
+      data.forEach(function (it) {
+        it.w = { n: words(it.n), on: words(it.on || ""), k: words(it.k || ""), d: it.t === "h" ? [] : words(it.d || ""), x: words(it.x || ""), o: words(it.o || ""),
+                 nn: words(it.n).join(" "), no: words(it.on || "").join(" ") };
+      });
+    });
+    return loading;
+  }
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function done(it) {
+    if (it.t === "p") return !!get("mp-solved:" + it.s);
+    if (it.t !== "c") return false;
+    var d = []; try { d = JSON.parse(get("mp-course:" + it.s) || "[]"); } catch (e) {}
+    return d.length > 0;
+  }
+  function el(tag, cls, text) { var x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; }
+  // the text with the words that match the query in <mark>
+  function marked(text, qs) {
+    var out = document.createDocumentFragment(), parts = String(text).split(/([0-9A-Za-zА-Яа-яЄєІіЇїҐґЁё’'ʼ]+)/);
+    parts.forEach(function (p, i) {
+      if (!p) return;
+      var w = i % 2 && words(p), on = w && qs.length && w.some(function (x) { return qs.some(function (q) { return hit(q, x) >= 0.45; }); });
+      out.appendChild(on ? el("mark", null, p) : document.createTextNode(p));
+    });
+    return out;
+  }
+  function icon(it) {
+    var s = el("span", "mp-sx-ic mp-sx-" + it.t);
+    s.style.setProperty("--tint", it.tint || "var(--soft)");  // not the page's own --tint
+    if (it.t === "p") { var b = s.appendChild(el("span", "mp-bars")); for (var i = 1; i <= 3; i++) b.appendChild(el("i", i <= it.lv ? "on" : "")); }
+    else s.textContent = it.t === "g" ? "Aa" : it.t === "c" ? "≡" : "§";
+    return s;
+  }
+  function row(it, qs) {
+    var a = el("a", "mp-sx-it"); a.href = it.u; a.setAttribute("role", "option"); a.id = "mp-sx-o" + opts.length;
+    var tx = el("span", "mp-sx-tx"), n = el("b"), d = el("span");
+    n.appendChild(marked(it.n, qs)); d.appendChild(marked(it.d || "", qs)); tx.append(n, d);
+    a.append(icon(it), tx);
+    if (done(it)) { var ok = el("span", "mp-sx-ok", "✓"); ok.title = T.solved; a.appendChild(ok); }
+    opts.push(a);
+    return a;
+  }
+  function head(text) { return el("li", "mp-sx-h", text); }
+  function wrap(a) { var li = el("li"); li.setAttribute("role", "presentation"); li.appendChild(a); return li; }
+  function render() {
+    var q = input.value.trim(), qs = words(q), phrase = qs.join(" ");
+    list.textContent = ""; opts = []; act = 0;
+    tabs.hidden = !qs.length;
+    if (!qs.length) {
+      var recent = []; try { recent = JSON.parse(get("mp-recent") || "[]"); } catch (e) {}
+      recent = recent.slice(0, 5).map(function (r) {
+        var it = data && data.filter(function (x) { return (x.t === "p" && x.s === r.s) || (x.t === "c" && "course:" + x.s === r.s); })[0];
+        return it || { t: r.c ? "c" : "p", s: r.s, n: r.n[lang], u: r.u[lang] };
+      });
+      if (recent.length) { list.appendChild(head(T.recent)); recent.forEach(function (it) { list.appendChild(wrap(row(it, []))); }); }
+      var li = el("li", "mp-sx-try"); li.appendChild(el("span", null, T.try + ": "));
+      T.ideas.forEach(function (w, i) {
+        var b = el("button", null, w); b.type = "button";
+        b.addEventListener("click", function () { input.value = w; render(); input.focus(); });
+        if (i) li.appendChild(document.createTextNode(" · "));
+        li.appendChild(b);
+      });
+      list.appendChild(li);
+      return mark();
+    }
+    if (!data) { list.appendChild(el("li", "mp-sx-msg", T.load)); return; }
+    var found = data.map(function (it) { return { it: it, s: score(it, qs, phrase) }; }).filter(function (r) { return r.s > 0; });
+    // typos and pieces of words count only when nothing matches by whole words, their starts or stems
+    if (found.some(function (r) { return r.it.low >= 0.6; })) found = found.filter(function (r) { return r.it.low >= 0.6; });
+    found.sort(function (a, b) { return b.s - a.s; });
+    var count = { "": found.length, p: 0, c: 0, g: 0 };
+    found.forEach(function (r) { count[GROUP[r.it.t]]++; });
+    [].forEach.call(tabs.children, function (b) {
+      b.lastChild.textContent = count[b.dataset.k] ? " " + count[b.dataset.k] : "";
+      b.setAttribute("aria-pressed", b.dataset.k === tab);
+      b.disabled = !count[b.dataset.k] && b.dataset.k !== tab;
+    });
+    if (tab) found = found.filter(function (r) { return GROUP[r.it.t] === tab; });
+    if (!found.length) {
+      var m = el("li", "mp-sx-msg", T.none + " "), a = el("a", null, T.every);
+      a.href = document.querySelector(".mp-nav-list a:not(.mp-cont)").href; m.appendChild(a); list.appendChild(m);
+      return mark();
+    }
+    // groups in the order of their best match; with no tab chosen each shows its first 6
+    var order = [], by = {};
+    found.forEach(function (r) { var g = GROUP[r.it.t]; if (!by[g]) { by[g] = []; order.push(g); } by[g].push(r.it); });
+    order.forEach(function (g) {
+      if (!tab) list.appendChild(head(T[g]));
+      var items = tab ? by[g] : by[g].slice(0, 6);
+      items.forEach(function (it) { list.appendChild(wrap(row(it, qs))); });
+      if (!tab && by[g].length > 6) {
+        var more = el("button", "mp-sx-more", "+" + (by[g].length - 6) + " →"); more.type = "button";
+        more.addEventListener("click", function () { tab = g; render(); input.focus(); });
+        var li = el("li"); li.appendChild(more); list.appendChild(li);
+      }
+    });
+    mark();
+  }
+  function mark() {
+    opts.forEach(function (o, i) { o.setAttribute("aria-selected", i === act); });
+    if (opts[act]) { input.setAttribute("aria-activedescendant", opts[act].id); opts[act].scrollIntoView({ block: "nearest" }); }
+    else input.removeAttribute("aria-activedescendant");
+  }
+  function build() {
+    box = el("div", "mp-sx"); box.hidden = true;
+    box.innerHTML = '<div class="mp-sx-box" role="dialog" aria-modal="true"><div class="mp-sx-head">' + btn.querySelector("svg").outerHTML +
+      '<input type="search" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="mp-sx-list" aria-autocomplete="list">' +
+      '<button type="button" class="mp-sx-x"></button></div><div class="mp-sx-tabs"></div><ul class="mp-sx-list" id="mp-sx-list" role="listbox"></ul>' +
+      '<div class="mp-sx-foot"></div></div>';
+    document.body.appendChild(box);
+    input = box.querySelector("input"); list = box.querySelector("ul"); tabs = box.querySelector(".mp-sx-tabs"); foot = box.querySelector(".mp-sx-foot");
+    box.firstChild.setAttribute("aria-label", T.btn); input.placeholder = T.ph; input.setAttribute("aria-label", T.btn);
+    var x = box.querySelector(".mp-sx-x"); x.textContent = "Esc"; x.setAttribute("aria-label", T.close);
+    foot.textContent = T.keys;
+    [["", T.all], ["p", T.p], ["c", T.c], ["g", T.g]].forEach(function (k) {
+      var b = el("button", null, k[1]); b.type = "button"; b.dataset.k = k[0]; b.appendChild(el("span"));
+      b.addEventListener("click", function () { tab = k[0]; render(); input.focus(); });
+      tabs.appendChild(b);
+    });
+    input.addEventListener("input", function () { tab = ""; render(); });
+    box.addEventListener("click", function (e) { if (e.target === box || e.target === x) close(); });
+    box.addEventListener("mousemove", function (e) {
+      var o = e.target.closest(".mp-sx-it"), i = opts.indexOf(o);
+      if (i !== -1 && i !== act) { act = i; mark(); }
+    });
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (opts.length) { act = (act + (e.key === "ArrowDown" ? 1 : opts.length - 1)) % opts.length; mark(); }
+      } else if (e.key === "Enter" && opts[act]) { e.preventDefault(); opts[act].click(); }
+    });
+  }
+  function open(q) {
+    if (!box) build();
+    if (!box.hidden) return input.focus();
+    back = document.activeElement; box.hidden = false; document.documentElement.classList.add("mp-sx-on");
+    if (q != null) input.value = q;
+    input.focus(); input.select(); render();
+    load().then(render, function () { list.textContent = ""; list.appendChild(el("li", "mp-sx-msg", T.fail)); loading = null; });
+  }
+  function close() {
+    if (!box || box.hidden) return;
+    box.hidden = true; document.documentElement.classList.remove("mp-sx-on");
+    if (back && back.focus) back.focus();
+  }
+  btn.addEventListener("click", function () { open(); });
+  btn.addEventListener("pointerenter", load, { once: true });
+  btn.addEventListener("focus", load, { once: true });
+  document.addEventListener("keydown", function (e) {
+    var t = e.target, typing = t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName);
+    if ((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey)) { e.preventDefault(); box && !box.hidden ? close() : open(); }
+    else if (e.key === "/" && !typing && !e.metaKey && !e.ctrlKey) { e.preventDefault(); open(); }
+    else if (e.key === "Escape" && box && !box.hidden) { e.preventDefault(); close(); }
+    else if (e.key === "Tab" && box && !box.hidden) {
+      // keep the focus inside the palette
+      var f = [].slice.call(box.querySelectorAll("input, button:not([disabled]), a[href]"));
+      var i = f.indexOf(document.activeElement);
+      if (e.shiftKey ? i <= 0 : i === f.length - 1) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
+    }
+  });
+  var q = new URLSearchParams(location.search).get("q");
+  if (q) open(q);
+})();
+</script>
+</body>
+</html>
