@@ -39,8 +39,9 @@ export const arcs = (cx, cy, c = P.brk) => [14, 23, 32].map((r, i) =>
 // One hero. x = centre, y = feet, s = scale, dir = 1 faces right. face: calm | smile | shock | think
 // who: 'avg' (Mr Average: round glasses, comb-over, tie, clipboard; always white, no colour of his own)
 //      'nb'  (the neighbour: bun, teal scarf, mug)
+//      'guest' (anyone else in a sketch: no colour, no prop; hair: curly | beard | cap | flat, so a few read apart)
 export function hero(o) {
-  const { x, y, s = 1, dir = 1, who = 'avg', face = 'calm', arms = 'down', ink = P.ink, fill = P.white, shade = P.shade, prop = true, step = 0, roll = 0 } = o;
+  const { x, y, s = 1, dir = 1, who = 'avg', face = 'calm', arms = 'down', ink = P.ink, fill = P.white, shade = P.shade, prop = true, step = 0, roll = 0, hair = 'curly' } = o;
   const X = v => x + dir * v * s, Y = v => y + v * s, w = 6.4 * s;
   let g = '';
   // legs and oval shoes
@@ -77,6 +78,8 @@ export function hero(o) {
   g += `<path d="M${sx.map(([u, v]) => `${f(x + u * s)} ${f(Y(v))}`).join(' L')} Z" fill="${shade}"/>`;
   if (who === 'avg') { // tie, outline only: Mr Average has no colour of his own
     g += `<path d="M${f(X(0))} ${f(Y(-61))} l${f(-3 * s)} ${f(3 * s)} l${f(2 * s)} ${f(20 * s)} l${f(1 * s)} ${f(3 * s)} l${f(1 * s)} ${f(-3 * s)} l${f(2 * s)} ${f(-20 * s)} Z" fill="${fill}" stroke="${ink}" stroke-width="${f(1.4 * s)}" stroke-linejoin="round"/>`;
+  } else if (who === 'guest') { // a plain collar
+    g += `<path d="M${f(X(-7))} ${f(Y(-62))} L${f(X(0))} ${f(Y(-55))} L${f(X(7))} ${f(Y(-62))}" fill="none" stroke="${ink}" stroke-width="${f(1.4 * s)}" stroke-linejoin="round"/>`;
   } else { // scarf, her only colour
     const sc = fill === P.white ? P.hero2 : fill;
     g += `<path d="M${f(X(-14))} ${f(Y(-63))} Q${f(X(0))} ${f(Y(-55))} ${f(X(14))} ${f(Y(-63))} L${f(X(12))} ${f(Y(-58))} Q${f(X(0))} ${f(Y(-50))} ${f(X(-12))} ${f(Y(-58))} Z" fill="${sc}" stroke="${ink}" stroke-width="${f(1.5 * s)}" stroke-linejoin="round"/>`
@@ -90,6 +93,14 @@ export function hero(o) {
   g += `<circle cx="${f(hx)}" cy="${f(hy)}" r="${f(r)}" fill="none" stroke="${ink}" stroke-width="${f(2.1 * s)}"/>`;
   if (who === 'avg') { // comb-over: three thin lines across the top
     for (const k of [0, 1, 2]) g += `<path d="M${f(X(-11 + k * 2))} ${f(Y(-91 - k * 2.4))} Q${f(X(0))} ${f(Y(-99 - k * 1.2))} ${f(X(12 - k))} ${f(Y(-91 - k * 2.6))}" fill="none" stroke="${ink}" stroke-width="${f(1.2 * s)}" stroke-linecap="round"/>`;
+  } else if (who === 'guest') {
+    if (hair === 'curly') for (const [u, v] of [[-13, -90], [-6, -96], [2, -98], [10, -95], [15, -88]]) g += `<circle cx="${f(X(u))}" cy="${f(Y(v))}" r="${f(5.2 * s)}" fill="${ink}"/>`;
+    if (hair === 'flat') g += `<path d="M${f(X(-18))} ${f(Y(-82))} Q${f(X(-17))} ${f(Y(-99))} ${f(X(0))} ${f(Y(-99))} Q${f(X(17))} ${f(Y(-99))} ${f(X(18))} ${f(Y(-86))} L${f(X(-18))} ${f(Y(-82))} Z" fill="${ink}"/>`;
+    if (hair === 'cap') g += `<path d="M${f(X(-17))} ${f(Y(-86))} Q${f(X(-15))} ${f(Y(-101))} ${f(X(1))} ${f(Y(-101))} Q${f(X(16))} ${f(Y(-101))} ${f(X(17))} ${f(Y(-88))} Z" fill="${fill}" stroke="${ink}" stroke-width="${f(1.8 * s)}" stroke-linejoin="round"/>`
+      + `<path d="M${f(X(4))} ${f(Y(-88))} L${f(X(27))} ${f(Y(-88))} Q${f(X(27))} ${f(Y(-85))} ${f(X(16))} ${f(Y(-85))} L${f(X(4))} ${f(Y(-85))} Z" fill="${ink}"/>`
+      + `<rect x="${f(X(-4) - 3 * s)}" y="${f(Y(-97))}" width="${f(6 * s)}" height="${f(5 * s)}" rx="${f(1 * s)}" fill="${P.focus}" stroke="${ink}" stroke-width="${f(1 * s)}"/>`;
+    if (hair === 'beard') g += `<path d="M${f(X(-14))} ${f(Y(-90))} Q${f(X(0))} ${f(Y(-102))} ${f(X(14))} ${f(Y(-92))}" fill="none" stroke="${ink}" stroke-width="${f(3 * s)}" stroke-linecap="round"/>`
+      + `<path d="M${f(X(-2))} ${f(Y(-74))} Q${f(X(8))} ${f(Y(-56))} ${f(X(17))} ${f(Y(-74))} Q${f(X(8))} ${f(Y(-66))} ${f(X(-2))} ${f(Y(-74))} Z" fill="${ink}"/>`;
   } else { // hair cap and a bun
     g += `<path d="M${f(X(-18))} ${f(Y(-80))} Q${f(X(-16))} ${f(Y(-100))} ${f(X(2))} ${f(Y(-99))} Q${f(X(17))} ${f(Y(-97))} ${f(X(17))} ${f(Y(-84))} Q${f(X(4))} ${f(Y(-92))} ${f(X(-18))} ${f(Y(-80))} Z" fill="${ink}"/>`
       + `<circle cx="${f(X(-9))}" cy="${f(Y(-102))}" r="${f(6 * s)}" fill="${ink}"/>`;

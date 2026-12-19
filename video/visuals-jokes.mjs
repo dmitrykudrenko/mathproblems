@@ -23,8 +23,9 @@ const depthM = x => x <= SX0 || x >= SX1 ? 0 : SHELF + (DEEP - SHELF) * Math.exp
 const PAN = { hor: 58, far: 66, near: 146, feet: 186 };         // panorama rows, units from the panel top
 
 const unit = (ctx, size, w = 700, fam = F.body) => `${w} ${size}px ${fam}`;
+let TINT = CT.tint;   // the canvas colour of the panel being drawn: the short's own tint
 function grid(ctx) {   // the millimetre paper of the canvas
-  ctx.fillStyle = CT.tint; ctx.fillRect(0, 0, PW, PH);
+  ctx.fillStyle = TINT; ctx.fillRect(0, 0, PW, PH);
   ctx.strokeStyle = CT.ink; ctx.lineWidth = .5;
   for (let v = 6; v < Math.max(PW, PH); v += 6) {
     ctx.globalAlpha = v % 30 ? .05 : .1;
@@ -34,10 +35,10 @@ function grid(ctx) {   // the millimetre paper of the canvas
 }
 function signBoard(ctx, v, x, y, state) {   // board centre x, post foot y; state: focus | plain | gone
   const ink = state === 'gone' ? CT.gone : CT.ink, bx = x - 37, by = y - 92;
-  ctx.lineWidth = 1.6; ctx.strokeStyle = ink; ctx.fillStyle = state === 'gone' ? CT.tint : CT.white;
+  ctx.lineWidth = 1.6; ctx.strokeStyle = ink; ctx.fillStyle = state === 'gone' ? TINT : CT.white;
   ctx.fillRect(x - 2.5, by + 40, 5, y - by - 40); ctx.strokeRect(x - 2.5, by + 40, 5, y - by - 40);
   if (state === 'focus') drawSvg(ctx, marker(bx - 6, by - 4, 86, 52));
-  ctx.fillStyle = state === 'gone' ? CT.tint : CT.white; ctx.lineWidth = 2;
+  ctx.fillStyle = state === 'gone' ? TINT : CT.white; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.roundRect(bx, by, 74, 44, 3); ctx.fill(); ctx.stroke();
   if (state !== 'gone') { ctx.fillStyle = CT.shade; ctx.fillRect(bx + 62, by + 2, 10, 40); }
   text(ctx, v.sign[0], x, by + 15, { font: unit(ctx, 8.5, 600), align: 'center', color: ink, maxW: 66, lh: 10 });
@@ -169,6 +170,7 @@ function section(ctx, v, k, la) {
 
 function pond(ctx, v, t0, t, a, dur, C, top) {
   const k = t - t0, S = 4;
+  TINT = C.tint || CT.tint;
   ctx.save(); ctx.globalAlpha = a;
   ctx.translate(PX0, top); ctx.scale(S, S);
   const frame = () => { ctx.beginPath(); ctx.roundRect(0, 0, PW, PH, 8); };
@@ -177,7 +179,7 @@ function pond(ctx, v, t0, t, a, dur, C, top) {
   else {
     // the turn: the panorama folds to a line, the section unfolds from it
     const p = easeInOut(prog(t, t0 + .15, .9)), cx = PW / 2;
-    ctx.fillStyle = CT.tint; ctx.fillRect(0, 0, PW, PH);
+    ctx.fillStyle = TINT; ctx.fillRect(0, 0, PW, PH);
     ctx.save(); ctx.translate(cx, 0);
     if (p < .5) { ctx.scale(Math.max(1 - 2 * p, .001), 1); ctx.translate(-cx, 0); panorama(ctx, v, k + 6, true); }
     else { ctx.scale(Math.max(2 * p - 1, .001), 1); ctx.translate(-cx, 0); section(ctx, v, k, easeOut(prog(t, t0 + 1.2, .6))); }
@@ -264,4 +266,263 @@ function teams(ctx, v, t0, t, a, dur, C, top) {
   ctx.restore();
 }
 
-export const JOKE_VISUALS = { pond, pilots, teams };
+
+// ---- the cartoon panel every sketch scene sits in: 240×210 units on the short's tint with the millimetre grid
+function panel(ctx, C, top, a, draw) {
+  TINT = C.tint || CT.tint;
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(PX0, top); ctx.scale(4, 4);
+  const frame = () => { ctx.beginPath(); ctx.roundRect(0, 0, PW, PH, 8); };
+  ctx.save(); frame(); ctx.clip(); grid(ctx); draw(); ctx.restore();
+  ctx.strokeStyle = CT.ink; ctx.lineWidth = 2; frame(); ctx.stroke();
+  ctx.restore();
+}
+const ink = (ctx, w = 2) => { ctx.strokeStyle = CT.ink; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; };
+const box = (ctx, x, y, w, h, r = 3, fill = CT.white, lw = 2) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); ink(ctx, lw); ctx.stroke(); };
+const floor = (ctx, y) => { ink(ctx); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(PW, y); ctx.stroke(); };
+function bomb(ctx, x, y, k) {   // a cartoon bomb: an ink ball, a fuse, a spark that flickers
+  ctx.fillStyle = CT.ink; ctx.beginPath(); ctx.arc(x, y, 11, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = CT.white; ctx.beginPath(); ctx.ellipse(x - 4, y - 4, 2.6, 1.6, -.6, 0, Math.PI * 2); ctx.fill();
+  box(ctx, x - 3.5, y - 14, 7, 4, 1, CT.ink, 1);
+  ink(ctx, 1.6); ctx.beginPath(); ctx.moveTo(x, y - 14); ctx.quadraticCurveTo(x + 4, y - 22, x + 9, y - 20); ctx.stroke();
+  const fl = 3 + Math.sin(k * 22) * 1.2;
+  ctx.fillStyle = CT.focus; ctx.strokeStyle = CT.ink; ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const ang = i * Math.PI / 5, r = i % 2 ? fl * .45 : fl; ctx.lineTo(x + 9 + Math.cos(ang) * r, y - 20 + Math.sin(ang) * r); }
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+}
+function suitcase(ctx, x, y, open) {   // bottom centre (x, y)
+  if (open) { ctx.save(); ctx.translate(x - 22, y - 16); ctx.rotate(-.5); box(ctx, 0, -26, 44, 26, 3); ctx.restore(); }
+  box(ctx, x - 22, y - 18, 44, 18, 3);
+  if (!open) { ink(ctx, 1.6); ctx.beginPath(); ctx.moveTo(x - 7, y - 18); ctx.lineTo(x - 7, y - 23); ctx.lineTo(x + 7, y - 23); ctx.lineTo(x + 7, y - 18); ctx.stroke(); }
+  ctx.fillStyle = CT.shade; ctx.fillRect(x + 15, y - 16.5, 5.5, 15);
+}
+
+// ---- airport: Mr Average walks through the scanner, it rings; his suitcase holds his own bomb «to be safe»
+function airport(ctx, v, t0, t, a, dur, C, top) {
+  const k = t - t0, FL = 186;
+  panel(ctx, C, top, a, () => {
+    floor(ctx, FL);
+    const alarm = v.phase === 'reveal' || k > 1.7;
+    // the guard behind the belt
+    drawSvg(ctx, hero({ x: 214, y: 150, s: .82, who: 'guest', hair: 'cap', face: alarm ? 'shock' : 'calm', arms: v.phase === 'reveal' ? 'up' : 'down', dir: -1 }));
+    // the belt, a counter in front of the guard
+    box(ctx, 148, 128, 92, 10, 2); ink(ctx, 1.2);
+    for (let x = 156; x < 240; x += 12) { ctx.beginPath(); ctx.arc(x, 133, 2.2, 0, Math.PI * 2); ctx.stroke(); }
+    box(ctx, 160, 138, 70, 48, 2, CT.white); ctx.fillStyle = CT.shade; ctx.fillRect(220, 140, 8, 44);
+    // the scanner arch: back post, the man, front post
+    const AX0 = 84, AX1 = 134;
+    box(ctx, AX0, 58, AX1 - AX0, 10, 2);
+    box(ctx, AX1 - 8, 58, 8, FL - 58, 2);
+    if (v.phase === 'scan') {
+      const go = easeInOut(clamp(k / 1.6)), x = lerp(-10, 108, go), st = go < 1 ? Math.sin(k * 9) : 0;
+      drawSvg(ctx, hero({ x, y: FL, s: .92, who: 'avg', face: 'smile', arms: 'down', step: st * .9 }));
+      const sx = lerp(250, 190, easeOut(clamp(k / 1.4)));
+      suitcase(ctx, sx, 128, false);
+    } else {
+      drawSvg(ctx, hero({ x: 50, y: FL, s: .92, who: 'avg', face: 'smile', arms: 'read', dir: 1 }));
+      suitcase(ctx, 190, 128, true);
+      bomb(ctx, 192, 112, k);
+    }
+    box(ctx, AX0, 58, 8, FL - 58, 2);
+    // the lamp: white, then blinking red with red pen arcs when it rings
+    const on = alarm && Math.floor(k * 4) % 2 === 0;
+    ctx.fillStyle = on ? CT.brk : CT.white; ctx.beginPath(); ctx.arc((AX0 + AX1) / 2, 52, 5, 0, Math.PI * 2); ctx.fill(); ink(ctx, 1.6); ctx.stroke();
+    if (alarm && v.phase === 'scan') drawSvg(ctx, arcs((AX0 + AX1) / 2, 46));
+    if (v.phase === 'reveal') {   // his reasoning, one line at a time, on a card
+      const L = v.lines, p1 = easeOut(prog(k, .5, .4)), p2 = easeOut(prog(k, Math.max(1.6, dur * .45), .4));
+      ctx.globalAlpha = p1; box(ctx, 8, 8, 160, p2 > 0 ? 44 : 26, 4);
+      text(ctx, L[0], 16, 24, { font: unit(ctx, 9.5, 700), color: CT.ink });
+      if (p2 > 0) { ctx.globalAlpha = p2; text(ctx, L[1], 16, 42, { font: unit(ctx, 9.5, 700), color: CT.ink }); }
+      ctx.globalAlpha = 1;
+    }
+  });
+}
+
+// ---- roulette, Monte Carlo 1913: the wheel turns, black lands again and again on the board, chips pile on red
+function roulette(ctx, v, t0, t, a, dur, C, top) {
+  const k = t - t0, n = v.run || 26;
+  panel(ctx, C, top, a, () => {
+    const cx = 70, cy = 92, R = 54, rot = k * .8;
+    for (let i = 0; i < 37; i++) {
+      const a0 = rot + i * 2 * Math.PI / 37, a1 = a0 + 2 * Math.PI / 37;
+      ctx.fillStyle = i === 0 ? '#5BB37A' : i % 2 ? CT.ink : CT.brk;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, a0, a1); ctx.closePath(); ctx.fill();
+    }
+    ink(ctx, 2); ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+    box(ctx, cx - 24, cy - 24, 48, 48, 24); ctx.fillStyle = CT.shade; ctx.beginPath(); ctx.arc(cx, cy, 9, 0, Math.PI * 2); ctx.fill(); ink(ctx, 1.6); ctx.stroke();
+    const ba = -rot * 2.3;
+    ctx.fillStyle = CT.white; ctx.beginPath(); ctx.arc(cx + Math.cos(ba) * (R - 6), cy + Math.sin(ba) * (R - 6), 3.4, 0, Math.PI * 2); ctx.fill(); ink(ctx, 1.2); ctx.stroke();
+    // the board of results: the run of blacks lands one by one
+    box(ctx, 140, 14, 92, 182, 4);
+    text(ctx, v.board, 186, 28, { font: unit(ctx, 8, 600), align: 'center', color: '#586079' });
+    const shown = Math.min(n, Math.floor(clamp((k - .2) / Math.max(dur * .5, .5)) * n + .0001));
+    for (let i = 0; i < shown; i++) {
+      const col = i % 2, row = Math.floor(i / 2), x = 170 + col * 32, y = 42 + row * 11.6;
+      ctx.fillStyle = CT.ink; ctx.beginPath(); ctx.arc(x, y, 4.6, 0, Math.PI * 2); ctx.fill();
+    }
+    if (shown >= n) {
+      drawSvg(ctx, marker(146, 178, 80, 13));
+      text(ctx, `${n} ×`, 186, 188, { font: unit(ctx, 11, 800, F.display), align: 'center', color: CT.ink });
+    }
+    // chips pile up on red, «it's due»
+    box(ctx, 22, 168, 96, 26, 3, CT.brk);
+    const chips = Math.floor(clamp(k / Math.max(dur * .8, .5)) * 9);
+    for (let i = 0; i < chips; i++) {
+      const x = 46 + (i % 3) * 24, y = 176 - Math.floor(i / 3) * 5;
+      ctx.fillStyle = CT.white; ctx.beginPath(); ctx.ellipse(x, y, 9, 3.4, 0, 0, Math.PI * 2); ctx.fill(); ink(ctx, 1.4); ctx.stroke();
+    }
+  });
+}
+
+// ---- two pages of «coin flips» on the teacher's desk: one real, one invented. Scribbles only: no runs to read.
+function sheets(ctx, v, t0, t, a, dur, C, top) {
+  const k = t - t0;
+  panel(ctx, C, top, a, () => {
+    floor(ctx, 186);
+    const R = rng(13);
+    [[20, -.06, v.tags[0]], [112, .05, v.tags[1]]].forEach(([x0, rot, tag], j) => {
+      const p = easeOut(prog(k, .2 + j * .3, .5));
+      ctx.save(); ctx.globalAlpha *= p; ctx.translate(x0 + 45, 70); ctx.rotate(rot);
+      box(ctx, -45, -52, 90, 104, 2); ctx.fillStyle = CT.shade; ctx.fillRect(34, -50, 9, 100);
+      ink(ctx, 1); ctx.globalAlpha *= .55;
+      for (let r = 0; r < 9; r++) { ctx.beginPath(); const y = -40 + r * 10; ctx.moveTo(-36, y); for (let x = -36; x < 30; x += 4) ctx.lineTo(x + 4, y + (R() - .5) * 3); ctx.stroke(); }
+      ctx.restore();
+      text(ctx, tag, x0 + 45, 140, { font: unit(ctx, 14, 800, F.display), align: 'center', color: CT.ink, alpha: p });
+    });
+    // the teacher looks from one to the other
+    const look = Math.sin(k * 1.6) > 0 ? 1 : -1;
+    drawSvg(ctx, hero({ x: 120, y: 236, s: .9, who: 'guest', hair: 'flat', face: k > dur * .6 ? 'smile' : 'think', arms: 'chin', dir: look }));
+    if (k > dur * .6) text(ctx, '?', 150, 168, { font: unit(ctx, 22, 800, F.display), align: 'center', color: CT.brk });
+  });
+}
+
+// ---- the hint: a short strip of flips (20, not 100), runs of either side under the yellow marker as they come
+function coins(ctx, v, t0, t, a, dur, C, top) {
+  const k = t - t0, seq = 'HHTHTTTHHTHHHTTHTHHT';
+  panel(ctx, C, top, a, () => {
+    const runs = []; let i0 = 0;
+    for (let i = 1; i <= seq.length; i++) if (i === seq.length || seq[i] !== seq[i0]) { if (i - i0 > 1) runs.push([i0, i]); i0 = i; }
+    const pos = i => [26 + (i % 10) * 21, 70 + Math.floor(i / 10) * 60];
+    const shown = Math.floor(clamp(k / Math.max(dur * .5, .5)) * seq.length + .0001);
+    runs.forEach(([b, e], j) => {
+      if (e > shown || k < dur * .5) return;
+      const p = easeOut(prog(k, dur * .5 + j * .15, .3)); if (p <= 0) return;
+      const [x0, y0] = pos(b), [x1] = pos(e - 1);
+      ctx.globalAlpha = p; drawSvg(ctx, marker(x0 - 11, y0 - 11, x1 - x0 + 22, 22)); ctx.globalAlpha = 1;
+    });
+    for (let i = 0; i < shown; i++) {
+      const [x, y] = pos(i), p = easeOut(prog(k, i * Math.max(dur * .5, .5) / seq.length, .2));
+      ctx.save(); ctx.translate(x, y); ctx.scale(1, Math.max(p, .05));
+      ctx.fillStyle = CT.white; ctx.beginPath(); ctx.arc(0, 0, 8.5, 0, Math.PI * 2); ctx.fill(); ink(ctx, 1.8); ctx.stroke();
+      text(ctx, seq[i] === 'H' ? v.faces[0] : v.faces[1], 0, 3.6, { font: unit(ctx, 10, 800, F.display), align: 'center', color: CT.ink });
+      ctx.restore();
+    }
+    text(ctx, v.note, PW / 2, 190, { font: unit(ctx, 9, 600), align: 'center', color: '#586079' });
+  });
+}
+
+// ---- the bar: three patrons order 1, ½, ¼…; 1, ¼, 1/9…; 1, ½, ⅓…; the barman counts whom to cut off
+const SEQ = [n => 1 / 2 ** n, n => 1 / (n + 1) ** 2, n => 1 / (n + 1)];
+function glass(ctx, x, y, v) {   // a glass on the counter, bottom centre (x, y), filled to v of a pint
+  const h = 20, w = 8;
+  ctx.fillStyle = CT.white; ctx.beginPath(); ctx.moveTo(x - w / 2, y - h); ctx.lineTo(x + w / 2, y - h); ctx.lineTo(x + w / 2 - 1, y); ctx.lineTo(x - w / 2 + 1, y); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = CT.focus; ctx.fillRect(x - w / 2 + 1, y - h * v, w - 2, h * v);
+  ink(ctx, 1.4); ctx.beginPath(); ctx.moveTo(x - w / 2, y - h); ctx.lineTo(x - w / 2 + 1, y); ctx.lineTo(x + w / 2 - 1, y); ctx.lineTo(x + w / 2, y - h); ctx.stroke();
+}
+function bar(ctx, v, t0, t, a, dur, C, top) {
+  const k = t - t0, CT_Y = 132, xs = [34, 96, 158];
+  panel(ctx, C, top, a, () => {
+    // shelf of bottles in the back
+    ink(ctx, 1.4); ctx.beginPath(); ctx.moveTo(0, 46); ctx.lineTo(PW, 46); ctx.stroke();
+    for (let x = 12; x < PW; x += 19) { ctx.fillStyle = CT.white; ctx.beginPath(); ctx.roundRect(x, 24, 8, 22, 2); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.roundRect(x + 2.5, 17, 3, 7, 1); ctx.fill(); ctx.stroke(); }
+    const hairs = ['curly', 'beard', 'flat'];
+    xs.forEach((x, i) => drawSvg(ctx, hero({ x, y: CT_Y + 22, s: .8, who: 'guest', hair: hairs[i], face: 'smile', dir: 1 })));
+    const count = v.phase === 'count';
+    drawSvg(ctx, hero({ x: 214, y: CT_Y + 22, s: .8, who: 'avg', face: count ? 'think' : 'calm', arms: count ? 'read' : 'down', dir: -1 }));
+    // the counter
+    box(ctx, -4, CT_Y, PW + 8, 10, 2); box(ctx, -4, CT_Y + 10, PW + 8, 80, 0); ctx.fillStyle = CT.shade; ctx.fillRect(0, CT_Y + 11, PW, 5);
+    xs.forEach((x, i) => {
+      const order = v.phase === 'one' ? (i === 0 ? 1 : 0) : v.phase === 'two' ? (i === 0 ? 2 : 1) : 2;
+      const start = order === 1 ? .3 : -9;
+      for (let n = 0; n < 5; n++) {
+        const p = order === 2 ? 1 : order === 1 ? easeOut(prog(k, start + n * Math.max(dur * .7, 1) / 5, .25)) : 0;
+        if (p <= 0) continue;
+        ctx.save(); ctx.globalAlpha *= p; glass(ctx, x - 22 + n * 11, CT_Y, SEQ[i](n)); ctx.restore();
+      }
+      const shownAll = order === 2 || (order === 1 && k > .3 + Math.max(dur * .7, 1));
+      if (shownAll) text(ctx, '…', x + 32, CT_Y - 2, { font: unit(ctx, 12, 800), color: CT.ink });
+      text(ctx, 'ABC'[i], x, CT_Y + 30, { font: unit(ctx, 13, 800, F.display), align: 'center', color: CT.ink, alpha: order ? 1 : .25 });
+      text(ctx, v.seq[i], x, CT_Y + 46, { font: unit(ctx, 8.5, 700), align: 'center', color: CT.ink, alpha: order ? 1 : .25 });
+    });
+    if (count) {
+      text(ctx, '?', 222, 60, { font: unit(ctx, 26, 800, F.display), align: 'center', color: CT.brk, alpha: easeOut(prog(k, .6, .4)) });
+      drawSvg(ctx, arcs(222, 40));
+    }
+  });
+}
+
+// ---- Achilles and the tortoise, Zeno's stages: each time he reaches where it was, it has moved on. Not to scale.
+function achilles(ctx, v, t0, t, a, dur, C, top) {
+  const k = t - t0, Y = 150, gaps = v.gaps;
+  panel(ctx, C, top, a, () => {
+    floor(ctx, Y);
+    ink(ctx, 1); ctx.globalAlpha = .4;
+    for (let x = 8; x < PW; x += 16) { ctx.beginPath(); ctx.moveTo(x, Y + 12); ctx.lineTo(x + 8, Y + 12); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+    const stageT = Math.max(dur * .8, 2) / gaps.length;
+    const st = Math.min(gaps.length - 1, Math.floor(k / stageT)), u = easeInOut(clamp((k - st * stageT) / (stageT * .6)));
+    // gap shown on screen shrinks by a fixed ratio per stage; the label gives the real metres
+    const disp = i => 120 * .62 ** i;
+    const tortX = 160 + 12 * (st + u), gap = lerp(disp(st), disp(st + 1), u), achX = tortX - gap;
+    // tortoise, twice the size of life next to a man, a cartoon
+    ctx.save(); ctx.translate(tortX, Y); ctx.scale(1.7, 1.7);
+    ctx.fillStyle = CT.white; ink(ctx, 1.2);
+    ctx.beginPath(); ctx.ellipse(13, -5, 4, 3, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    [[-7, 0], [6, 0]].forEach(([x]) => { ctx.beginPath(); ctx.ellipse(x, -1.5, 2.6, 2, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
+    ctx.beginPath(); ctx.ellipse(0, -3, 12, 9, 0, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = CT.shade; ctx.beginPath(); ctx.ellipse(4, -7, 5, 3, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-8, -6); ctx.lineTo(8, -6); ctx.moveTo(0, -12); ctx.lineTo(0, -3); ctx.stroke();
+    ctx.restore();
+    drawSvg(ctx, hero({ x: achX - 14, y: Y, s: .85, who: 'guest', hair: 'curly', face: 'smile', arms: 'down', step: Math.sin(k * 10), dir: 1 }));
+    // the gap still to run, in real metres
+    const gx0 = achX - 2, gx1 = tortX - 20;
+    if (gx1 - gx0 > 6) {
+      ctx.strokeStyle = CT.brk; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(gx0, Y + 26); ctx.lineTo(gx1, Y + 26); ctx.stroke();
+      [gx0, gx1].forEach(x => { ctx.beginPath(); ctx.moveTo(x, Y + 22); ctx.lineTo(x, Y + 30); ctx.stroke(); });
+    }
+    text(ctx, gaps[Math.min(st + (u > .5 ? 1 : 0), gaps.length - 1)], (gx0 + gx1) / 2, Y + 46, { font: unit(ctx, 11, 800, F.display), align: 'center', color: CT.brk });
+    text(ctx, v.scale, PW - 8, 16, { font: unit(ctx, 7.5, 600), align: 'right', color: '#586079' });
+  });
+}
+
+// ---- the hint for walker A: his steps on a 0–2 km line, seen from the 2 km mark
+function ruler(ctx, v, t0, t, a, dur, C, top) {
+  const k = t - t0, X0 = 20, KM = 100, Y = 120;
+  panel(ctx, C, top, a, () => {
+    ink(ctx, 2); ctx.beginPath(); ctx.moveTo(X0 - 6, Y); ctx.lineTo(X0 + 2 * KM + 6, Y); ctx.stroke();
+    [0, 1, 2].forEach(m => { ctx.beginPath(); ctx.moveTo(X0 + m * KM, Y - 5); ctx.lineTo(X0 + m * KM, Y + 5); ctx.stroke();
+      text(ctx, `${m} ${v.km}`, X0 + m * KM, Y + 20, { font: unit(ctx, 9, 700), align: 'center', color: CT.ink }); });
+    drawSvg(ctx, marker(X0 + 2 * KM - 14, Y + 9, 30, 14));
+    text(ctx, `2 ${v.km}`, X0 + 2 * KM, Y + 20, { font: unit(ctx, 9, 800), align: 'center', color: CT.ink });
+    const steps = [1, .5, .25, .125], lab = ['1', '½', '¼', '⅛'];
+    let pos = 0;
+    steps.forEach((d, i) => {
+      const p = easeOut(prog(k, .3 + i * .7, .5)); if (p <= 0) { return; }
+      const x0 = X0 + pos * KM, x1 = X0 + (pos + d * p) * KM, h = 30 * Math.sqrt(d) + 6;
+      ink(ctx, 1.8); ctx.beginPath(); ctx.moveTo(x0, Y - 2); ctx.quadraticCurveTo((x0 + x1) / 2, Y - 2 - h * 2 * p, x1, Y - 2); ctx.stroke();
+      text(ctx, lab[i], (x0 + x0 + d * KM) / 2, Y - 8 - h, { font: unit(ctx, 10, 800, F.display), align: 'center', color: CT.ink, alpha: p });
+      // what is left to the 2 km mark after this step
+      const left = X0 + (pos + d) * KM;
+      if (p >= 1 && i === Math.min(3, Math.floor((k - .3) / .7))) {
+        ctx.strokeStyle = CT.brk; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(left, Y + 34); ctx.lineTo(X0 + 2 * KM, Y + 34); ctx.stroke();
+        [left, X0 + 2 * KM].forEach(x => { ctx.beginPath(); ctx.moveTo(x, Y + 30); ctx.lineTo(x, Y + 38); ctx.stroke(); });
+        text(ctx, '?', (left + X0 + 2 * KM) / 2, Y + 52, { font: unit(ctx, 13, 800, F.display), align: 'center', color: CT.brk });
+      }
+      pos += d;
+    });
+    text(ctx, v.who, X0, 30, { font: unit(ctx, 11, 800, F.display), color: CT.ink });
+  });
+}
+
+export const JOKE_VISUALS = { pond, pilots, teams, airport, roulette, sheets, coins, bar, achilles, ruler };
