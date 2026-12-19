@@ -4,6 +4,7 @@
 import { W, F, clamp, prog, easeOut, easeInOut, back, rng, text, rrect } from './lib.mjs';
 import { PUZZLE_VISUALS } from './visuals-puzzle.mjs';
 import { ROAD_VIS } from './visuals-road.mjs';
+import { JOKE_VISUALS } from './visuals-jokes.mjs';
 
 const fmtNum = n => n.toLocaleString('en-US');
 
@@ -501,4 +502,4 @@ function road(ctx, v, t0, t, a, dur, C, top) {
 const ROAD_SHORT = Object.fromEntries(['lanes', 'column', 'wave', 'amber'].map(k => [k,
   (ctx, v, t0, t, a, dur, C, top) => ROAD_VIS[k](ctx, C, v, { x: 80, y: top, w: 920, h: (v.h || 1450) - top }, t0, t, a, dur)]));
 
-export const VISUALS = { dots, scatter, tower, icons, stack, histogram, arena, stats, ring, split, dance, busy, bulbs, road, ...PUZZLE_VISUALS, ...ROAD_SHORT };
+export const VISUALS = { dots, scatter, tower, icons, stack, histogram, arena, stats, ring, split, dance, busy, bulbs, road, ...PUZZLE_VISUALS, ...ROAD_SHORT, ...JOKE_VISUALS };
