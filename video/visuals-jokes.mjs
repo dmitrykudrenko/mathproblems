@@ -2,159 +2,189 @@
 // filmed (then the beat takes show.clip instead), and the signature pictures of the true story and the puzzle.
 // Same signature as visuals.mjs: (ctx, v, t0, t, a, dur, C, top), area top…~1480 px. Never the page's answer.
 import { W, F, clamp, prog, easeOut, easeInOut, rng, text, rrect } from './lib.mjs';
+import { Path2D } from '@napi-rs/canvas';
+import { P as CT, hero, clipboard, marker, arcs, drawSvg } from './style/cartoon.mjs';
 
 const lerp = (p, q, k) => p + (q - p) * k;
 
-// ---- Mr. Average: white shirt, red tie, clipboard; feet at (x, y), s = scale (1 ≈ 200 px tall)
-export function mrAverage(ctx, x, y, s = 1, o = {}) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
-  const skin = '#E9B48E';
-  // legs: trousers, rolled up to bare shins when o.rolled
-  ctx.fillStyle = '#2B3440';
-  ctx.fillRect(-20, -80, 17, 80); ctx.fillRect(3, -80, 17, 80);
-  if (o.rolled) {
-    ctx.fillStyle = skin; ctx.fillRect(-20, -26, 17, 26); ctx.fillRect(3, -26, 17, 26);
-    ctx.fillStyle = '#3D4856'; ctx.fillRect(-22, -34, 21, 9); ctx.fillRect(1, -34, 21, 9);
-  }
-  // shirt
-  ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = '#C9D3DB'; ctx.lineWidth = 2;
-  rrect(ctx, -32, -160, 64, 84, 12); ctx.fill(); ctx.stroke();
-  // tie
-  ctx.fillStyle = '#E8492A';
-  ctx.beginPath(); ctx.moveTo(-6, -160); ctx.lineTo(6, -160); ctx.lineTo(9, -148); ctx.lineTo(4, -104); ctx.lineTo(0, -97);
-  ctx.lineTo(-4, -104); ctx.lineTo(-9, -148); ctx.closePath(); ctx.fill();
-  // head and hair
-  ctx.fillStyle = skin; ctx.beginPath(); ctx.arc(0, -188, 26, 0, 7); ctx.fill();
-  ctx.fillStyle = '#3A2A1E';
-  ctx.beginPath(); ctx.moveTo(-26, -190); ctx.quadraticCurveTo(-24, -222, 2, -219); ctx.quadraticCurveTo(28, -216, 27, -192);
-  ctx.quadraticCurveTo(15, -206, 0, -205); ctx.quadraticCurveTo(-16, -204, -26, -190); ctx.fill();
-  ctx.fillStyle = '#1B1B1B'; ctx.beginPath(); ctx.arc(o.face < 0 ? -10 : 10, -186, 3.2, 0, 7); ctx.fill();
-  ctx.strokeStyle = '#7A4A32'; ctx.lineWidth = 3; ctx.beginPath();
-  if (o.smile) { ctx.moveTo(4, -174); ctx.quadraticCurveTo(10, -169, 16, -174); } else { ctx.moveTo(5, -172); ctx.lineTo(15, -172); }
-  ctx.stroke();
-  // arm and clipboard
-  if (!o.noBoard) {
-    ctx.save(); ctx.translate(46, -120 + (o.boardUp || 0)); ctx.rotate(-.14);
-    ctx.fillStyle = '#A77B4F'; rrect(ctx, -22, -30, 44, 58, 5); ctx.fill();
-    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(-16, -22, 32, 44);
-    ctx.fillStyle = '#9AA4AE'; for (let k = 0; k < 4; k++) ctx.fillRect(-11, -14 + k * 9, 22, 3);
-    ctx.restore();
-  }
-  ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 13; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(24, -150); ctx.lineTo(40, -118 + (o.boardUp || 0)); ctx.stroke();
-  ctx.restore();
-}
-
-// ---- the neighbour: teal top, a mug
-function neighbour(ctx, x, y, s, a) {
-  ctx.save(); ctx.globalAlpha *= a; ctx.translate(x, y); ctx.scale(s, s);
-  ctx.fillStyle = '#2B3440'; ctx.fillRect(-18, -70, 15, 70); ctx.fillRect(3, -70, 15, 70);
-  ctx.fillStyle = '#13A89E'; rrect(ctx, -30, -150, 60, 84, 14); ctx.fill();
-  ctx.fillStyle = '#C98F6B'; ctx.beginPath(); ctx.arc(0, -176, 24, 0, 7); ctx.fill();
-  ctx.fillStyle = '#1F1A17';
-  ctx.beginPath(); ctx.moveTo(-26, -168); ctx.quadraticCurveTo(-28, -208, 0, -206); ctx.quadraticCurveTo(28, -208, 26, -168);
-  ctx.quadraticCurveTo(22, -150, 22, -140); ctx.quadraticCurveTo(14, -186, 0, -190); ctx.quadraticCurveTo(-14, -186, -22, -140);
-  ctx.quadraticCurveTo(-22, -150, -26, -168); ctx.fill();
-  ctx.fillStyle = '#1B1B1B'; ctx.beginPath(); ctx.arc(-9, -176, 3, 0, 7); ctx.fill();
-  ctx.fillStyle = '#FFFFFF'; rrect(ctx, -46, -118, 22, 26, 4); ctx.fill();
-  ctx.restore();
-}
-
-// ---- pond: the sign, the wade, the cross-section. Depth profile honest to the sign: 10 cm at the shelf,
-// 2 m in the channel, 0.5 m on average across the water (a Gaussian channel, its width set by that mean).
-const POND = { x0: 60, x1: 1020, wl: 250, wr: 870, surf: 430, h: 840, pxm: 180 };
+// ---- the pond, in the cartoon style of video/style/STYLE.md: heroes and props from style/cartoon.mjs, drawn in
+// its 270×480 units (1 unit = 4 px). Two views. The panorama (phases sign, wade): the river from the bank at eye
+// level, a flat surface, so nothing tells how deep it is; Mr Average reads the sign and wades in, ankle-deep on
+// the shelf, then one step and only the clipboard comes back. The section (phase section): the camera turns (the
+// panorama folds like a card) and the cut through the river opens the picture. Depth honest to the sign: 10 cm at
+// the shelf, 2 m in the channel, 0.5 m on average across the water (a Gaussian channel, its width set by that mean).
+const PW = 240, PH = 210, PX0 = 60;                            // panel in units; left edge in px
 const SHELF = .1, DEEP = 2, MEAN = .5;
-const WID = (MEAN - SHELF) * (POND.wr - POND.wl) / ((DEEP - SHELF) * Math.sqrt(Math.PI));   // px, so the mean is 0.5 m
-const MID = (POND.wl + POND.wr) / 2 + 40;
-const depthM = x => x <= POND.wl || x >= POND.wr ? 0 : SHELF + (DEEP - SHELF) * Math.exp(-(((x - MID) / WID) ** 2));
+const SX0 = 10, SX1 = 230, SURF = 66, PXM = 62, CH = 142;       // section: water edges, surface, units per metre, channel
+const SIG = (MEAN - SHELF) * (SX1 - SX0) / ((DEEP - SHELF) * Math.sqrt(2 * Math.PI));
+const depthM = x => x <= SX0 || x >= SX1 ? 0 : SHELF + (DEEP - SHELF) * Math.exp(-(((x - CH) / SIG) ** 2) / 2);
+{ let m = 0; for (let x = SX0; x <= SX1; x += .01) m += depthM(x) * .01; m /= SX1 - SX0;
+  if (Math.abs(m - MEAN) > .005) throw new Error(`pond: mean depth ${m}`); }
+const PAN = { hor: 58, far: 66, near: 146, feet: 186 };         // panorama rows, units from the panel top
+
+const unit = (ctx, size, w = 700, fam = F.body) => `${w} ${size}px ${fam}`;
+function grid(ctx) {   // the millimetre paper of the canvas
+  ctx.fillStyle = CT.tint; ctx.fillRect(0, 0, PW, PH);
+  ctx.strokeStyle = CT.ink; ctx.lineWidth = .5;
+  for (let v = 6; v < Math.max(PW, PH); v += 6) {
+    ctx.globalAlpha = v % 30 ? .05 : .1;
+    ctx.beginPath(); ctx.moveTo(v, 0); ctx.lineTo(v, PH); ctx.moveTo(0, v); ctx.lineTo(PW, v); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+function signBoard(ctx, v, x, y, state) {   // board centre x, post foot y; state: focus | plain | gone
+  const ink = state === 'gone' ? CT.gone : CT.ink, bx = x - 37, by = y - 92;
+  ctx.lineWidth = 1.6; ctx.strokeStyle = ink; ctx.fillStyle = state === 'gone' ? CT.tint : CT.white;
+  ctx.fillRect(x - 2.5, by + 40, 5, y - by - 40); ctx.strokeRect(x - 2.5, by + 40, 5, y - by - 40);
+  if (state === 'focus') drawSvg(ctx, marker(bx - 6, by - 4, 86, 52));
+  ctx.fillStyle = state === 'gone' ? CT.tint : CT.white; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(bx, by, 74, 44, 3); ctx.fill(); ctx.stroke();
+  if (state !== 'gone') { ctx.fillStyle = CT.shade; ctx.fillRect(bx + 62, by + 2, 10, 40); }
+  text(ctx, v.sign[0], x, by + 15, { font: unit(ctx, 8.5, 600), align: 'center', color: ink, maxW: 66, lh: 10 });
+  text(ctx, v.sign[1], x, by + 39, { font: unit(ctx, 11, 800, F.display), align: 'center', color: ink });
+}
+const rings = (ctx, x, y, k, s = 1) => {   // widening rings on the water where something went in
+  ctx.strokeStyle = CT.ink; ctx.lineWidth = 1.2;
+  for (const q of [0, .5]) {
+    const r = ((k * .7 + q) % 1);
+    ctx.globalAlpha = .6 * (1 - r);
+    ctx.beginPath(); ctx.ellipse(x, y + 1, (10 + r * 34) * s, (2 + r * 6) * s, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+};
+function wavyLine(ctx, x0, x1, y, amp, ph = 0) {
+  ctx.beginPath(); ctx.moveTo(x0, y);
+  for (let x = x0; x < x1; x += 12) ctx.quadraticCurveTo(x + 6, y + (((x / 12) | 0) % 2 ? amp : -amp) + ph, x + 12, y);
+}
+
+function panorama(ctx, v, k, after) {
+  const { hor, far, near, feet } = PAN;
+  grid(ctx);
+  // far bank: a line of tree crowns in outline, and the meadow strip under them
+  ctx.lineWidth = 1.4; ctx.strokeStyle = CT.ink;
+  const R = rng(7);
+  for (let x = 4; x < PW + 10; x += 16 + R() * 14) {
+    const r = 6 + R() * 6;
+    ctx.fillStyle = CT.white; ctx.beginPath(); ctx.arc(x, hor - r + 2, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+  ctx.fillStyle = '#E8C9AE'; ctx.fillRect(0, hor, PW, far - hor);
+  ctx.beginPath(); ctx.moveTo(0, hor); ctx.lineTo(PW, hor); ctx.stroke();
+  // the river: one flat colour, wavy ink lines, short strokes closer together far away. No bottom, no depth.
+  ctx.fillStyle = CT.back; ctx.fillRect(0, far, PW, near - far);
+  ctx.lineWidth = 1.6; wavyLine(ctx, 0, PW, far, 1.4, Math.sin(k * 2)); ctx.stroke();
+  ctx.lineWidth = 1.2; ctx.lineCap = 'round';
+  for (let i = 0; i < 6; i++) {
+    const q = (i + 1) / 7, y = far + (near - far) * q * q, len = 6 + 12 * q, sh = Math.sin(k * 1.2 + i) * 6;
+    ctx.globalAlpha = .3;
+    for (let x = 16 + (i % 2) * 40; x < PW - 10; x += 80) { ctx.beginPath(); ctx.moveTo(x + sh, y); ctx.lineTo(x + sh + len, y); ctx.stroke(); }
+  }
+  ctx.globalAlpha = 1;
+  // near bank, outlined, with a few grass ticks
+  ctx.fillStyle = '#E8C9AE'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0, near + 2); ctx.quadraticCurveTo(PW / 2, near - 6, PW, near + 4); ctx.lineTo(PW, PH); ctx.lineTo(0, PH); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(0, near + 2); ctx.quadraticCurveTo(PW / 2, near - 6, PW, near + 4); ctx.stroke();
+  ctx.lineWidth = 1.2; ctx.globalAlpha = .5;
+  [[20, 196], [74, 204], [150, 200], [196, 168], [120, 172]].forEach(([x, y]) => { ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 4, y - 2, x + 8, y); ctx.stroke(); });
+  ctx.globalAlpha = 1;
+
+  // wade: 0.8 s rolling up; 2.2 s walking out over the shelf (water at the ankles); then one step and he is gone
+  const go = after ? 1 : v.phase === 'wade' ? (k < .8 ? 0 : easeInOut(clamp((k - .8) / 2.2))) : 0;
+  const drop = after ? 1 : v.phase === 'wade' ? clamp((k - 3) / .45) ** 2 : 0;
+  const gone = drop >= 1;
+  signBoard(ctx, v, 44, feet + 4, gone ? 'gone' : v.phase === 'sign' ? 'focus' : 'plain');
+  const nbFace = gone ? 'shock' : 'calm';
+  drawSvg(ctx, hero({ x: 212, y: feet + 6, s: .9, who: 'nb', face: nbFace, arms: gone ? 'up' : 'down', dir: -1 }));
+
+  const x = lerp(110, 150, go), y = lerp(feet + 2, 108, go), s = lerp(1, .55, go);
+  if (v.phase === 'sign') {
+    const reading = k < 1.4;
+    drawSvg(ctx, hero({ x, y, s, who: 'avg', face: reading ? 'calm' : 'smile', arms: reading ? 'read' : 'down', dir: reading ? -1 : 1 }));
+    return;
+  }
+  if (!gone) {
+    const inWater = y < near - 2;
+    const sub = inWater ? (6 + drop * 120) * s : 0;     // how much of him is under the surface, units
+    const stepK = k > .8 && k < 3 ? Math.sin(k * 8) : 0, bob = inWater ? Math.abs(stepK) * -1.2 : 0;
+    ctx.save();
+    if (inWater) { ctx.beginPath(); ctx.rect(0, 0, PW, y - sub); ctx.clip(); }
+    drawSvg(ctx, hero({ x, y: y + bob, s, who: 'avg', face: drop > .05 ? 'shock' : 'smile', arms: drop > .05 ? 'up' : 'read', step: stepK * .9, dir: 1 }));
+    ctx.restore();
+    if (inWater) {   // the waterline on him
+      ctx.strokeStyle = CT.ink; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.ellipse(x, y - sub, 16 * s, 2.6 * s, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+  }
+  if (drop > 0) {   // splash drops, then the clipboard floats in rings, red pen arcs over it: the break
+    const sp = clamp((k - 3.3) / .6);
+    if (!after && sp > 0 && sp < 1) {
+      ctx.fillStyle = CT.white; ctx.strokeStyle = CT.ink; ctx.lineWidth = 1.1;
+      for (let i = 0; i < 6; i++) {
+        const ang = Math.PI * (.12 + .76 * i / 5);
+        ctx.beginPath(); ctx.arc(x + Math.cos(ang) * 22 * sp, y - Math.sin(ang) * 30 * sp + 30 * sp * sp, 2.2 * (1 - sp * .5), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+    }
+    if (gone) {
+      rings(ctx, x + 4, y, k, .8);
+      drawSvg(ctx, clipboard(x + 4, y - 2 + Math.sin(k * 3) * .8, .6, 72));
+      const ar = after ? 1 : easeOut(prog(k, 3.6, .4));
+      if (ar > 0) { ctx.globalAlpha = ar; drawSvg(ctx, arcs(x + 4, y - 14)); ctx.globalAlpha = 1; }
+    }
+  }
+}
+
+function section(ctx, v, k, la) {
+  grid(ctx);
+  const bot = SURF + DEEP * PXM;
+  // ground and water, cut through
+  ctx.fillStyle = '#E8C9AE'; ctx.fillRect(0, SURF, PW, PH - SURF);
+  const bed = new Path2D(); bed.moveTo(SX0, SURF);
+  for (let x = SX0; x <= SX1; x += 1) bed.lineTo(x, SURF + depthM(x) * PXM);
+  bed.lineTo(SX1, SURF);
+  ctx.fillStyle = CT.back; ctx.fill(bed);
+  // the banks above the surface on both sides, the sign on the left, the neighbour on the right
+  ctx.strokeStyle = CT.ink; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0, SURF); ctx.lineTo(PW, SURF); ctx.stroke();
+  ctx.save(); ctx.translate(36, SURF); ctx.scale(.55, .55); signBoard(ctx, v, 0, 0, 'gone'); ctx.restore();
+  drawSvg(ctx, hero({ x: 214, y: SURF, s: .5, who: 'nb', face: 'shock', arms: 'up', dir: -1 }));
+  // Mr Average at the bottom of the channel, his clipboard on the surface above him
+  drawSvg(ctx, hero({ x: CH, y: bot - .5, s: .5, who: 'avg', face: 'shock', arms: 'up', dir: -1 }));
+  ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.stroke(bed);
+  rings(ctx, CH + 4, SURF, k, .7);
+  drawSvg(ctx, clipboard(CH + 4, SURF - 3, .6, 72));
+  if (la <= 0) return;
+  ctx.globalAlpha = la;
+  const ya = SURF + MEAN * PXM;
+  drawSvg(ctx, marker(SX0, ya - 5, SX1 - SX0, 9));
+  ctx.strokeStyle = CT.ink; ctx.lineWidth = 1.4; ctx.setLineDash([5, 4]);
+  ctx.beginPath(); ctx.moveTo(SX0, ya); ctx.lineTo(SX1, ya); ctx.stroke(); ctx.setLineDash([]);
+  text(ctx, v.labels.mean, SX0 + 4, ya + 16, { font: unit(ctx, 10, 800, F.display), color: CT.ink });
+  text(ctx, v.labels.shelf, 52, SURF + 14, { font: unit(ctx, 9, 600), align: 'center', color: '#586079' });
+  const ax = CH + 30;
+  ctx.strokeStyle = CT.brk; ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(ax, SURF + 4); ctx.lineTo(ax, bot - 3); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(ax - 5, bot - 9); ctx.lineTo(ax, bot - 2); ctx.lineTo(ax + 5, bot - 9); ctx.stroke();
+  text(ctx, v.labels.deep, ax + 5, SURF + 86, { font: unit(ctx, 11, 800, F.display), color: CT.brk });
+  ctx.globalAlpha = 1;
+}
 
 function pond(ctx, v, t0, t, a, dur, C, top) {
-  const { x0, x1, wl, wr, h, pxm } = POND, y0 = top, surf = y0 + POND.surf;
-  const k = t - t0, f = clamp(k / Math.max(dur, .1));
-  const reveal = v.phase === 'section' ? easeInOut(prog(t, t0 + .2, 1.2)) : 0;
+  const k = t - t0, S = 4;
   ctx.save(); ctx.globalAlpha = a;
-  rrect(ctx, x0, y0, x1 - x0, h, 36); ctx.clip();
-  // sky, far meadow
-  const sky = ctx.createLinearGradient(0, y0, 0, surf);
-  sky.addColorStop(0, '#9FD3F0'); sky.addColorStop(1, '#E4F4FB');
-  ctx.fillStyle = sky; ctx.fillRect(x0, y0, x1 - x0, surf - y0);
-  ctx.fillStyle = 'rgba(255,255,255,.85)';
-  [[820, y0 + 90, 90, 24], [880, y0 + 74, 56, 22], [250, y0 + 70, 70, 17]].forEach(([cx, cy, rx, ry]) => { ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, 7); ctx.fill(); });
-  ctx.fillStyle = '#A9CFA0'; ctx.beginPath(); ctx.moveTo(x0, surf - 40);
-  ctx.quadraticCurveTo(300, surf - 90, 560, surf - 45); ctx.quadraticCurveTo(800, surf - 10, x1, surf - 50); ctx.lineTo(x1, surf); ctx.lineTo(x0, surf); ctx.fill();
-  // soil below; the water body follows the profile
-  const soil = ctx.createLinearGradient(0, surf, 0, y0 + h);
-  soil.addColorStop(0, '#8A6747'); soil.addColorStop(1, '#5A4130');
-  ctx.fillStyle = soil; ctx.fillRect(x0, surf - 8, x1 - x0, y0 + h - surf + 8);
-  const wat = ctx.createLinearGradient(0, surf, 0, surf + DEEP * pxm);
-  wat.addColorStop(0, '#4AA3E0'); wat.addColorStop(1, '#123F66');
-  ctx.fillStyle = wat; ctx.beginPath(); ctx.moveTo(wl, surf);
-  for (let x = wl; x <= wr; x += 4) ctx.lineTo(x, surf + depthM(x) * pxm);
-  ctx.lineTo(wr, surf); ctx.fill();
-  ctx.fillStyle = '#5C9E48'; ctx.fillRect(x0, surf - 14, wl - x0 + 6, 16); ctx.fillRect(wr - 6, surf - 14, x1 - wr + 6, 16);
-  // the sign on the left bank
-  ctx.fillStyle = '#6B4A2E'; ctx.fillRect(140, surf - 140, 12, 130);
-  ctx.fillStyle = '#FFD23F'; ctx.strokeStyle = '#1B1600'; ctx.lineWidth = 3;
-  rrect(ctx, 52, surf - 270, 190, 140, 10); ctx.fill(); ctx.stroke();
-  const sl = text(ctx, v.sign[0], 147, surf - 232, { font: `700 24px ${F.body}`, align: 'center', color: '#1B1600', maxW: 170, lh: 28 });
-  text(ctx, v.sign[1], 147, surf - 232 + sl * 28 + 34, { font: `800 40px ${F.display}`, align: 'center', color: '#1B1600' });
-
-  // murk: the water as seen from the bank, no bottom in sight; fades into the soil, the banks drawn back on top
-  function murk(m) {
-    if (m <= 0) return;
-    ctx.save(); ctx.globalAlpha *= m;
-    const g = ctx.createLinearGradient(0, surf, 0, y0 + h);
-    g.addColorStop(0, '#3F8FC4'); g.addColorStop(.45, '#2C5F7E'); g.addColorStop(1, '#5A4130');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(wl, surf);
-    ctx.bezierCurveTo(wl + 60, surf + 220, wl + 20, y0 + h, wl + 40, y0 + h); ctx.lineTo(wr - 40, y0 + h);
-    ctx.bezierCurveTo(wr - 20, y0 + h, wr - 60, surf + 220, wr, surf); ctx.fill();
+  ctx.translate(PX0, top); ctx.scale(S, S);
+  const frame = () => { ctx.beginPath(); ctx.roundRect(0, 0, PW, PH, 8); };
+  ctx.save(); frame(); ctx.clip();
+  if (v.phase !== 'section') panorama(ctx, v, k, false);
+  else {
+    // the turn: the panorama folds to a line, the section unfolds from it
+    const p = easeInOut(prog(t, t0 + .15, .9)), cx = PW / 2;
+    ctx.fillStyle = CT.tint; ctx.fillRect(0, 0, PW, PH);
+    ctx.save(); ctx.translate(cx, 0);
+    if (p < .5) { ctx.scale(Math.max(1 - 2 * p, .001), 1); ctx.translate(-cx, 0); panorama(ctx, v, k + 6, true); }
+    else { ctx.scale(Math.max(2 * p - 1, .001), 1); ctx.translate(-cx, 0); section(ctx, v, k, easeOut(prog(t, t0 + 1.2, .6))); }
     ctx.restore();
   }
-  // Mr. Average
-  if (v.phase === 'sign') murk(1);
-  if (v.phase === 'sign') {
-    const nod = Math.sin(clamp(k - 1.2, 0, 2) * 9) * 4 * (k > 1.2 && k < 2.6 ? 1 : 0);
-    mrAverage(ctx, 320, surf - 12, 1.45, { smile: k > 1.4, face: k < 1.2 ? -1 : 1, boardUp: nod });
-  }
-  let sunk = 0, boardX = 0;
-  if (v.phase === 'wade') {
-    // walks in from the bank, the shelf holds, then the channel: a sudden drop
-    // 0.8 s: trousers rolled; 2.2 s along the shelf, ankle-deep; then one step into the channel
-    const x = k < .8 ? 320 : k < 3 ? lerp(320, 470, easeInOut((k - .8) / 2.2)) : lerp(470, MID - 20, clamp((k - 3) / .45) ** 2);
-    const w = k > .8 && k < 3 ? .5 : 0;
-    const d = depthM(x) * pxm, drop = clamp((d - 30) / 260);
-    const bob = Math.sin(k * 9) * 3 * w * 2;
-    const y = surf + (x < wl ? -12 : Math.min(d, 60) + easeInOut(drop) * 520) + bob;
-    sunk = drop; boardX = x + 66;
-    if (drop < .98) mrAverage(ctx, x, y, 1.45, { rolled: true, smile: drop < .1, boardUp: -drop * 60 });
-    murk(1);
-  }
-  if (v.phase === 'section' || (v.phase === 'wade' && sunk > .98)) {
-    // the clipboard floats where he went in, with rings
-    const fx = v.phase === 'wade' ? boardX : MID + 10, drift = v.phase === 'section' ? 0 : 0;
-    const ring = (k * .9) % 1;
-    ctx.strokeStyle = 'rgba(216,239,255,.8)'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.ellipse(fx, surf + 4, 40 + ring * 70, 6 + ring * 6, 0, 0, 7); ctx.stroke();
-    ctx.save(); ctx.translate(fx + drift, surf - 2 + Math.sin(k * 3) * 3); ctx.rotate(-.08);
-    ctx.fillStyle = '#A77B4F'; rrect(ctx, -30, -9, 60, 14, 3); ctx.fill(); ctx.fillStyle = '#FFF'; ctx.fillRect(-22, -11, 44, 5);
-    ctx.restore();
-  }
-  if (v.phase === 'section') {
-    // murk clears to the cross-section, labels in place
-    murk(1 - reveal);
-    const ya = surf + MEAN * pxm;
-    ctx.save(); ctx.globalAlpha *= reveal;
-    ctx.strokeStyle = '#FFD23F'; ctx.lineWidth = 5; ctx.setLineDash([18, 12]);
-    ctx.beginPath(); ctx.moveTo(wl + 10, ya); ctx.lineTo(wr - 10, ya); ctx.stroke(); ctx.setLineDash([]);
-    text(ctx, v.labels.mean, wl + 20, ya + 52, { font: `800 34px ${F.display}`, color: '#FFD23F' });
-    text(ctx, v.labels.shelf, wr - 20, surf + 62, { font: `700 32px ${F.body}`, align: 'right', color: '#FFFFFF' });
-    ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(MID, surf + 10); ctx.lineTo(MID, surf + DEEP * pxm - 16); ctx.stroke();
-    ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.moveTo(MID - 12, surf + DEEP * pxm - 24); ctx.lineTo(MID, surf + DEEP * pxm - 4); ctx.lineTo(MID + 12, surf + DEEP * pxm - 24); ctx.fill();
-    text(ctx, v.labels.deep, MID + 22, surf + DEEP * pxm * .72, { font: `700 34px ${F.body}`, color: '#FFFFFF' });
-    ctx.restore();
-    neighbour(ctx, 960, surf - 12, .95, easeOut(prog(t, t0 + .1, .6)));
-  }
+  ctx.restore();
+  ctx.strokeStyle = CT.ink; ctx.lineWidth = 2; frame(); ctx.stroke();
   ctx.restore();
 }
 
