@@ -118,20 +118,34 @@ export function optionsGrid(ctx, C, options, at, t, a, { y0 = 780, h = 260 } = {
 }
 
 // «pause and guess» with a 4-step countdown ring; ends on «?»
+// The guess pause, counted in tally marks instead of the usual ring with a number: one pen stroke per second
+// (on the beeps of countdownCues), and at the end the fifth stroke crosses the four in the accent: time.
+// Strokes are hand-drawn (a slight lean and bow, fixed per stroke) and draw themselves top to bottom.
+const TALLY = [[-3, 4, -2], [2, -3, 3], [-1, 5, 1], [4, -2, -3]];   // per stroke: lean, bow, length jitter (px)
+function penStroke(ctx, x0, y0, x1, y1, bow, k) {   // a stroke drawn up to fraction k, bowed sideways by bow px
+  if (k <= 0) return;
+  const mx = (x0 + x1) / 2 + bow, my = (y0 + y1) / 2;
+  ctx.beginPath(); ctx.moveTo(x0, y0);
+  const n = 16;
+  for (let i = 1; i <= Math.ceil(n * k); i++) {
+    const u = Math.min(i / n, k), v = 1 - u;
+    ctx.lineTo(v * v * x0 + 2 * v * u * mx + u * u * x1, v * v * y0 + 2 * v * u * my + u * u * y1);
+  }
+  ctx.stroke();
+}
 export function countdown(ctx, C, label, t, start, end, a, { y = 1385 } = {}) {
   if (a <= 0) return;
-  const cx = W / 2, cy = y + 105, r = 60;
+  const cx = W / 2, cy = y + 120, h = 130, gap = 54, q = (end - start) / 4;
   text(ctx, label, cx, y, { font: `700 48px ${F.body}`, align: 'center', color: C.ink, alpha: a });
-  const p = prog(t, start, end - start);
-  const n = Math.max(1, 4 - Math.floor(p * 4));
-  ctx.save(); ctx.globalAlpha = a;
-  ctx.strokeStyle = C.line; ctx.lineWidth = 12;
-  ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.stroke();
-  ctx.strokeStyle = C.accent; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * (1 - p)); ctx.stroke();
+  ctx.save(); ctx.globalAlpha = a; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  TALLY.forEach(([lean, bow, dl], k) => {
+    const x = cx + (k - 1.5) * gap;
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 11;
+    penStroke(ctx, x - lean, cy - h / 2 + dl, x + lean, cy + h / 2 - dl, bow, easeOut(prog(t, start + k * q, .22)));
+  });
+  ctx.strokeStyle = C.accent; ctx.lineWidth = 13;
+  penStroke(ctx, cx - 2.3 * gap, cy + h * .3, cx + 2.3 * gap, cy - h * .28, -6, easeOut(prog(t, end, .25)));
   ctx.restore();
-  if (p < 1) text(ctx, String(n), cx, cy + 26, { font: `800 76px ${F.display}`, align: 'center', color: C.ink, alpha: a * (1 - .3 * ((p * 4) % 1)) });
-  else text(ctx, '?', cx, cy + 26, { font: `800 76px ${F.display}`, color: C.accent, align: 'center', alpha: a });
 }
 
 // End card: the question again, the options in a row, «answer in the comments», the page link.

@@ -10,6 +10,7 @@
 //   { bars: [{ label, n }], title, note }  a vote count per option, none marked right
 //   { steps: [...] }                       a numbered list
 //   { end: cta, play }                     the closing card with the page link (spec.url)
+//   any beat: `hold: s` keeps it on screen at least s seconds after its line starts (a gag outlasting the line)
 // Each beat also takes `kicker` (default: the format's). The format sets the kicker and colours,
 // so every video of one format looks the same and the formats differ from each other.
 // Bilingual shorts: any text (say, titles, options, labels, url, intro, cover hook) can be a pair { en, uk };
@@ -34,6 +35,7 @@ export const FORMATS = {
   poll:  { kicker: 'WHAT VISITORS CHOSE', tint: '#D7E3FF', tintSoft: '#E8EDF8', accent: '#2A3DD1', intro: '#8FA8FF' },
   movie: { kicker: 'GAME THEORY AT THE MOVIES', tint: '#F3E4C4', tintSoft: '#F3EDE2', accent: '#C2410C', intro: '#FF8A4C' },
   puzzle: { kicker: 'GUESS FIRST', tint: '#E3E0FA', tintSoft: '#ECEAF6', accent: '#5B3FD1', intro: '#A99BFF' },
+  joke:  { kicker: 'FUNNY, BUT TRUE', tint: '#CFE8F7', tintSoft: '#E6F1F8', accent: '#1F6FB2', intro: '#6CC4FF' },
   holiday: { kicker: 'HOLIDAY PARADOXES', tint: '#D6EEDF', tintSoft: '#E9F2EC', accent: '#C8283C', intro: '#FF6B6B' },
 };
 // beats over film footage (show.clip) swap to light text on the darkened frame
@@ -43,7 +45,7 @@ const CLIP_ACCENT = { movie: '#FF8A4C', holiday: '#FF7A85' };
 // the format kickers in Ukrainian
 const KICKER_UK = {
   wrong: 'БІЛЬШІСТЬ ПОМИЛЯЄТЬСЯ', word: 'ОДНЕ СЛОВО, 40 СЕКУНД', story: 'СПРАВЖНЯ ІСТОРІЯ', try: 'ПЕРЕВІРТЕ САМІ',
-  cost: 'ДОРОГА ПОМИЛКА', poll: 'ЩО ОБРАЛИ ВІДВІДУВАЧІ', movie: 'ТЕОРІЯ ІГОР У КІНО', holiday: 'СВЯТКОВІ ПАРАДОКСИ', puzzle: 'СПЕРШУ ВГАДАЙТЕ',
+  cost: 'ДОРОГА ПОМИЛКА', poll: 'ЩО ОБРАЛИ ВІДВІДУВАЧІ', movie: 'ТЕОРІЯ ІГОР У КІНО', holiday: 'СВЯТКОВІ ПАРАДОКСИ', joke: 'СМІШНО, АЛЕ ПРАВДА', puzzle: 'СПЕРШУ ВГАДАЙТЕ',
 };
 const PAUSE = { en: 'Pause and make your guess', uk: 'Зупиніть відео і вгадайте' };
 // { en, uk } → the one for this language, all the way down (arrays and objects too)
@@ -77,6 +79,7 @@ export function makeShort(spec) {
       S.start[i] = t;
       S.voice[i] = t + 0.2;
       let e = S.voice[i] + d[i] + GAP;
+      if (b.show.hold) e = Math.max(e, S.voice[i] + b.show.hold);
       if (b.show.countdown) { S.count[i] = S.voice[i] + d[i] + 0.2; e = S.count[i] + 4 + 0.6; }
       if (b.show.end) e = Math.max(e, S.voice[i] + 4.5) + 1.5;
       S.end[i] = e; t = e;

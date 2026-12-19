@@ -2092,6 +2092,7 @@ REEL_SERIES = {
     "try": {"uk": "Перевірте", "en": "Try it"}, "cost": {"uk": "Дорога помилка", "en": "Costly mistake"},
     "movie": {"uk": "Математика кіно", "en": "Movie maths"},
     "holiday": {"uk": "Святковий парадокс", "en": "Holiday paradox"},
+    "joke": {"uk": "Смішно, але правда", "en": "Funny, but true"},
 }
 
 
