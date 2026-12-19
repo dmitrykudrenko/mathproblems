@@ -40,13 +40,23 @@ export const arcs = (cx, cy, c = P.brk) => [14, 23, 32].map((r, i) =>
 // who: 'avg' (Mr Average: round glasses, comb-over, tie, clipboard; always white, no colour of his own)
 //      'nb'  (the neighbour: bun, teal scarf, mug)
 export function hero(o) {
-  const { x, y, s = 1, dir = 1, who = 'avg', face = 'calm', arms = 'down', ink = P.ink, fill = P.white, shade = P.shade, prop = true, step = 0 } = o;
+  const { x, y, s = 1, dir = 1, who = 'avg', face = 'calm', arms = 'down', ink = P.ink, fill = P.white, shade = P.shade, prop = true, step = 0, roll = 0 } = o;
   const X = v => x + dir * v * s, Y = v => y + v * s, w = 6.4 * s;
   let g = '';
   // legs and oval shoes
   for (const k of [-1, 1]) {
     const st = k * step * 5;   // walking: one foot forward, the other back
-    g += tube([[X(k * 6), Y(-26)], [X(k * 7 + st / 2), Y(-12)], [X(k * 7.5 + st), Y(-3)]], w, ink, fill);
+    const leg = [[X(k * 6), Y(-26)], [X(k * 7 + st / 2), Y(-12)], [X(k * 7.5 + st), Y(-3)]];
+    if (who === 'avg') {   // trousers, wider than the shin; roll (0…1) turns the hems up to the knee
+      const at = u => [X(k * (6 + 1.5 * u) + st * u), Y(-26 + 23 * u)];   // point on the leg, u = 0 hip … 1 ankle
+      const hem = 1 - .55 * roll;
+      if (roll > 0) g += tube([at(hem), at(1)], w * .72, ink, fill);
+      g += tube([at(0), at(.5), at(hem)], w * 1.25, ink, fill === P.white ? shade : fill);   // trousers in the shade tone, shins white
+      if (roll > 0) {   // the rolled cuff: a band across the leg
+        const [cx, cy] = at(hem);
+        g += `<rect x="${f(cx - w * .78)}" y="${f(cy - 2.6 * s)}" width="${f(w * 1.7)}" height="${f(5.2 * s)}" rx="${f(1.2 * s)}" fill="${fill === P.white ? shade : fill}" stroke="${ink}" stroke-width="${f(1.4 * s)}"/>`;
+      }
+    } else g += tube(leg, w, ink, fill);
     g += `<ellipse cx="${f(X(k * 7.5 + st + 4))}" cy="${f(Y(-2.5))}" rx="${f(8.5 * s)}" ry="${f(4.6 * s)}" fill="${fill}" stroke="${ink}" stroke-width="${f(1.9 * s)}"/>`;
   }
   // arm poses relative to the shoulder (back arm first, then torso, then front arm)

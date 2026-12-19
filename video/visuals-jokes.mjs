@@ -87,8 +87,8 @@ function panorama(ctx, v, k, after) {
   [[20, 196], [74, 204], [150, 200], [196, 168], [120, 172]].forEach(([x, y]) => { ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 4, y - 2, x + 8, y); ctx.stroke(); });
   ctx.globalAlpha = 1;
 
-  // wade: 0.8 s rolling up; 2.2 s walking out over the shelf (water at the ankles); then one step and he is gone
-  const go = after ? 1 : v.phase === 'wade' ? (k < .8 ? 0 : easeInOut(clamp((k - .8) / 2.2))) : 0;
+  // wade: 1.2 s rolling up the trousers; 1.8 s walking out over the shelf (water at the ankles); then one step and he is gone
+  const go = after ? 1 : v.phase === 'wade' ? (k < 1.2 ? 0 : easeInOut(clamp((k - 1.2) / 1.8))) : 0;
   const drop = after ? 1 : v.phase === 'wade' ? clamp((k - 3) / .45) ** 2 : 0;
   const gone = drop >= 1;
   signBoard(ctx, v, 44, feet + 4, gone ? 'gone' : v.phase === 'sign' ? 'focus' : 'plain');
@@ -104,10 +104,10 @@ function panorama(ctx, v, k, after) {
   if (!gone) {
     const inWater = y < near - 2;
     const sub = inWater ? (6 + drop * 120) * s : 0;     // how much of him is under the surface, units
-    const stepK = k > .8 && k < 3 ? Math.sin(k * 8) : 0, bob = inWater ? Math.abs(stepK) * -1.2 : 0;
+    const stepK = k > 1.2 && k < 3 ? Math.sin(k * 8) : 0, bob = inWater ? Math.abs(stepK) * -1.2 : 0;
     ctx.save();
     if (inWater) { ctx.beginPath(); ctx.rect(0, 0, PW, y - sub); ctx.clip(); }
-    drawSvg(ctx, hero({ x, y: y + bob, s, who: 'avg', face: drop > .05 ? 'shock' : 'smile', arms: drop > .05 ? 'up' : 'read', step: stepK * .9, dir: 1 }));
+    drawSvg(ctx, hero({ x, y: y + bob, s, who: 'avg', face: drop > .05 ? 'shock' : 'smile', arms: drop > .05 ? 'up' : k < 1.2 ? 'down' : 'read', step: stepK * .9, dir: 1, roll: easeInOut(clamp((k - .1) / 1.1)) }));
     ctx.restore();
     if (inWater) {   // the waterline on him
       ctx.strokeStyle = CT.ink; ctx.lineWidth = 1.2;
@@ -147,7 +147,7 @@ function section(ctx, v, k, la) {
   ctx.save(); ctx.translate(36, SURF); ctx.scale(.55, .55); signBoard(ctx, v, 0, 0, 'gone'); ctx.restore();
   drawSvg(ctx, hero({ x: 214, y: SURF, s: .5, who: 'nb', face: 'shock', arms: 'up', dir: -1 }));
   // Mr Average at the bottom of the channel, his clipboard on the surface above him
-  drawSvg(ctx, hero({ x: CH, y: bot - .5, s: .5, who: 'avg', face: 'shock', arms: 'up', dir: -1 }));
+  drawSvg(ctx, hero({ x: CH, y: bot - .5, s: .5, who: 'avg', face: 'shock', arms: 'up', dir: -1, roll: 1 }));
   ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.stroke(bed);
   rings(ctx, CH + 4, SURF, k, .7);
   drawSvg(ctx, clipboard(CH + 4, SURF - 3, .6, 72));
