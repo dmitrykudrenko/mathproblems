@@ -15,9 +15,11 @@ import fs from 'fs';
 import os from 'os';
 
 const SYSTEM = { uk: 'Lesya', en: 'Samantha' };
-const MODEL = 'eleven_multilingual_v2';
+const MODEL = process.env.VOICE_MODEL || 'eleven_multilingual_v2';   // eleven_v3 to compare
 // calm and even (chosen by ear on 2026-11-27 over 0.45 / 0.25); VOICE_STABILITY / VOICE_STYLE override, to compare
 const SETTINGS = { stability: +(process.env.VOICE_STABILITY ?? 0.6), similarity_boost: 0.8, style: +(process.env.VOICE_STYLE ?? 0), use_speaker_boost: true };
+const V3 = /_v3/.test(MODEL), langOf = lang => (V3 ? { language_code: lang } : {});   // v2 takes no language code
+if (V3) SETTINGS.stability = .5;
 const TAG = [SETTINGS.stability, SETTINGS.style];
 
 const duration = f => Number(execFileSync('ffprobe',
@@ -49,13 +51,13 @@ async function eleven(key, voiceId, text, prev, next, file) {
 }
 
 // The whole script in one request; the character timings tell where each line starts and ends.
-async function elevenWhole(key, voiceId, lines, file, prev = '', next = '') {
+async function elevenWhole(key, voiceId, lang, lines, file, prev = '', next = '') {
   const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}/with-timestamps?output_format=mp3_44100_128`, {
     method: 'POST',
     headers: { 'xi-api-key': key, 'content-type': 'application/json' },
     body: JSON.stringify({
-      text: lines.join(' '), model_id: MODEL,
-      ...(prev && { previous_text: prev }), ...(next && { next_text: next }),   // a chunk of a long script
+      text: lines.join(' '), model_id: MODEL, ...langOf(lang),
+      ...(!V3 && prev && { previous_text: prev }), ...(!V3 && next && { next_text: next }),   // a chunk of a long script
       voice_settings: SETTINGS,
     }),
   });
@@ -76,10 +78,17 @@ async function whole(dir, name, lang, lines, key, voiceId, breaks = []) {
   return out;
 }
 
+// Without marks the model guesses Ukrainian stress, often wrong. U+0301 after the vowel is obeyed (measured 2026-12-23 on
+// за́мок/замо́к, му́ка/мука́, пла́чу/плачу́ and a wrong дорога́, in v2 and v3): list the spoken words that still lack it.
+const unmarked = lines => [...new Set(lines.join(' ').match(/[а-яєіїґ’'\u0301]+/gi) || [])]
+  .filter(w => (w.match(/[аеєиіїоуюя]/gi) || []).length > 1 && !w.includes('\u0301'));
+
 async function take(dir, name, lang, lines, key, voiceId, prev, next) {
+  const bare = lang === 'uk' ? unmarked(lines) : [];
+  if (bare.length) console.warn(`  no stress mark: ${bare.join(', ')}`);
   const h = crypto.createHash('sha1').update([MODEL, voiceId, ...TAG, ...lines].join('|')).digest('hex').slice(0, 10);
   const base = `${dir}/out/tts/${name}-${lang}-whole-${h}`;
-  if (!fs.existsSync(`${base}.json`)) await elevenWhole(key, voiceId, lines, `${base}.mp3`, prev, next);
+  if (!fs.existsSync(`${base}.json`)) await elevenWhole(key, voiceId, lang, lines, `${base}.mp3`, prev, next);
   const al = JSON.parse(fs.readFileSync(`${base}.json`, 'utf8'));
   const st = al.character_start_times_seconds, en = al.character_end_times_seconds;
   if (al.characters.join('') !== lines.join(' ')) throw new Error('ElevenLabs alignment does not match the script');

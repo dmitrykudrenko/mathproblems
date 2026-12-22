@@ -24,12 +24,12 @@ const PAN = { hor: 58, far: 66, near: 146, feet: 186 };         // panorama rows
 
 const unit = (ctx, size, w = 700, fam = F.body) => `${w} ${size}px ${fam}`;
 let TINT = CT.tint;   // the canvas colour of the panel being drawn: the short's own tint
-function grid(ctx) {   // the millimetre paper of the canvas
-  ctx.fillStyle = TINT; ctx.fillRect(0, 0, PW, PH);
+export function grid(ctx, w = PW, h = PH) {   // the millimetre paper of the canvas
+  ctx.fillStyle = TINT; ctx.fillRect(0, 0, w, h);
   ctx.strokeStyle = CT.ink; ctx.lineWidth = .5;
-  for (let v = 6; v < Math.max(PW, PH); v += 6) {
+  for (let v = 6; v < Math.max(w, h); v += 6) {
     ctx.globalAlpha = v % 30 ? .05 : .1;
-    ctx.beginPath(); ctx.moveTo(v, 0); ctx.lineTo(v, PH); ctx.moveTo(0, v); ctx.lineTo(PW, v); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(v, 0); ctx.lineTo(v, h); ctx.moveTo(0, v); ctx.lineTo(w, v); ctx.stroke();
   }
   ctx.globalAlpha = 1;
 }
@@ -294,10 +294,10 @@ function panel(ctx, C, top, a, draw) {
   ctx.strokeStyle = CT.ink; ctx.lineWidth = 2; frame(); ctx.stroke();
   ctx.restore();
 }
-const ink = (ctx, w = 2) => { ctx.strokeStyle = CT.ink; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; };
-const box = (ctx, x, y, w, h, r = 3, fill = CT.white, lw = 2) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); ink(ctx, lw); ctx.stroke(); };
+export const ink = (ctx, w = 2) => { ctx.strokeStyle = CT.ink; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; };
+export const box = (ctx, x, y, w, h, r = 3, fill = CT.white, lw = 2) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); ink(ctx, lw); ctx.stroke(); };
 const floor = (ctx, y) => { ink(ctx); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(PW, y); ctx.stroke(); };
-function bomb(ctx, x, y, k) {   // a cartoon bomb: an ink ball, a fuse, a spark that flickers
+export function bomb(ctx, x, y, k) {   // a cartoon bomb: an ink ball, a fuse, a spark that flickers
   ctx.fillStyle = CT.ink; ctx.beginPath(); ctx.arc(x, y, 11, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = CT.white; ctx.beginPath(); ctx.ellipse(x - 4, y - 4, 2.6, 1.6, -.6, 0, Math.PI * 2); ctx.fill();
   box(ctx, x - 3.5, y - 14, 7, 4, 1, CT.ink, 1);
@@ -308,7 +308,7 @@ function bomb(ctx, x, y, k) {   // a cartoon bomb: an ink ball, a fuse, a spark 
   for (let i = 0; i < 10; i++) { const ang = i * Math.PI / 5, r = i % 2 ? fl * .45 : fl; ctx.lineTo(x + 9 + Math.cos(ang) * r, y - 20 + Math.sin(ang) * r); }
   ctx.closePath(); ctx.fill(); ctx.stroke();
 }
-function suitcase(ctx, x, y, open) {   // bottom centre (x, y)
+export function suitcase(ctx, x, y, open) {   // bottom centre (x, y)
   if (open) { ctx.save(); ctx.translate(x - 22, y - 16); ctx.rotate(-.5); box(ctx, 0, -26, 44, 26, 3); ctx.restore(); }
   box(ctx, x - 22, y - 18, 44, 18, 3);
   if (!open) { ink(ctx, 1.6); ctx.beginPath(); ctx.moveTo(x - 7, y - 18); ctx.lineTo(x - 7, y - 23); ctx.lineTo(x + 7, y - 23); ctx.lineTo(x + 7, y - 18); ctx.stroke(); }
@@ -322,58 +322,74 @@ function bubble(ctx, x, y, w, h, tx, ty) {   // a speech balloon, its tail from 
   ink(ctx, 2); ctx.beginPath(); ctx.moveTo(bx - 6, y + h); ctx.lineTo(tx, ty); ctx.lineTo(bx + 6, y + h); ctx.stroke();
 }
 
-// ---- airport, in three phases: scan (he walks through, it rings), found (the guard opens the case: a bomb, «?!»),
-// excuse (he explains, line by line in a balloon, and ends with the punchline under the highlighter)
+// ---- airport, the joke told in order. At the window: fear (a bomb in his thoughts), million (she answers), two (he asks),
+// trillion (she answers, he smiles). At security: found (the guard opens the case), mine (the punchline).
+// One balloon at a time, its tail at whoever is speaking; the odds are said with bombs, not sentences.
 function airport(ctx, v, t0, t, a, dur, C, top) {
-  const k = t - t0, FL = 186, ph = v.phase;
+  const k = t - t0, FL = 190, ph = v.phase;
   panel(ctx, C, top, a, () => {
     floor(ctx, FL);
-    const alarm = ph !== 'scan' || k > 1.7;
-    const L = v.lines || [], t3 = Math.max(2.4, dur * .66), punch = ph === 'excuse' && k > t3;
-    // the guard behind the belt
-    drawSvg(ctx, hero({ x: ph === 'scan' ? 214 : 226, y: ph === 'scan' ? 150 : 138, s: .82, who: 'guest', hair: 'cap', face: punch ? 'think' : alarm ? 'shock' : 'calm', arms: ph === 'found' ? 'up' : 'down', dir: -1 }));
-    // the belt, a counter in front of the guard
-    box(ctx, 148, 128, 92, 10, 2); ink(ctx, 1.2);
-    for (let x = 156; x < 240; x += 12) { ctx.beginPath(); ctx.arc(x, 133, 2.2, 0, Math.PI * 2); ctx.stroke(); }
-    box(ctx, 160, 138, 70, 48, 2, CT.white); ctx.fillStyle = CT.shade; ctx.fillRect(220, 140, 8, 44);
-    // the scanner arch: back post, the man, front post
-    const AX0 = 84, AX1 = 134;
-    box(ctx, AX0, 58, AX1 - AX0, 10, 2);
-    box(ctx, AX1 - 8, 58, 8, FL - 58, 2);
-    if (ph === 'scan') {
-      const go = easeInOut(clamp(k / 1.6)), x = lerp(-10, 108, go), st = go < 1 ? Math.sin(k * 9) : 0;
-      drawSvg(ctx, hero({ x, y: FL, s: .92, who: 'avg', face: 'smile', arms: 'down', step: st * .9 }));
-      suitcase(ctx, lerp(250, 190, easeOut(clamp(k / 1.4))), 128, false);
+    if (ph === 'found' || ph === 'mine') return security(ctx, v, k, dur, FL);
+    // the window with a plane taking off
+    box(ctx, 84, 14, 72, 50, 4, CT.back); ctx.save(); ctx.beginPath(); ctx.rect(85, 15, 70, 48); ctx.clip();
+    const px = ph === 'fear' ? lerp(96, 122, clamp(k / Math.max(2, dur))) : 122;
+    ctx.translate(px, 40); ctx.rotate(-.22); plane(ctx); ctx.restore();
+    const calm = ph === 'trillion' && k > 1;
+    drawSvg(ctx, hero({ x: 66, y: FL, s: 1.02, who: 'avg', prop: false, face: ph === 'fear' ? 'shock' : calm ? 'smile' : 'think', arms: ph === 'fear' ? 'chin' : ph === 'two' ? 'point' : 'down' }));
+    drawSvg(ctx, hero({ x: 176, y: FL, s: 1, who: 'nb', dir: -1, face: ph === 'fear' || ph === 'two' ? 'calm' : 'smile' }));
+    const p = easeOut(prog(k, ph === 'fear' ? 1.1 : .15, .3));
+    if (p <= 0) return;
+    ctx.save(); ctx.globalAlpha *= p;
+    const small = (x, y, s = .8) => { ctx.save(); ctx.translate(x, y); ctx.scale(s, s); PROPS.bomb(ctx, k); ctx.restore(); };
+    if (ph === 'fear') {   // a thought: a cloud with circles down to his head
+      ink(ctx, 2); ctx.fillStyle = CT.white;
+      for (const [x, y, r] of [[52, 78, 2.4], [46, 70, 3.6]]) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+      const puff = [[24, 38, 14], [38, 24, 15], [56, 26, 14], [66, 42, 13], [52, 52, 13], [34, 52, 13]];
+      for (const [x, y, r] of puff) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke(); }
+      for (const [x, y, r] of puff) { ctx.beginPath(); ctx.arc(x, y, r - .8, 0, Math.PI * 2); ctx.fill(); }
+      ctx.beginPath(); ctx.arc(45, 39, 16, 0, Math.PI * 2); ctx.fill();
+      small(45, 38, .95);
+    } else if (ph === 'two') {
+      bubble(ctx, 10, 8, 150, 60, 72, 82); small(42, 40, 1); small(80, 40, 1);
+      text(ctx, '?', 124, 50, { font: unit(ctx, 32, 800, F.display), align: 'center', color: CT.ink });
     } else {
-      // found: he steps out of the arch to the belt; excuse: he points at the case and explains
-      const go = ph === 'found' ? easeInOut(clamp(k / .9)) : 1, x = lerp(108, 142, go), st = go < 1 ? Math.sin(k * 9) : 0;
-      suitcase(ctx, 200, 128, true);
-      bomb(ctx, 203, 112, k);
-      drawSvg(ctx, hero({ x, y: FL, s: .92, who: 'avg', face: ph === 'excuse' ? 'smile' : 'calm', arms: ph === 'excuse' ? 'point' : 'down', step: st * .9, prop: false }));
+      const two = ph === 'trillion';
+      bubble(ctx, 80, 8, 154, 60, 170, 82);
+      if (two) { small(140, 28); small(174, 28); } else small(157, 28);
+      text(ctx, v.line, 157, 60, { font: unit(ctx, 13, 800, F.display), align: 'center', color: CT.ink });
     }
-    box(ctx, AX0, 58, 8, FL - 58, 2);
-    {   // the lamp: white, then blinking red with red pen arcs when it rings
-      const on = alarm && ph !== 'excuse' && Math.floor(k * 4) % 2 === 0;
-      ctx.fillStyle = on ? CT.brk : CT.white; ctx.beginPath(); ctx.arc((AX0 + AX1) / 2, 52, 5, 0, Math.PI * 2); ctx.fill(); ink(ctx, 1.6); ctx.stroke();
-      if (alarm && ph === 'scan') drawSvg(ctx, arcs((AX0 + AX1) / 2, 46));
-    }
-    if (ph === 'found') {   // the guard: «?!»
-      const p = easeOut(prog(k, .9, .3));
-      if (p > 0) { ctx.globalAlpha = p; bubble(ctx, 176, 8, 52, 32, 214, 50); text(ctx, '?!', 202, 32, { font: unit(ctx, 22, 800, F.display), align: 'center', color: CT.brk }); ctx.globalAlpha = 1; }
-    }
-    if (ph === 'excuse') {   // his reasoning in a balloon, one line at a time; the last one is the punchline
-      const p1 = easeOut(prog(k, .2, .3)), p2 = easeOut(prog(k, Math.max(1.4, dur * .44), .3)), p3 = easeOut(prog(k, t3, .3));
-      ctx.globalAlpha = p1; bubble(ctx, 8, 8, 196, 70, 136, 92);
-      text(ctx, L[0], 18, 28, { font: unit(ctx, 10, 700), color: CT.ink });
-      ctx.globalAlpha = p2; text(ctx, L[1], 18, 47, { font: unit(ctx, 10, 700), color: CT.ink });
-      if (p3 > 0) {
-        ctx.globalAlpha = p3; ctx.font = unit(ctx, 11, 800, F.display);
-        drawSvg(ctx, marker(14, 56, ctx.measureText(L[2]).width + 8, 14));
-        text(ctx, L[2], 18, 67, { font: unit(ctx, 11, 800, F.display), color: CT.ink });
-      }
-      ctx.globalAlpha = 1;
-    }
+    ctx.restore();
   });
+}
+function plane(ctx) {
+  ink(ctx, 1.6); ctx.fillStyle = CT.white;
+  for (const d of ['M-20 -2L-27 -13L-21 -13L-12 -3Z', 'M-24 0Q-22 -5 -12 -5L14 -5Q24 -4 25 0Q22 4 12 4L-16 4Q-23 4 -24 0Z', 'M-2 1L-12 14L-6 14L8 1Z']) { const q = new Path2D(d); ctx.fill(q); ctx.stroke(q); }
+  for (const x of [-10, -4, 2, 8]) { ctx.beginPath(); ctx.arc(x, -1.6, .9, 0, Math.PI * 2); ctx.stroke(); }
+}
+function security(ctx, v, k, dur, FL) {
+  const mine = v.phase === 'mine', open = mine || k > dur * .45, seen = mine || k > dur * .62;
+  // the guard behind the belt, the belt, the counter
+  drawSvg(ctx, hero({ x: 206, y: 148, s: .92, who: 'guest', hair: 'cap', face: seen ? 'shock' : 'calm', arms: seen && !mine ? 'up' : 'down', dir: -1 }));
+  box(ctx, 128, 132, 114, 10, 2); ink(ctx, 1.2);
+  for (let x = 136; x < 240; x += 12) { ctx.beginPath(); ctx.arc(x, 137, 2.2, 0, Math.PI * 2); ctx.stroke(); }
+  box(ctx, 142, 142, 92, FL - 142, 2, CT.white); ctx.fillStyle = CT.shade; ctx.fillRect(222, 144, 10, FL - 146);
+  if (open) {   // the lid stands up behind, the bomb in front of it, the near side of the case over both
+    box(ctx, 132, 88, 48, 28, 3); bomb(ctx, 153, 108, k); box(ctx, 132, 114, 48, 18, 3);
+    ctx.fillStyle = CT.shade; ctx.fillRect(173, 115.5, 5.5, 15);
+  } else suitcase(ctx, 156, 132, false);
+  drawSvg(ctx, hero({ x: 62, y: FL, s: 1.02, who: 'avg', prop: false, face: 'smile', arms: mine ? 'point' : 'down' }));
+  if (!mine) return;
+  const p1 = easeOut(prog(k, .15, .3)), p2 = easeOut(prog(k, Math.max(1.6, dur * .5), .3));
+  ctx.font = unit(ctx, 11, 800, F.display); const bw = ctx.measureText(v.lines[1]).width + 24;
+  ctx.save(); ctx.globalAlpha *= p1; bubble(ctx, 8, 8, bw, 56, 68, 80);
+  text(ctx, v.lines[0], 18, 29, { font: unit(ctx, 11, 700), color: CT.ink });
+  ctx.restore();
+  if (p2 > 0) {
+    ctx.save(); ctx.globalAlpha *= p2; ctx.font = unit(ctx, 11, 800, F.display);
+    drawSvg(ctx, marker(14, 38, ctx.measureText(v.lines[1]).width + 8, 16));
+    text(ctx, v.lines[1], 18, 50, { font: unit(ctx, 11, 800, F.display), color: CT.ink });
+    ctx.restore();
+  }
 }
 
 // ---- roulette, Monte Carlo 1913: the wheel turns, black lands again and again on the board, chips pile on red
@@ -395,8 +411,8 @@ function roulette(ctx, v, t0, t, a, dur, C, top) {
     text(ctx, v.board, 186, 28, { font: unit(ctx, 8, 600), align: 'center', color: '#586079' });
     const shown = Math.min(n, Math.floor(clamp((k - .2) / Math.max(dur * .5, .5)) * n + .0001));
     for (let i = 0; i < shown; i++) {
-      const col = i % 2, row = Math.floor(i / 2), x = 170 + col * 32, y = 42 + row * 11.6;
-      ctx.fillStyle = CT.ink; ctx.beginPath(); ctx.arc(x, y, 4.6, 0, Math.PI * 2); ctx.fill();
+      const col = i % 2, row = Math.floor(i / 2), x = 170 + col * 32, y = 40 + row * 10.9;
+      ctx.fillStyle = CT.ink; ctx.beginPath(); ctx.arc(x, y, 4.4, 0, Math.PI * 2); ctx.fill();
     }
     if (shown >= n) {
       drawSvg(ctx, marker(146, 178, 80, 13));
@@ -561,6 +577,15 @@ function ruler(ctx, v, t0, t, a, dur, C, top) {
     });
     text(ctx, v.who, X0, 30, { font: unit(ctx, 11, 800, F.display), color: CT.ink });
   });
+}
+
+// the thing each story turns on, centred at (0, 0) about 40 units tall: it opens and closes the short (loop.mjs)
+export const PROPS = {
+  bomb: (ctx, t) => bomb(ctx, -2, 7, t),
+};
+// the short's paper with its millimetre grid over any area
+export function paper(ctx, tint, w, h) {
+  TINT = tint; grid(ctx, w, h);
 }
 
 export const JOKE_VISUALS = { pond, pilots, teams, airport, roulette, sheets, coins, bar, achilles, ruler };

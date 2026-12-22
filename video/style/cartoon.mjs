@@ -44,8 +44,8 @@ export const arcs = (cx, cy, c = P.brk) => [14, 23, 32].map((r, i) =>
 // silhouette, hands with fingers, dash eyes, a hook nose, a few loose hairs, clothes in one pale blue.
 // The silhouette trick: first every part of a layer in ink, then every part in its fill, so no seams show at the joints.
 export function hero(o) {
-  const { x, y, s = 1, dir = 1, who = 'avg', face = 'calm', arms = 'down', ink = P.ink, fill = P.white, prop = true, step = 0, roll = 0, hair = 'curly' } = o;
-  const X = v => f(x + dir * v * s), Y = v => f(y + v * s), lw = 1.3 * s;
+  const { x, y, s = 1, dir = 1, who = 'avg', face = 'calm', arms = 'down', ink = P.ink, fill = P.white, prop = true, step = 0, roll = 0, hair = 'curly', lw = 1.3 * s, eyes = true } = o;   // lw: line weight, for a close-up; eyes: false leaves the lenses empty
+  const X = v => f(x + dir * v * s), Y = v => f(y + v * s);
   const real = fill === P.white, cloth = real ? P.back : fill, dark = real ? ink : fill;              // a «gone» hero has no second colour
   const d = str => str.replace(/(-?[\d.]+),(-?[\d.]+)/g, (_, u, v) => `${X(+u)} ${Y(+v)}`);   // local "u,v" pairs → frame
   const line = (str, w = lw, c = ink) => `<path d="${d(str)}" fill="none" stroke="${c}" stroke-width="${f(w)}" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -160,7 +160,7 @@ export function hero(o) {
   // ---- face: dash eyes, hook nose, a mouth that does the acting
   const big = face === 'shock', eh = big ? 3.2 : 2.4, E = who === 'avg' ? [1.8, 11.4] : [3.6, 11.4];
   if (who === 'avg') g += E.map(u => dot(u, -84, 4.7, fill, lw * .95)).join('') + line('M6.4,-84.8 L6.8,-84.8', lw * .95) + line('M-2.9,-84.8 L-13.8,-84', lw * .8);
-  g += E.map(u => line(`M${u + .9},${-84 - eh} L${u + .5},${-84 + eh}`, lw * 1.25)).join('');
+  if (eyes) g += E.map(u => line(`M${u + .9},${-84 - eh} L${u + .5},${-84 + eh}`, lw * 1.25)).join('');
   if (who === 'nb') g += line('M12.2,-86.4 L15,-88', lw * .8);
   g += line(who === 'avg' ? 'M7,-81 Q10.8,-79 8.8,-76.8 Q7.2,-75.8 6,-77' : 'M7.4,-84.4 Q11.4,-80.4 9.4,-78.2 Q7.8,-77 6.4,-78.2', lw * .95);
   const brows = who === 'avg' || (who === 'guest' && (hair === 'curly' || hair === 'beard'));   // fringes and caps hide them

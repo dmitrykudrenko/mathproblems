@@ -12,6 +12,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { clips } from './voice.mjs';
 import { withIntro } from './intro.mjs';
+import { withLoop, dive } from './loop.mjs';
 import { SERIES, seriesLabel } from './series.mjs';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
@@ -23,7 +24,7 @@ const [name = 'birthday', which = 'all'] = process.argv.slice(2);
 // a puzzle short exports its parts; a beats short (beats.mjs) exports them as one default object
 const mod = (m => m.default || m)(await import(`./${name}.mjs`));
 if (!mod.COVER) throw new Error(`${name}.mjs has no COVER`);
-const scene = withIntro(mod), { W, H } = scene, cfg = mod.COVER, tint = mod.INTRO.tint;
+const scene = mod.LOOP ? withLoop(mod) : withIntro(mod), { W, H } = scene, cfg = mod.COVER, tint = mod.INTRO.tint;
 const LIGHT = '#F2F3F7', SIGNAL = '#E86AB0', MUTED = '#9AA3BF';
 
 async function lockup(lang, width) {
@@ -59,6 +60,22 @@ function layout(ctx, ws, maxW) {
 const frame = createCanvas(W, H), fctx = frame.getContext('2d');
 const canvas = createCanvas(W, H), ctx = canvas.getContext('2d');
 fs.mkdirSync(`${dir}/out`, { recursive: true });
+
+// a wordless short (loop.mjs): its own first picture and the hook over it, nothing else
+if (mod.LOOP) {
+  for (const lang of which === 'all' ? ['uk', 'en'] : [which]) {
+    dive(ctx, mod.LOOP, .3, 0, () => {});
+    let px = 104, lines;
+    for (; px > 60; px -= 4) { ctx.font = `800 ${px}px Unbounded`; lines = layout(ctx, words(cfg[lang].hook), 920); if (lines.length <= 2) break; }
+    ctx.fillStyle = '#141A30'; ctx.textAlign = 'center';
+    lines.forEach((l, i) => ctx.fillText(l.map((w, j) => (j && w.gap ? ' ' : '') + w.w).join(''), W / 2, 400 - px * 1.14 * (lines.length - 1 - i)));
+    ctx.textAlign = 'left';
+    const out = `${dir}/out/${name}-${lang}-cover.png`;
+    fs.writeFileSync(out, canvas.toBuffer('image/png'));
+    console.log(out);
+  }
+  process.exit(0);
+}
 
 for (const lang of which === 'all' ? ['uk', 'en'] : [which]) {
   const voice = await clips(dir, name, lang, scene.VOICE[lang], [], scene.VOICES);
