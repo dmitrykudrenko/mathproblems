@@ -65,10 +65,11 @@ fs.mkdirSync(`${dir}/out`, { recursive: true });
 if (mod.LOOP) {
   for (const lang of which === 'all' ? ['uk', 'en'] : [which]) {
     dive(ctx, mod.LOOP, .3, 0, () => {});
+    ctx.drawImage(canvas, 0, 0, W, H - 120, 0, 120, W, H - 120);   // one big square of the paper down: TikTok's profile grid keeps only the middle 3:4
     let px = 104, lines;
     for (; px > 60; px -= 4) { ctx.font = `800 ${px}px Unbounded`; lines = layout(ctx, words(cfg[lang].hook), 920); if (lines.length <= 2) break; }
     ctx.fillStyle = '#141A30'; ctx.textAlign = 'center';
-    lines.forEach((l, i) => ctx.fillText(l.map((w, j) => (j && w.gap ? ' ' : '') + w.w).join(''), W / 2, 400 - px * 1.14 * (lines.length - 1 - i)));
+    lines.forEach((l, i) => ctx.fillText(l.map((w, j) => (j && w.gap ? ' ' : '') + w.w).join(''), W / 2, 480 - px * 1.14 * (lines.length - 1 - i)));
     ctx.textAlign = 'left';
     const out = `${dir}/out/${name}-${lang}-cover.png`;
     fs.writeFileSync(out, canvas.toBuffer('image/png'));
