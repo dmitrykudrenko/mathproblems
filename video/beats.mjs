@@ -10,6 +10,8 @@
 //   { bars: [{ label, n }], title, note }  a vote count per option, none marked right
 //   { steps: [...] }                       a numbered list
 //   { end: cta, play }                     the closing card with the page link (spec.url)
+//   `loop: prop` in the spec: the wordless opening and ending of loop.mjs instead of the sting, no brand line and no
+//   kicker in the frame (the glasses and Mr Average are the sign of the series)
 //   any beat: `hold: s` keeps it on screen at least s seconds after its line starts (a gag outlasting the line)
 // Each beat also takes `kicker` (default: the format's). The format sets the kicker and colours,
 // so every video of one format looks the same and the formats differ from each other.
@@ -65,6 +67,7 @@ export function makeShort(spec) {
   const fmt = { ...FORMATS[spec.format], ...own, ...(spec.introTint && { intro: spec.introTint }) };
   const LIGHT = { ...BASE, ...fmt, day: fmt.accent };
   const DARK = { ...LIGHT, ...ON_CLIP, accent: CLIP_ACCENT[spec.format] || fmt.intro };
+  if (spec.loop) LIGHT.wordless = DARK.wordless = true;
   let C = LIGHT;
   const LANGS = hasUk(spec.beats) ? ['en', 'uk'] : ['en'];
   const BY = Object.fromEntries(LANGS.map(l => [l, loc(spec.beats, l)]));
@@ -78,13 +81,13 @@ export function makeShort(spec) {
     beats.forEach((b, i) => {
       S.start[i] = t;
       S.voice[i] = t + 0.2;
-      let e = S.voice[i] + d[i] + GAP;
+      let e = S.voice[i] + d[i] + (spec.loop ? .3 : GAP);
       if (b.show.hold) e = Math.max(e, S.voice[i] + b.show.hold);
       if (b.show.countdown) { S.count[i] = S.voice[i] + d[i] + 0.2; e = S.count[i] + 4 + 0.6; }
-      if (b.show.end) e = Math.max(e, S.voice[i] + 4.5) + 1.5;
+      if (b.show.end) e = spec.loop ? Math.max(S.voice[i] + d[i] + .1, S.voice[i] + 4.5) : Math.max(e, S.voice[i] + 4.5) + 1.5;   // a loop runs on into its first line
       S.end[i] = e; t = e;
     });
-    DURATION = Math.ceil(t);
+    DURATION = spec.loop ? Math.ceil(t * 30) / 30 : Math.ceil(t);
     return S;
   }
   setTimeline(beats.map(b => Math.max(2, b.say.split(' ').length / 2.6)));
@@ -221,10 +224,10 @@ export function makeShort(spec) {
       C = s.clip ? DARK : LIGHT;
       if (s.clip) clip(ctx, s.clip, t0c, t, a, C);
       const t0 = s.clip && !s.clip.held ? t0c + s.clip.len : t0c, dur = t1 - t0;
-      kicker(ctx, C, b.kicker || (lang === 'uk' ? KICKER_UK[spec.format] : fmt.kicker), a);
+      if (!spec.loop) kicker(ctx, C, b.kicker || (lang === 'uk' ? KICKER_UK[spec.format] : fmt.kicker), a);
       // a title sits on top; any one visual below it
       const below = s.title ? title(ctx, s, t0, t, a) : 560;
-      if (s.visual) VISUALS[s.visual.kind](ctx, s.visual, t0, t, a, dur, C, Math.max(below + 30, 640));
+      if (s.visual) VISUALS[s.visual.kind](ctx, s.visual, t0, t, a, dur, C, spec.loop && !s.title ? 465 : Math.max(below + 30, 640));
       if (s.stat) stat(ctx, s, t0, t, a);
       else if (s.compare) compare(ctx, s, t0, t, a, dur);
       else if (s.question) question(ctx, s, t0, t, a, i);
@@ -268,6 +271,7 @@ export function makeShort(spec) {
     VOICES: spec.voices || {},
     INTRO: { tint: fmt.intro, series: spec.series || spec.format, en: { title: loc(spec.intro, 'en') }, uk: { title: loc(spec.intro, 'uk') } },
     COVER: cover,
+    ...(spec.loop && { LOOP: { kind: 'glass', prop: spec.loop, tint: fmt.tint } }),
     get DURATION() { return DURATION; },
     setTimeline, draw, cues,
   };

@@ -70,7 +70,7 @@ export function background(ctx, C, t) {
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, C.tint); g.addColorStop(.55, C.tintSoft || C.paper); g.addColorStop(1, C.paper);
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  text(ctx, 'MATHPARADOXES.COM', 80, ROW.brand, { font: `600 26px ${F.mono}`, color: C.muted, alpha: easeOut(prog(t, .1, .5)) });
+  if (!C.wordless) text(ctx, 'MATHPARADOXES.COM', 80, ROW.brand, { font: `600 26px ${F.mono}`, color: C.muted, alpha: easeOut(prog(t, .1, .5)) });
 }
 
 export const kicker = (ctx, C, s, alpha) =>
