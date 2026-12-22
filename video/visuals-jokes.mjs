@@ -297,14 +297,23 @@ function suitcase(ctx, x, y, open) {   // bottom centre (x, y)
   ctx.fillStyle = CT.shade; ctx.fillRect(x + 15, y - 16.5, 5.5, 15);
 }
 
-// ---- airport: Mr Average walks through the scanner, it rings; his suitcase holds his own bomb «to be safe»
+function bubble(ctx, x, y, w, h, tx, ty) {   // a speech balloon, its tail from the bottom edge to (tx, ty)
+  const bx = clamp(tx, x + 14, x + w - 14);
+  box(ctx, x, y, w, h, 5);
+  ctx.fillStyle = CT.white; ctx.beginPath(); ctx.moveTo(bx - 6, y + h - 1); ctx.lineTo(tx, ty); ctx.lineTo(bx + 6, y + h - 1); ctx.closePath(); ctx.fill();
+  ink(ctx, 2); ctx.beginPath(); ctx.moveTo(bx - 6, y + h); ctx.lineTo(tx, ty); ctx.lineTo(bx + 6, y + h); ctx.stroke();
+}
+
+// ---- airport, in three phases: scan (he walks through, it rings), found (the guard opens the case: a bomb, «?!»),
+// excuse (he explains, line by line in a balloon, and ends with the punchline under the highlighter)
 function airport(ctx, v, t0, t, a, dur, C, top) {
-  const k = t - t0, FL = 186;
+  const k = t - t0, FL = 186, ph = v.phase;
   panel(ctx, C, top, a, () => {
     floor(ctx, FL);
-    const alarm = v.phase === 'reveal' || k > 1.7;
+    const alarm = ph !== 'scan' || k > 1.7;
+    const L = v.lines || [], t3 = Math.max(2.4, dur * .66), punch = ph === 'excuse' && k > t3;
     // the guard behind the belt
-    drawSvg(ctx, hero({ x: 214, y: 150, s: .82, who: 'guest', hair: 'cap', face: alarm ? 'shock' : 'calm', arms: v.phase === 'reveal' ? 'up' : 'down', dir: -1 }));
+    drawSvg(ctx, hero({ x: ph === 'scan' ? 214 : 226, y: ph === 'scan' ? 150 : 138, s: .82, who: 'guest', hair: 'cap', face: punch ? 'think' : alarm ? 'shock' : 'calm', arms: ph === 'found' ? 'up' : 'down', dir: -1 }));
     // the belt, a counter in front of the guard
     box(ctx, 148, 128, 92, 10, 2); ink(ctx, 1.2);
     for (let x = 156; x < 240; x += 12) { ctx.beginPath(); ctx.arc(x, 133, 2.2, 0, Math.PI * 2); ctx.stroke(); }
@@ -313,26 +322,37 @@ function airport(ctx, v, t0, t, a, dur, C, top) {
     const AX0 = 84, AX1 = 134;
     box(ctx, AX0, 58, AX1 - AX0, 10, 2);
     box(ctx, AX1 - 8, 58, 8, FL - 58, 2);
-    if (v.phase === 'scan') {
+    if (ph === 'scan') {
       const go = easeInOut(clamp(k / 1.6)), x = lerp(-10, 108, go), st = go < 1 ? Math.sin(k * 9) : 0;
       drawSvg(ctx, hero({ x, y: FL, s: .92, who: 'avg', face: 'smile', arms: 'down', step: st * .9 }));
-      const sx = lerp(250, 190, easeOut(clamp(k / 1.4)));
-      suitcase(ctx, sx, 128, false);
+      suitcase(ctx, lerp(250, 190, easeOut(clamp(k / 1.4))), 128, false);
     } else {
-      drawSvg(ctx, hero({ x: 50, y: FL, s: .92, who: 'avg', face: 'smile', arms: 'read', dir: 1 }));
-      suitcase(ctx, 190, 128, true);
-      bomb(ctx, 192, 112, k);
+      // found: he steps out of the arch to the belt; excuse: he points at the case and explains
+      const go = ph === 'found' ? easeInOut(clamp(k / .9)) : 1, x = lerp(108, 142, go), st = go < 1 ? Math.sin(k * 9) : 0;
+      suitcase(ctx, 200, 128, true);
+      bomb(ctx, 203, 112, k);
+      drawSvg(ctx, hero({ x, y: FL, s: .92, who: 'avg', face: ph === 'excuse' ? 'smile' : 'calm', arms: ph === 'excuse' ? 'point' : 'down', step: st * .9, prop: false }));
     }
     box(ctx, AX0, 58, 8, FL - 58, 2);
-    // the lamp: white, then blinking red with red pen arcs when it rings
-    const on = alarm && Math.floor(k * 4) % 2 === 0;
-    ctx.fillStyle = on ? CT.brk : CT.white; ctx.beginPath(); ctx.arc((AX0 + AX1) / 2, 52, 5, 0, Math.PI * 2); ctx.fill(); ink(ctx, 1.6); ctx.stroke();
-    if (alarm && v.phase === 'scan') drawSvg(ctx, arcs((AX0 + AX1) / 2, 46));
-    if (v.phase === 'reveal') {   // his reasoning, one line at a time, on a card
-      const L = v.lines, p1 = easeOut(prog(k, .5, .4)), p2 = easeOut(prog(k, Math.max(1.6, dur * .45), .4));
-      ctx.globalAlpha = p1; box(ctx, 8, 8, 160, p2 > 0 ? 44 : 26, 4);
-      text(ctx, L[0], 16, 24, { font: unit(ctx, 9.5, 700), color: CT.ink });
-      if (p2 > 0) { ctx.globalAlpha = p2; text(ctx, L[1], 16, 42, { font: unit(ctx, 9.5, 700), color: CT.ink }); }
+    {   // the lamp: white, then blinking red with red pen arcs when it rings
+      const on = alarm && ph !== 'excuse' && Math.floor(k * 4) % 2 === 0;
+      ctx.fillStyle = on ? CT.brk : CT.white; ctx.beginPath(); ctx.arc((AX0 + AX1) / 2, 52, 5, 0, Math.PI * 2); ctx.fill(); ink(ctx, 1.6); ctx.stroke();
+      if (alarm && ph === 'scan') drawSvg(ctx, arcs((AX0 + AX1) / 2, 46));
+    }
+    if (ph === 'found') {   // the guard: «?!»
+      const p = easeOut(prog(k, .9, .3));
+      if (p > 0) { ctx.globalAlpha = p; bubble(ctx, 176, 8, 52, 32, 214, 50); text(ctx, '?!', 202, 32, { font: unit(ctx, 22, 800, F.display), align: 'center', color: CT.brk }); ctx.globalAlpha = 1; }
+    }
+    if (ph === 'excuse') {   // his reasoning in a balloon, one line at a time; the last one is the punchline
+      const p1 = easeOut(prog(k, .2, .3)), p2 = easeOut(prog(k, Math.max(1.4, dur * .44), .3)), p3 = easeOut(prog(k, t3, .3));
+      ctx.globalAlpha = p1; bubble(ctx, 8, 8, 196, 70, 136, 92);
+      text(ctx, L[0], 18, 28, { font: unit(ctx, 10, 700), color: CT.ink });
+      ctx.globalAlpha = p2; text(ctx, L[1], 18, 47, { font: unit(ctx, 10, 700), color: CT.ink });
+      if (p3 > 0) {
+        ctx.globalAlpha = p3; ctx.font = unit(ctx, 11, 800, F.display);
+        drawSvg(ctx, marker(14, 56, ctx.measureText(L[2]).width + 8, 14));
+        text(ctx, L[2], 18, 67, { font: unit(ctx, 11, 800, F.display), color: CT.ink });
+      }
       ctx.globalAlpha = 1;
     }
   });
