@@ -190,82 +190,100 @@ function pond(ctx, v, t0, t, a, dur, C, top) {
   ctx.restore();
 }
 
-// ---- pilots: 4,063 pilots as a field of figures, then ten measurements, each leaving fewer «average on all so far».
-// Schematic: the survey did not publish the count left after each step here, so no counts until the final zero.
-function pilot(ctx, x, y, s) {
-  ctx.beginPath(); ctx.arc(x, y - 15 * s, 6 * s, 0, 7); ctx.fill();
-  rrect(ctx, x - 7 * s, y - 8 * s, 14 * s, 15 * s, 4 * s); ctx.fill();
-}
+// ---- pilots, in two scenes. Without filter: the pilots queue up to the height board, each a different height, and Mr
+// Average writes them down. With filter: ten measurements go by and at each one more pilots stop being «average on
+// all so far» and go grey. Schematic: the survey did not publish the count left after each step, so no counts
+// until the final zero.
+const HEIGHTS = [.84, .7, .78, .66, .81, .73, .86, .69];
 function pilots(ctx, v, t0, t, a, dur, C, top) {
-  const cols = 22, rows = 17, n = cols * rows, gx = 40, gy = 44, x0 = (W - (cols - 1) * gx) / 2, y0 = top + 120;
-  const R = rng(1950), keep = Array.from({ length: n }, () => R());
-  const steps = v.filter ? 10 : 0;
-  const k = v.filter ? Math.floor(clamp((t - t0 - .3) / Math.max(.5, dur * .75 / 10), 0, 10)) : 0;
-  // survival after step j: a figure stays lit while its random rank clears every step so far; none survive step 10
-  const alive = i => k < 10 && keep[i] > 1 - .6 ** k;
-  ctx.save(); ctx.globalAlpha = a;
-  for (let i = 0; i < n; i++) {
-    const p = easeOut(prog(t, t0 + (i % cols) * .012 + Math.floor(i / cols) * .02, .4));
-    if (p <= 0) continue;
-    ctx.fillStyle = alive(i) ? '#2B6CB0' : C.line;
-    pilot(ctx, x0 + (i % cols) * gx, y0 + Math.floor(i / cols) * gy, .95 * p);
-  }
-  ctx.restore();
-  const yb = y0 + rows * gy + 20;
-  if (!v.filter) {
-    text(ctx, v.count, W / 2, yb + 50, { font: `800 72px ${F.display}`, align: 'center', color: C.ink, alpha: a * easeOut(prog(t, t0 + .8, .6)) });
-    text(ctx, v.note, W / 2, yb + 110, { font: `500 30px ${F.mono}`, align: 'center', color: C.muted, alpha: a * easeOut(prog(t, t0 + 1.2, .6)) });
-    return;
-  }
-  // ten measurement ticks, then the zero
-  for (let j = 0; j < steps; j++) {
-    const on = j < k, cx = W / 2 + (j - 4.5) * 84;
-    ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = on ? C.accent : C.line;
-    ctx.beginPath(); ctx.arc(cx, yb + 30, 30, 0, 7); ctx.fill(); ctx.restore();
-    text(ctx, String(j + 1), cx, yb + 42, { font: `700 30px ${F.body}`, align: 'center', color: on ? '#fff' : C.muted, alpha: a });
-  }
-  text(ctx, v.ticks, W / 2, yb + 110, { font: `600 32px ${F.body}`, align: 'center', color: C.muted, alpha: a });
-  const z = easeOut(prog(t, t0 + .3 + dur * .78, .5));
-  if (z > 0) {
-    ctx.save(); ctx.globalAlpha = a * z; ctx.fillStyle = C.surface;
-    rrect(ctx, W / 2 - 300, y0 + 150, 600, 380, 40); ctx.fill(); ctx.restore();
-    text(ctx, '0', W / 2, y0 + 410, { font: `800 230px ${F.display}`, align: 'center', color: C.accent, alpha: a * z });
-    text(ctx, v.zero, W / 2, y0 + 485, { font: `700 36px ${F.body}`, align: 'center', color: C.ink, alpha: a * z, maxW: 560, lh: 44 });
-  }
-}
-
-// ---- teams: five teams, each finishing somewhere in 6–14 weeks (10 on average); finish dots shuffle to show
-// the spread. Hint mode flags the launch: it waits for the dot furthest right. Never computes the chance.
-function teams(ctx, v, t0, t, a, dur, C, top) {
-  const x0 = 300, x1 = 990, wk = w => x0 + (w - 6) / 8 * (x1 - x0), rowH = 118, y0 = top + 40;
-  const tick = Math.floor((t - t0) * 2.2);
-  const fin = [0, 1, 2, 3, 4].map(i => { const R = rng(97 + i * 131 + tick * 7); return 6 + 8 * R(); });
-  const late = fin.indexOf(Math.max(...fin));
-  ctx.save(); ctx.globalAlpha = a;
-  fin.forEach((w, i) => {
-    const y = y0 + i * rowH, p = easeOut(prog(t, t0 + .2 + i * .15, .5));
-    text(ctx, `${v.team} ${i + 1}`, 80, y + 14, { font: `700 34px ${F.body}`, color: C.ink, alpha: p });
-    ctx.fillStyle = C.surface; rrect(ctx, x0, y - 22, (x1 - x0) * p, 44, 22); ctx.fill();
-    ctx.strokeStyle = C.line; ctx.lineWidth = 2; rrect(ctx, x0, y - 22, (x1 - x0) * p, 44, 22); ctx.stroke();
-    ctx.fillStyle = C.muted; ctx.fillRect(wk(10) - 2, y - 30, 4, 60);
-    if (p < 1) return;
-    const hl = v.hint && i === late;
-    ctx.fillStyle = hl ? C.accent : '#2B6CB0';
-    ctx.beginPath(); ctx.arc(wk(w), y, hl ? 22 : 17, 0, 7); ctx.fill();
+  const k = t - t0;
+  if (!v.filter) return panel(ctx, C, top, a, () => {
+    const FL = 190, BX = 92, GAP = 46, T = 1.3;                 // floor, board, distance in the queue, seconds per pilot
+    const n = Math.floor(k / T), u = k / T - n, move = easeInOut(clamp((u - .6) / .4)), q = n + move;
+    floor(ctx, FL);
+    box(ctx, BX - 11, 78, 22, FL - 78, 2); ctx.fillStyle = CT.shade; ctx.fillRect(BX + 5, 79.5, 4.5, FL - 81);
+    ink(ctx, 1); for (let y = 84, i = 0; y < FL - 4; y += 6, i++) { ctx.beginPath(); ctx.moveTo(BX - 10, y); ctx.lineTo(BX - (i % 5 ? 6 : 1), y); ctx.stroke(); }
+    for (let i = Math.max(0, n - 2); i < n + 6; i++) {
+      const s = HEIGHTS[i % HEIGHTS.length], x = BX + (i - q) * GAP, walking = move > 0 && move < 1;
+      drawSvg(ctx, hero({ x, y: FL, s, who: 'guest', hair: 'pilot', face: i === n && !walking ? 'smile' : 'calm', dir: -1, step: walking ? Math.sin(u * T * 13 + i) : 0 }));
+      if (i === n && u < .6) {                                  // the slider comes down on the head
+        const p = easeOut(prog(u, .08, .2)), y = lerp(82, FL - 105.5 * s, p);
+        drawSvg(ctx, marker(BX - 25, y - 3.5, 50, 6)); ink(ctx, 2); ctx.beginPath(); ctx.moveTo(BX - 24, y); ctx.lineTo(BX + 24, y); ctx.stroke();
+      }
+    }
+    drawSvg(ctx, hero({ x: 34, y: FL + 10, s: .98, who: 'avg', arms: 'read', face: u < .6 ? 'smile' : 'calm', dir: 1 }));
+    const p = easeOut(prog(k, .8, .5));
+    ctx.save(); ctx.globalAlpha *= p; ctx.font = unit(ctx, 18, 800, F.display);
+    const cw = ctx.measureText(v.count).width; drawSvg(ctx, marker(PW / 2 - cw / 2 - 5, 19, cw + 10, 21)); ctx.restore();
+    text(ctx, v.count, PW / 2, 36, { font: unit(ctx, 18, 800, F.display), align: 'center', color: CT.ink, alpha: p });
+    text(ctx, v.note, PW / 2, 54, { font: unit(ctx, 8.5, 600), align: 'center', color: '#586079', alpha: p });
   });
-  const yb = y0 + 5 * rowH - 30;
-  [6, 8, 10, 12, 14].forEach(w => text(ctx, String(w), wk(w), yb + 20, { font: `600 30px ${F.mono}`, align: 'center', color: w === 10 ? C.ink : C.muted }));
-  text(ctx, v.axis, (x0 + x1) / 2, yb + 70, { font: `600 30px ${F.body}`, align: 'center', color: C.muted });
-  text(ctx, v.avg, wk(10), y0 - 50, { font: `700 30px ${F.body}`, align: 'center', color: C.ink });
-  if (v.hint) {
-    const x = wk(fin[late]), p = easeOut(prog(t, t0 + 1, .5));
-    ctx.globalAlpha = a * p; ctx.strokeStyle = C.accent; ctx.lineWidth = 5; ctx.setLineDash([14, 10]);
-    ctx.beginPath(); ctx.moveTo(x, y0 - 30); ctx.lineTo(x, yb - 20); ctx.stroke(); ctx.setLineDash([]);
-    text(ctx, v.launch, Math.min(x, 930), yb + 130, { font: `800 38px ${F.display}`, align: 'center', color: C.accent, alpha: 1 });
-  }
-  ctx.restore();
+  const COLS = 7, ROWS = 5, N = COLS * ROWS, R = rng(1950), keep = Array.from({ length: N }, () => R());
+  const j = Math.floor(clamp((k - .3) / (dur * .075), 0, 10)), alive = i => j < 10 && keep[i] > 1 - .7 ** j;
+  const z = easeOut(prog(k, .3 + dur * .78, .4));
+  panel(ctx, C, top, a, () => {
+    floor(ctx, 190);
+    for (let i = 0; i < N; i++) {
+      const p = easeOut(prog(k, i * .012, .25)), on = alive(i); if (p <= 0) continue;
+      head(ctx, 21 + (i % COLS) * 22, 26 + Math.floor(i / COLS) * 23, .5 * p, { who: 'guest', hair: 'pilot', face: 'calm', ...(on ? {} : { ink: CT.gone, fill: TINT }) });
+    }
+    for (let i = 0; i < 10; i++) {                              // ten measurements, ticked one by one
+      const x = 17 + i * 14.4, on = i < j;
+      if (i === j - 1 && z <= 0) drawSvg(ctx, marker(x - 7, 139, 14, 16));
+      text(ctx, String(i + 1), x, 151, { font: unit(ctx, 9, 800, F.display), align: 'center', color: on ? CT.ink : CT.gone });
+    }
+    text(ctx, v.ticks, 82, 170, { font: unit(ctx, 9, 600), align: 'center', color: '#586079' });
+    drawSvg(ctx, hero({ x: 202, y: 200, s: 1, who: 'avg', arms: z > 0 ? 'up' : j > 5 ? 'chin' : 'read', face: z > 0 ? 'shock' : j > 5 ? 'think' : 'smile', dir: -1 }));
+    if (z > 0) {
+      ctx.save(); ctx.globalAlpha *= z; box(ctx, 26, 30, 122, 88, 5);
+      text(ctx, '0', 87, 82, { font: unit(ctx, 44, 800, F.display), align: 'center', color: CT.ink });
+      text(ctx, v.zero, 87, 97, { font: unit(ctx, 8.5, 700), align: 'center', color: CT.ink, maxW: 108, lh: 10.5 });
+      ctx.strokeStyle = CT.brk; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(66, 87); ctx.quadraticCurveTo(87, 90, 66 + 42 * z, 86); ctx.stroke();
+      drawSvg(ctx, arcs(202, 88)); ctx.restore();
+    }
+  });
+}
+// a hero's head alone, centre (x, y): the same drawing, cut at the neck
+function head(ctx, x, y, s, o) {
+  ctx.save(); ctx.beginPath(); ctx.rect(x - 34 * s, y - 32 * s, 68 * s, 48.8 * s); ctx.clip();
+  drawSvg(ctx, hero({ x, y: y + 82 * s, s, ...o })); ctx.restore();
 }
 
+// ---- teams: five teams on five tracks, each finishing somewhere in 6–14 weeks (10 on average); they shuffle to show
+// the spread. Hint mode flags the launch: it waits for the one furthest right. Never computes the chance.
+const CREW = [{ who: 'guest', hair: 'curly' }, { who: 'guest', hair: 'beard' }, { who: 'nb' }, { who: 'guest', hair: 'flat' }, { who: 'guest', hair: 'cap' }];
+function teams(ctx, v, t0, t, a, dur, C, top) {
+  const k = t - t0, x0 = 66, x1 = 224, wk = w => x0 + (w - 6) / 8 * (x1 - x0), y0 = 42, rowH = 27;
+  const T = v.hint ? 1.5 : 1.1, n = Math.floor(k / T), u = easeInOut(clamp((k / T - n) / .4));
+  const fin = (i, m) => { const R = rng(97 + i * 131 + m * 7); return 6 + 8 * R(); };
+  const at = CREW.map((_, i) => n ? lerp(fin(i, n - 1), fin(i, n), u) : lerp(6, fin(i, 0), u));
+  const late = at.indexOf(Math.max(...at));
+  panel(ctx, C, top, a, () => {
+    drawSvg(ctx, marker(wk(10) - 38, 10, 76, 13));
+    text(ctx, v.avg, wk(10), 20, { font: unit(ctx, 9, 700), align: 'center', color: CT.ink });
+    at.forEach((w, i) => {
+      const y = y0 + i * rowH, p = easeOut(prog(k, i * .1, .35)); if (p <= 0) return;
+      text(ctx, `${v.team} ${i + 1}`, 9, y + 3, { font: unit(ctx, 8.5, 700), color: CT.ink, alpha: p });
+      box(ctx, x0, y - 3, (x1 - x0) * p, 6, 3, CT.white, 1.4);
+      ctx.fillStyle = CT.back; ctx.fillRect(x0 + 1.5, y - 2.2, Math.max(0, wk(w) - x0 - 2), 4.4);
+    });
+    ink(ctx, 1.6); ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(wk(10), 25); ctx.lineTo(wk(10), 163); ctx.stroke(); ctx.setLineDash([]);
+    const p = v.hint ? easeOut(prog(k, 1, .5)) : 0, lx = wk(at[late]);
+    if (p > 0) {                                                // the launch: a red line at the last team
+      ctx.strokeStyle = CT.brk; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(lx, 28); ctx.lineTo(lx, 28 + 135 * p); ctx.stroke();
+      text(ctx, v.launch, Math.min(lx, 212), 173, { font: unit(ctx, 9.5, 800, F.display), align: 'center', color: CT.brk, alpha: p });
+    }
+    at.forEach((w, i) => {
+      if (k < i * .1) return;
+      const last = p > 0 && i === late;
+      head(ctx, wk(w), y0 + i * rowH - 1, .56, { ...CREW[i], prop: false, face: last ? 'shock' : 'smile' });
+    });
+    [6, 8, 10, 12, 14].forEach(w => text(ctx, String(w), wk(w), 187, { font: unit(ctx, 9, 800, F.display), align: 'center', color: w === 10 ? CT.ink : '#586079' }));
+    text(ctx, v.axis, (x0 + x1) / 2, 200, { font: unit(ctx, 9, 600), align: 'center', color: '#586079' });
+  });
+}
 
 // ---- the cartoon panel every sketch scene sits in: 240×210 units on the short's tint with the millimetre grid
 function panel(ctx, C, top, a, draw) {

@@ -38,7 +38,7 @@ const avg = [
 ].map(([o, c]) => pose({ who: 'avg', ...o }, c)).join('');
 const nb = [[{ face: 'calm' }, 'Дивиться збоку'], [{ face: 'think', arms: 'chin' }, 'Підозрює'], [{ face: 'shock', arms: 'up' }, 'Реагує за глядача']]
   .map(([o, c]) => pose({ who: 'nb', ...o }, c, T.rope)).join('');
-const guests = [['cap', 'Охоронець'], ['curly', 'Кучерявий'], ['beard', 'З вусами'], ['flat', 'З чубчиком']]
+const guests = [['cap', 'Охоронець'], ['curly', 'Кучерявий'], ['beard', 'З вусами'], ['flat', 'З чубчиком'], ['pilot', 'Пілот']]
   .map(([h, c]) => pose({ who: 'guest', hair: h, face: 'calm' }, c, T.bar)).join('');
 
 // ---- one frame to scale: 1080×1920 at 1/4
@@ -121,7 +121,7 @@ nav a{flex:none;color:inherit;text-decoration:none;font-weight:600;padding:10px 
 .poses{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(30%,150px),1fr));gap:12px}
 .poses svg,.pair svg,.tally svg{border:2px solid #141a30;border-radius:10px}figcaption{font-size:14px;font-weight:600;margin-top:6px}
 .who{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;margin-top:36px}.who h3,.first h3{font-size:22px;margin-bottom:6px}.who p,.first p{margin-bottom:16px}
-.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.pal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.g4{grid-template-columns:repeat(5,minmax(0,1fr))}.pal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
 .pal i{display:block;height:92px;border-radius:10px;border:2px solid #141a30;margin-bottom:8px}.pal b{margin-right:8px}.pal span{display:block;color:var(--mut);font-size:15px}
 .tints{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(46%,150px),1fr));margin-top:32px;border:2px solid #141a30;border-radius:10px;overflow:hidden}
 .tints li{padding:26px 14px 12px;color:#141a30}.tints b,.tints code{display:block}
@@ -135,7 +135,7 @@ nav a{flex:none;color:inherit;text-decoration:none;font-weight:600;padding:10px 
 table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top;padding:12px 16px 12px 0;border-bottom:1px solid var(--line)}th{font-size:14px;color:var(--mut)}td:first-child{font-weight:700}
 .check li{padding:12px 0 12px 38px;border-bottom:1px solid var(--line);position:relative}.check li::before{content:"";position:absolute;left:4px;top:16px;width:18px;height:18px;border:2px solid var(--ink);border-radius:4px}
 .end{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,64px)}.end h2{margin-bottom:16px}
-@media(max-width:1100px){.series{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:760px){.pal{grid-template-columns:repeat(2,minmax(0,1fr))}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.who,.frame,.do,.end{grid-template-columns:minmax(0,1fr)}.frame>svg{max-width:300px}.strip{grid-template-columns:repeat(2,minmax(0,1fr))}.tally{gap:6px}}
+@media(max-width:1100px){.series{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:760px){.pal{grid-template-columns:repeat(2,minmax(0,1fr))}.g4{grid-template-columns:repeat(3,minmax(0,1fr))}.who,.frame,.do,.end{grid-template-columns:minmax(0,1fr)}.frame>svg{max-width:300px}.strip{grid-template-columns:repeat(2,minmax(0,1fr))}.tally{gap:6px}}
 @media(max-width:600px){table{font-size:15px}.stack thead{display:none}.stack tr{display:block;padding:10px 0;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}}
 </style></head><body>
 <header><div class="w"><h1>Playbook відео Math Paradoxes</h1><p class="lead">Зошит у клітинку, чорнильний контур, жовтий маркер і герой, який вірить одному числу. Тут зібрано, як ми малюємо й розповідаємо короткі відео, щоб кожне було впізнаване, а відповідь лишалась на сайті.</p></div>${cast}</header>
@@ -174,6 +174,6 @@ table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:t
 <table class="stack" style="margin-top:12px"><thead><tr><th>Родина</th><th>Предмет</th></tr></thead><tbody>${rows([['Умовна ймовірність', 'Двері та конверт'], ['Комбінаторика й шанси', 'Монета й кубик'], ['Статистика й упередження', 'Табличка із середнім і планшет'], ['Ігри та стратегії', 'Гральні карти й торг'], ['Логіка й кмітливість', 'Мотузка й ваги'], ['Для співбесід', 'Ліхтарик і яйце']])}</tbody></table></div></section>
 
 <section id="check" class="alt"><div class="w end"><div><h2>Перед публікацією</h2><ul class="check"><li>Відповіді немає ні в тексті, ні в кольорі, ні на обкладинці</li><li>Числа перевірені кодом, справжній випадок має джерело</li><li>Без звуку зрозуміло, що сталося й чому смішно</li><li>Кожну сцену переглянуто стоп-кадрами обома мовами</li><li>На мініатюрі 160 px першим видно акцент</li><li>Тривалість 35–55 с</li><li>Голос із бібліотеки: Максим українською, Lowell англійською</li><li>Дмитро послухав наголоси</li><li>Ролик має номер у <code>reels.json</code> і підписи в <code>captions.json</code></li></ul></div>
-<div><h2>Що ще не за playbook</h2><ul class="nums"><li><b>Довжина</b>Українські версії: «Брід» 60 с, «Своя бомба» 61 с, «Троє в барі» 53 с. Два перші довші за норму.</li><li><b>Другий поверх «Броду»</b>Пілоти й команди намальовані ще старою графікою, без паперу й контуру.</li><li><b>Кінцевий кадр</b>Знаку з трьома дверима в ньому поки немає, лише питання й адреса.</li></ul><p style="margin-top:20px;color:var(--mut)">Героїв на цій сторінці малює той самий код, що й у роликах: <code>video/style/cartoon.mjs</code>. Генеративного AI в кадрах немає.</p></div></div></section>
+<div><h2>Що ще не за playbook</h2><ul class="nums"><li><b>Довжина</b>Українські версії: «Брід» 60 с, «Своя бомба» 61 с, «Троє в барі» 53 с. Два перші довші за норму.</li><li><b>Кінцевий кадр</b>Знаку з трьома дверима в ньому поки немає, лише питання й адреса.</li></ul><p style="margin-top:20px;color:var(--mut)">Героїв на цій сторінці малює той самий код, що й у роликах: <code>video/style/cartoon.mjs</code>. Генеративного AI в кадрах немає.</p></div></div></section>
 </body></html>`;
 writeFileSync(new URL('./playbook/index.html', import.meta.url), page);

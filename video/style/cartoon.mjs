@@ -39,7 +39,7 @@ export const arcs = (cx, cy, c = P.brk) => [14, 23, 32].map((r, i) =>
 // One hero. x = centre, y = feet, s = scale, dir = 1 faces right. face: calm | smile | shock | think
 // who: 'avg' (Mr Average: round glasses, comb-over, tie, clipboard; always white, no colour of his own)
 //      'nb'  (the neighbour: bun, teal scarf, mug)
-//      'guest' (anyone else in a sketch: no colour, no prop; hair: curly | beard | cap | flat, so a few read apart)
+//      'guest' (anyone else in a sketch: no colour, no prop; hair: curly | beard | cap | flat | pilot, so a few read apart)
 // Drawn in the manner of the eSputnik «line comic» covers (2019–2022): one thin even line, body and limbs as a single soft
 // silhouette, hands with fingers, dash eyes, a hook nose, a few loose hairs, clothes in one pale blue.
 // The silhouette trick: first every part of a layer in ink, then every part in its fill, so no seams show at the joints.
@@ -78,7 +78,7 @@ export function hero(o) {
   }[arms];
   const held = who === 'nb' && prop ? 1 : -1;          // the hand with the mug
   const HAND = { down: ['rest', 'rest'], read: ['fist', 'fist'], point: ['fist', 'point'], up: ['open', 'open'], chin: ['open', 'fist'] }[arms];
-  const shirt = who === 'guest' && hair === 'cap' ? cloth : fill;             // the guard's uniform shirt is blue
+  const shirt = who === 'guest' && (hair === 'cap' || hair === 'pilot') ? cloth : fill;             // the guard's uniform shirt is blue
   const arm = i => [limb(A[i], 6.6), ...hand(A[i], i === held ? 'fist' : HAND[i])].map((k, j) => (j ? k : { ...k, c: shirt }));
   const cuff = i => {                                                         // the edge of the sleeve
     const [, e, w] = A[i], L = Math.hypot(w[0] - e[0], w[1] - e[1]), [nx, ny] = [-(w[1] - e[1]) / L, (w[0] - e[0]) / L], c = mix(e, w, .86);
@@ -119,7 +119,8 @@ export function hero(o) {
   if (who === 'avg') {   // collar and tie: Mr Average has no colour of his own
     g += line('M-5.4,-63.4 L-1,-57.6 L2,-62 L5.4,-57.6 L8,-63', lw * .9) + area('M0.2,-60.6 L4,-60.6 L3.4,-56.6 L0.8,-56.6 Z', fill, lw * .9) + area('M0.8,-56.6 L3.4,-56.6 L6,-39 L2.6,-35 L-0.8,-39 Z', fill, lw * .9);
   } else if (who === 'guest') {
-    if (hair === 'cap') g += line('M-5,-63 L0.5,-56.6 L6,-63', lw * .9) + line('M0.5,-56.6 L0.5,-28', lw * .8) + line('M5,-50 L10.4,-50 L10.4,-44.6 L5,-44.6 Z', lw * .8);
+    if (hair === 'pilot') g += area('M-8,-63 L-10,-55 L0.5,-52 L11,-55 L9,-63 L0.5,-56 Z', fill, lw * .9) + line('M0.5,-52 L0.5,-28', lw * .8);
+    else if (hair === 'cap') g += line('M-5,-63 L0.5,-56.6 L6,-63', lw * .9) + line('M0.5,-56.6 L0.5,-28', lw * .8) + line('M5,-50 L10.4,-50 L10.4,-44.6 L5,-44.6 Z', lw * .8);
     else if (hair === 'beard') g += line('M-5,-63 L0.5,-46 L6,-63', lw * .9) + [-40, -34].map(v => dot(0.8, v, .5, ink, lw * .5)).join('');
     else g += line('M-6,-62.6 Q0.5,-55.6 7,-62.6', lw * .9);
   }
@@ -147,6 +148,9 @@ export function hero(o) {
     g += area('M-16.4,-82 C-19,-96 -10,-102.4 1,-102 C12,-101.6 19.6,-95 18.4,-86.4 L14.6,-90.4 L11,-87 L7,-91 L3,-87.4 L-1.4,-91 L-5.4,-86.6 L-10,-89.4 Z', cloth);
   } else if (hair === 'beard') {
     g += line('M-10,-95.4 Q-12,-101 -8,-104') + line('M-6.6,-97.4 Q-7,-102.6 -3,-105') + line('M-2.6,-98.6 Q-2,-103 2,-104.6');
+  } else if (hair === 'pilot') {   // a leather helmet over the ear, goggles pushed up
+    g += area('M-9,-66 C-21,-73 -22,-101 -3,-103 C11,-104.4 20.4,-97 18.4,-88 Q8,-92.4 -3,-89 Q-7,-78 -4.6,-67 Q-6.6,-65 -9,-66 Z', cloth) + line('M-17.4,-90 Q-8,-97 0,-97', lw * .9)
+      + dot(3.4, -96, 4.8, fill) + dot(13.4, -95, 4.4, fill);
   } else if (hair === 'cap') {
     g += area('M-16.4,-87 C-19,-99.6 -9,-106 2,-105.4 C13,-105 19.6,-99 17.6,-89 Q1,-92.6 -16.4,-87 Z', cloth) + area('M3,-93.4 Q18,-97.4 29,-90.4 Q18,-88.6 8.6,-89.6 Q4,-90.2 3,-93.4 Z', fill)
       + area('M-0.6,-101 L5,-101 L5,-95.6 L2.2,-93.6 L-0.6,-95.6 Z', real ? P.focus : fill, lw * .8);
