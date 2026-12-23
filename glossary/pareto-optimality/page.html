@@ -1,0 +1,261 @@
+<style>
+/* Layout: glossary article in three layers: three ways to split 100 coins (guess first) and a swap game with six
+   things, two friends and a map of all 64 splits (plain words); the definition, the prisoner's dilemma table and where
+   it shows up (rigorous); the formula, points no weighting finds, a better average and history (deeper).
+   Swap game, checked in Python: 64 splits, 9 on the frontier, (8,23) and (16,18) not found by any weights. */
+:root { --tint: #E6F0E4; }
+:root:not([data-lang="en"]) .en, :root[data-lang="en"] .uk { display: none !important; }
+* { box-sizing: border-box; }
+body { margin: 0; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 1200px; margin: 0 auto; }
+h1, h2, h3, p, ul { margin: 0; }
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.lang { display: inline-flex; }
+.lang a { text-decoration: none; }
+.crumbs { font-size: .9rem; color: var(--muted); margin-top: 16px; }
+.ex { font-variant-numeric: tabular-nums; background: var(--paper); border-radius: 10px; padding: 10px 12px; font-size: .95rem; overflow-wrap: anywhere; }
+.pay { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pay.two { grid-template-columns: repeat(2, 1fr); }
+.pay div { background: var(--paper); border-radius: 10px; padding: 10px 12px; display: grid; gap: 2px; font-size: .9rem; align-content: start; }
+.pay b { font-size: 1.05rem; }
+.after { display: grid; gap: 14px; }
+.after[hidden] { display: none; }
+.after .big { font-size: 1.25rem; font-weight: 800; }
+.after .big em { color: var(--signal); font-style: normal; }
+.swap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.swap > div { display: grid; gap: 14px; min-width: 0; }
+.things { display: grid; gap: 6px; }
+.things button { font: inherit; font-size: .92rem; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; text-align: left; background: var(--paper); color: var(--ink); border: 1.5px solid var(--line); border-radius: 12px; padding: 9px 12px; cursor: pointer; font-variant-numeric: tabular-nums; }
+.things button:hover { border-color: var(--ink); }
+.things small { color: var(--muted); display: block; font-size: .8rem; }
+.things .who { font-weight: 700; border-radius: 999px; padding: 4px 10px; font-size: .82rem; border: 1.5px solid var(--ink); }
+.things .who.o { background: var(--ink); color: #fff; }
+.joy { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.joy div { background: var(--paper); border-radius: 12px; padding: 10px 12px; }
+.joy b { font-size: 1.6rem; font-variant-numeric: tabular-nums; display: block; }
+#s-go:disabled { opacity: .35; cursor: default; }
+#map { width: 100%; height: auto; display: block; background: var(--paper); border-radius: 14px; }
+#map text { font-size: 12px; fill: var(--muted); }
+@media (max-width: 760px) { .swap { grid-template-columns: 1fr; } }
+@media (max-width: 520px) { .pay, .pay.two { grid-template-columns: 1fr; } }
+footer { margin-top: 56px; padding-block: 24px 48px; color: var(--muted); font-size: .88rem; }
+</style>
+
+<div class="wrap">
+  <div class="topbar">
+    <a class="brand" href="{{HOME}}">{{BRAND}}</a>
+    <nav class="lang" id="lang" aria-label="Мова / Language">
+      <a href="#uk" hreflang="uk" lang="uk" data-l="uk">UA</a>
+      <a href="#en" hreflang="en" lang="en" data-l="en">EN</a>
+    </nav>
+  </div>
+  <p class="crumbs"><a href="{{GLOSSARY}}"><span class="uk">Словник</span><span class="en">Glossary</span></a> / <span class="uk">Оптимальність за Парето</span><span class="en">Pareto optimality</span></p>
+
+  <header class="gl-head">
+    <span class="eyebrow"><span class="uk">Словник · оптимальність за Парето</span><span class="en">Glossary · Pareto optimality</span></span>
+    <h1><span class="uk">Одному все, другому нічого. І це оптимально?</span><span class="en">One gets everything, the other nothing. And that's optimal?</span></h1>
+    <p class="lead uk">Слово «оптимально» звучить як похвала: краще вже нікуди. Економісти часто мають на увазі дещо скромніше: нікому не можна зробити краще, не зробивши комусь гірше. Це корисна перевірка, бо вона показує, чи не лишилося на столі нічийної користі. Але про справедливість вона не каже нічого.</p>
+    <p class="lead en">"Optimal" sounds like praise: it can't get any better. Economists often mean something more modest: nobody can be made better off without making someone worse off. It is a useful test, because it shows whether any benefit is left lying on the table. But it says nothing about fairness.</p>
+  </header>
+
+  <section class="gl-layers">
+  <div class="mp-layer" data-layer="easy">
+  <section class="gl-sec" id="coins">
+    <h2><span class="uk">100 монет на двох</span><span class="en">100 coins for two</span></h2>
+    <p class="uk">Оля й Тарас знайшли 100 монет. Кожен радіє кожній своїй монеті, а чужі його не цікавлять. Ось три способи поділити знахідку.</p>
+    <p class="en">Olia and Taras found 100 coins. Each is glad of every coin they get and doesn't care about the other's. Here are three ways to split the find.</p>
+    <div class="gl-panel">
+      <div class="pay">
+        <div><b><span class="uk">Порівну</span><span class="en">Equally</span></b><span class="uk">Олі 50, Тарасові 50</span><span class="en">50 to Olia, 50 to Taras</span></div>
+        <div><b><span class="uk">Усе одному</span><span class="en">All to one</span></b><span class="uk">Олі 100, Тарасові 0</span><span class="en">100 to Olia, 0 to Taras</span></div>
+        <div><b><span class="uk">Порівну, але не все</span><span class="en">Equally, but not all</span></b><span class="uk">кожному по 40, ще 20 лишилися на столі</span><span class="en">40 each, and 20 left on the table</span></div>
+      </div>
+      <p><b><span class="uk">Який із поділів не оптимальний за Парето?</span><span class="en">Which split is not Pareto optimal?</span></b></p>
+      <div class="gl-btns" role="group" aria-label="Ваш варіант" data-aria-en="Your guess">
+        <button type="button" class="btn ghost" data-g="0"><span class="uk">Порівну</span><span class="en">Equally</span></button>
+        <button type="button" class="btn ghost" data-g="1"><span class="uk">Усе одному</span><span class="en">All to one</span></button>
+        <button type="button" class="btn ghost" data-g="2"><span class="uk">Порівну, але не все</span><span class="en">Equally, but not all</span></button>
+      </div>
+      <div class="after" id="coins-after" hidden>
+        <p id="coins-msg" aria-live="polite"></p>
+        <p class="big"><span class="uk">Не оптимальний лише <em>третій</em>: 20 монет нічиї.</span><span class="en">Only the <em>third</em> isn't: 20 coins belong to nobody.</span></p>
+        <p class="uk">Ці 20 монет можна віддати будь-кому, і нікому не стане гірше. Отже, поділ можна поліпшити задарма. А от коли все в Олі, дати щось Тарасові можна, лише забравши в неї. Їй стане гірше, тому поділ «усе одному» оптимальний за Парето. Порівну теж оптимальний.</p>
+        <p class="en">Those 20 coins could go to anyone, and nobody would be worse off. So the split can be improved for free. But when Olia has everything, you can give Taras something only by taking it from her. She would be worse off, so "all to one" is Pareto optimal. The equal split is optimal too.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="gl-sec" id="swap">
+    <h2><span class="uk">Обмін, від якого нікому не гірше</span><span class="en">A swap that hurts nobody</span></h2>
+    <p class="uk">Тепер ділять шість речей, і смаки в друзів різні. Число показує, скільки радості річ дає кожному. Зараз у кожного по три речі, але майже все потрапило не до тих рук. Натискайте на речі, щоб передати їх, або просіть обмін, після якого нікому не гірше, а комусь краще. Знайдіть поділ, який уже не поліпшити.</p>
+    <p class="en">Now they are splitting six things, and the friends' tastes differ. The numbers show how much joy each thing gives each of them. Right now each has three things, but almost everything is in the wrong hands. Tap a thing to hand it over, or ask for a swap that leaves nobody worse off and someone better off. Find a split that can't be improved any more.</p>
+    <div class="gl-panel">
+      <div class="swap">
+        <div>
+          <div class="things" id="things"></div>
+          <div class="joy">
+            <div><span class="uk">Радість Олі</span><span class="en">Olia's joy</span><b id="jo"></b></div>
+            <div><span class="uk">Радість Тараса</span><span class="en">Taras's joy</span><b id="jt"></b></div>
+          </div>
+        </div>
+        <div>
+          <svg id="map" viewBox="0 0 360 330" role="img" aria-label="Усі 64 поділи: радість Олі праворуч, радість Тараса вгору" data-aria-en="All 64 splits: Olia's joy to the right, Taras's joy upwards"></svg>
+          <p class="gl-note"><span class="uk">Кожна точка — один із 64 поділів. Темні — оптимальні за Парето, велика рожева — ваш. Зафарбований кут праворуч угорі від неї — місце, де обом не гірше.</span><span class="en">Each dot is one of the 64 splits. Dark ones are Pareto optimal, the big pink one is yours. The shaded corner above and to the right of it is where neither is worse off.</span></p>
+        </div>
+      </div>
+      <div class="gl-btns">
+        <button type="button" class="btn" id="s-go"><span class="uk">Обмін без жертв</span><span class="en">A swap that hurts nobody</span></button>
+        <button type="button" class="btn ghost" id="s-all"><span class="uk">Усе Олі</span><span class="en">All to Olia</span></button>
+        <button type="button" class="btn ghost" id="s-reset"><span class="uk">Почати знову</span><span class="en">Start over</span></button>
+      </div>
+      <p id="s-msg" aria-live="polite"></p>
+    </div>
+    <p class="uk">Спробуйте кілька разів: обміни щоразу можуть привести в інше місце. Оптимальних поділів тут дев'ять, і перевірка Парето не каже, який із них обрати. Вона лише відкидає ті, де щось пропадає даремно.</p>
+    <p class="en">Try it a few times: the swaps may end in a different place each time. There are nine optimal splits here, and the Pareto test doesn't say which to choose. It only rules out the ones where something goes to waste.</p>
+  </section>
+  </div>
+
+  <div class="mp-layer" data-layer="strict">
+  <section class="gl-sec">
+    <h2><span class="uk">Що таке оптимальність за Парето</span><span class="en">What Pareto optimality is</span></h2>
+    <p class="uk">Поліпшення за Парето — це зміна, після якої нікому не гірше, а хоча б комусь краще. Стан оптимальний за Парето, якщо жодного такого поліпшення вже немає. Усі оптимальні стани разом утворюють межу Парето: темні точки на карті вище.</p>
+    <p class="en">A Pareto improvement is a change that leaves nobody worse off and at least one person better off. A state is Pareto optimal if no such improvement is left. All the optimal states together form the Pareto frontier: the dark dots on the map above.</p>
+    <ul class="gl-when">
+      <li><b><span class="uk">Не означає «справедливо»</span><span class="en">It doesn't mean fair</span></b><span><span class="uk">«Усе одному» проходить перевірку. Щоб говорити про справедливість, потрібен інший критерій.</span><span class="en">"All to one" passes the test. To talk about fairness you need another criterion.</span></span></li>
+      <li><b><span class="uk">Не означає «кращий за будь-який інший»</span><span class="en">It doesn't beat everything else</span></b><span><span class="uk">Поділ 100 і 0 оптимальний, а 40 і 40 ні. Але перехід від 40 і 40 до 100 і 0 не є поліпшенням: Тарас утрачає 40 монет.</span><span class="en">The 100–0 split is optimal and 40–40 isn't. But moving from 40–40 to 100–0 is no improvement: Taras loses 40 coins.</span></span></li>
+      <li><b><span class="uk">Не означає «найкраще в середньому»</span><span class="en">It isn't the best average</span></b><span><span class="uk">Найбільша сума завжди оптимальна за Парето, але не навпаки. У грі з речами найбільша сума 36, а оптимальні й поділи із сумою 25.</span><span class="en">The largest total is always Pareto optimal, but not the other way round. In the swap game the largest total is 36, yet splits with a total of 25 are optimal too.</span></span></li>
+      <li><b><span class="uk">Не правило 80/20</span><span class="en">It isn't the 80/20 rule</span></b><span><span class="uk">«Принцип Парето» про те, що 20% причин дають 80% наслідків, — інша ідея. Її в 1940-х поширив Джозеф Джуран, спираючись на дані Парето про розподіл землі.</span><span class="en">The "Pareto principle", that 20% of causes give 80% of results, is a different idea. Joseph Juran spread it in the 1940s, building on Pareto's data about land ownership.</span></span></li>
+    </ul>
+  </section>
+
+  <section class="gl-sec">
+    <h2><span class="uk">Дилема в'язня: оптимально все, крім того, що станеться</span><span class="en">The prisoner's dilemma: everything is optimal except what happens</span></h2>
+    <p class="uk">Двоє підозрюваних вирішують, мовчати чи свідчити проти напарника. Числа — роки у в'язниці, тож менше означає краще.</p>
+    <p class="en">Two suspects decide whether to stay silent or testify against the partner. The numbers are years in prison, so less is better.</p>
+    <div class="gl-panel">
+      <div class="pay two">
+        <div><b>1 · 1</b><span class="uk">Обидва мовчать. Оптимально: менше року не отримати, не посадивши другого.</span><span class="en">Both stay silent. Optimal: nobody can get less without harming the other.</span></div>
+        <div><b>0 · 10</b><span class="uk">Перший свідчить, другий мовчить. Оптимально: другому легше, лише якщо першому гірше.</span><span class="en">The first testifies, the second is silent. Optimal: it gets easier for the second only if the first is worse off.</span></div>
+        <div><b>10 · 0</b><span class="uk">Те саме навпаки. Теж оптимально.</span><span class="en">The same the other way round. Optimal too.</span></div>
+        <div><b>5 · 5</b><span class="uk">Обидва свідчать. Єдиний не оптимальний стан: по року було б краще обом.</span><span class="en">Both testify. The only state that is not optimal: a year each would be better for both.</span></div>
+      </div>
+      <p class="uk">Свідчити вигідніше кожному, хоч би що зробив другий, тому рівновага Неша тут одна: 5 · 5. Це саме той стан, який не проходить перевірку Парето. Рівновага відповідає на питання «де гра зупиниться», а Парето — «чи можна було краще для всіх».</p>
+      <p class="en">Testifying pays each of them whatever the other does, so there is one Nash equilibrium: 5 · 5. It is exactly the state that fails the Pareto test. Equilibrium answers "where will the game stop", Pareto answers "could it have been better for everyone".</p>
+    </div>
+  </section>
+
+  <section class="gl-sec">
+    <h2><span class="uk">Де це стає в пригоді</span><span class="en">Where it comes in handy</span></h2>
+    <ul class="gl-when">
+      <li><b><span class="uk">Переговори</span><span class="en">Negotiations</span></b><span><span class="uk">Одному важливіша ціна, другому — строк оплати. Якщо торгуватися лише за ціну, вигідний обом обмін залишиться на столі, як ті 20 монет.</span><span class="en">One side cares more about the price, the other about the payment date. Haggle over the price alone, and a swap that suits both stays on the table, like those 20 coins.</span></span></li>
+      <li><b><span class="uk">Вибір товару</span><span class="en">Choosing a product</span></b><span><span class="uk">Ноутбук, який і дорожчий, і важчий, і повільніший за інший, можна викреслити одразу. Ті, що залишилися, утворюють межу Парето, і далі вирішують уже ваші смаки.</span><span class="en">A laptop that is dearer, heavier and slower than another can be crossed out at once. Those that remain form the Pareto frontier, and from there your own taste decides.</span></span></li>
+      <li><b><span class="uk">Рішення в команді</span><span class="en">Team decisions</span></b><span><span class="uk">Спершу шукайте зміни, від яких нікому не гірше: про них легко домовитися. Коли вони скінчаться, кожна наступна зміна має свою ціну, і чесніше назвати, хто її платить.</span><span class="en">First look for changes that hurt nobody: those are easy to agree on. Once they run out, every further change has a price, and it is more honest to say who pays it.</span></span></li>
+    </ul>
+  </section>
+  </div>
+
+  <div class="mp-layer" data-layer="deep">
+  <section class="gl-sec">
+    <h2><span class="uk">Формула і точки, яких не видно за вагами</span><span class="en">The formula, and points that weights can't see</span></h2>
+    <div class="gl-panel">
+      <p class="ex"><span class="uk">x оптимальний, якщо немає y, для якого u<sub>i</sub>(y) ≥ u<sub>i</sub>(x) для всіх i та u<sub>j</sub>(y) &gt; u<sub>j</sub>(x) хоча б для одного j</span><span class="en">x is optimal if there is no y with u<sub>i</sub>(y) ≥ u<sub>i</sub>(x) for all i and u<sub>j</sub>(y) &gt; u<sub>j</sub>(x) for at least one j</span></p>
+      <p class="uk">Тут u<sub>i</sub> — виграш людини i. Порівнювати радість Олі з радістю Тараса формула не вимагає: кожного порівнюють лише із самим собою. Тому критерій такий обережний і такий неохочий до порад.</p>
+      <p class="en">Here u<sub>i</sub> is person i's payoff. The formula never compares Olia's joy with Taras's: each person is compared only with themselves. That is why the criterion is so cautious and so reluctant to give advice.</p>
+      <p class="uk">Здається, що оптимальні стани можна знайти, зваживши інтереси: взяти w · (радість Олі) + (1 − w) · (радість Тараса) і шукати найбільше. За додатних ваг знайдене справді завжди оптимальне. Але знаходиться не все. У грі з речами поділ із радістю 16 і 18 оптимальний, проте не перемагає за жодних ваг: щоразу виграє або 13 і 22, або 19 і 17, або щось далі. Те саме з поділом 8 і 23. Такі точки лежать у западинах межі.</p>
+      <p class="en">It seems you could find the optimal states by weighing interests: take w · (Olia's joy) + (1 − w) · (Taras's joy) and look for the largest. With positive weights whatever you find is indeed always optimal. But you don't find everything. In the swap game the split with joys 16 and 18 is optimal, yet it wins under no weights at all: either 13 and 22, or 19 and 17, or something further along always beats it. The same goes for the split with 8 and 23. Such points sit in the dents of the frontier.</p>
+    </div>
+  </section>
+
+  <section class="gl-sec">
+    <h2><span class="uk">У середньому краще, а дев'ятьом гірше</span><span class="en">Better on average, worse for nine</span></h2>
+    <div class="gl-panel">
+      <p class="uk">У відділі десятеро людей. Нова система премій дає одному +1000 на місяць, а решті дев'ятьом −50.</p>
+      <p class="en">A department has ten people. A new bonus scheme gives one of them +1000 a month and the other nine −50.</p>
+      <p class="ex">(1000 − 9 · 50) / 10 = +55</p>
+      <p class="uk">Середнє зросло на 55, але це не поліпшення за Парето: дев'ятьом гірше. 1939 року економісти Ніколас Калдор і Джон Гікс запропонували м'якшу перевірку: чи міг би той, хто виграв, відшкодувати втрати всім іншим і лишитися в плюсі? Тут міг би: віддати 450 і мати +550. Слабке місце в слові «міг би». Поки компенсації не заплатили, дев'ятьом людям від неї не легше.</p>
+      <p class="en">The average rose by 55, but it is no Pareto improvement: nine people are worse off. In 1939 the economists Nicholas Kaldor and John Hicks proposed a softer test: could the winner make up everyone else's losses and still come out ahead? Here they could: pay 450 and keep +550. The weak spot is the word "could". Until the compensation is paid, it does the nine no good.</p>
+    </div>
+  </section>
+
+  <section class="gl-sec">
+    <h2><span class="uk">Звідки взялася ідея</span><span class="en">Where the idea came from</span></h2>
+    <ul class="gl-when">
+      <li><b><span class="uk">Інженер, який став економістом</span><span class="en">An engineer turned economist</span></b><span><span class="uk">Вільфредо Парето народився 1848 року в Парижі, вивчився на інженера в Турині, працював на залізниці й керував металургійним заводом. 1893 року він очолив кафедру політичної економії в Лозанні після Леона Вальраса.</span><span class="en">Vilfredo Pareto was born in Paris in 1848, trained as an engineer in Turin, worked for a railway and ran an ironworks. In 1893 he took over the chair of political economy in Lausanne from Léon Walras.</span></span></li>
+      <li><b><span class="uk">1906: підручник</span><span class="en">1906: the textbook</span></b><span><span class="uk">Свою ідею Парето виклав у «Manuale di economia politica». Він говорив про найбільшу «офелімність»: так він назвав задоволення, яке людина отримує від речей.</span><span class="en">Pareto set out the idea in his "Manuale di economia politica". He spoke of the maximum of "ophelimity", his word for the satisfaction a person gets from things.</span></span></li>
+      <li><b><span class="uk">Ринок і Парето</span><span class="en">Markets and Pareto</span></b><span><span class="uk">Перша теорема економіки добробуту каже: рівновага на ринку з досконалою конкуренцією оптимальна за Парето. Але умови суворі: ринки є для всього, усі все знають, а нічиї дії не зачіпають сторонніх. Затори й забруднене повітря останню умову порушують.</span><span class="en">The first theorem of welfare economics says that the equilibrium of a perfectly competitive market is Pareto optimal. But the conditions are strict: there are markets for everything, everyone knows everything, and nobody's actions affect bystanders. Traffic jams and dirty air break the last one.</span></span></li>
+      <li><b><span class="uk">Парето проти свободи</span><span class="en">Pareto against liberty</span></b><span><span class="uk">1970 року Амартія Сен у статті «The Impossibility of a Paretian Liberal» показав: навіть вимога, щоб кожна людина сама вирішувала бодай одну особисту справу, може суперечити вимозі Парето: якщо всі вважають щось кращим, воно й має бути краще.</span><span class="en">In 1970 Amartya Sen, in "The Impossibility of a Paretian Liberal", showed that even asking for each person to decide at least one private matter alone can clash with Pareto's requirement that whatever everyone prefers should count as better.</span></span></li>
+    </ul>
+  </section>
+  </div>
+  </section>
+
+  <!--PROBLEMS-->
+
+  <!--TERMS-->
+
+  <footer>
+    <span class="uk">Математичні парадокси · автор <a href="{{HOME}}#author">Дмитро Кудренко</a></span><span class="en">Math paradoxes · by <a href="{{HOME}}#author">Dmytro Kudrenko</a></span>
+  </footer>
+</div>
+
+<script>
+document.querySelectorAll('#lang a').forEach(a => a.setAttribute('aria-current', a.dataset.l === document.documentElement.dataset.lang));
+(() => {
+  const en = document.documentElement.dataset.lang === 'en', L = (uk, e) => en ? e : uk;
+  const $ = s => document.querySelector(s);
+  if (en) document.querySelectorAll('[data-aria-en]').forEach(x => x.setAttribute('aria-label', x.dataset.ariaEn));
+
+  // 1. three ways to split 100 coins: guess first
+  document.querySelectorAll('[data-g]').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-g]').forEach(x => x.setAttribute('aria-pressed', x === b));
+    $('#coins-after').hidden = false;
+    $('#coins-msg').textContent = [
+      L('Ні, порівну якраз оптимально: щоб додати одному, треба забрати в другого.', 'No, the equal split is optimal: to add to one you must take from the other.'),
+      L('Так підказує почуття справедливості, але Парето про неї не питає.', 'That is what a sense of fairness says, but Pareto doesn\'t ask about it.'),
+      L('Так. Тут є що поліпшити, не зачепивши нікого.', 'Yes. Here there is something to improve without touching anyone.')][+b.dataset.g];
+  }));
+
+  // 2. six things, two friends: every split is a 6-bit mask, bit i set = Olia has thing i
+  const T = [[L('Навушники', 'Headphones'), 8, 2], [L('Книжка', 'Book'), 6, 5], [L('М\'яч', 'Ball'), 5, 1], [L('Квиток у кіно', 'Cinema ticket'), 3, 4], [L('Шоколад', 'Chocolate'), 2, 6], [L('Вазон', 'Potted plant'), 1, 7]];
+  const START = 0b111000;
+  const joy = m => T.reduce((s, t, i) => m >> i & 1 ? [s[0] + t[1], s[1]] : [s[0], s[1] + t[2]], [0, 0]);
+  const J = Array.from({ length: 64 }, (_, m) => joy(m));
+  const better = m => J.map((_, k) => k).filter(k => J[k][0] >= J[m][0] && J[k][1] >= J[m][1] && (J[k][0] > J[m][0] || J[k][1] > J[m][1]));
+  const FRONT = J.map((_, m) => !better(m).length);
+  let cur = START;
+  const X = v => 40 + v * 11.8, Y = v => 290 - v * 10.6;
+  function draw(msg) {
+    const [o, t] = J[cur], b = better(cur);
+    $('#things').innerHTML = '';
+    T.forEach((x, i) => {
+      const mine = cur >> i & 1, el = document.createElement('button');
+      el.type = 'button';
+      el.innerHTML = '<span>' + x[0] + '<small>' + L('Олі ', 'Olia ') + x[1] + ' · ' + L('Тарасові ', 'Taras ') + x[2] + '</small></span><span class="who' + (mine ? ' o' : '') + '">' + (mine ? L('в Олі', 'Olia has it') : L('у Тараса', 'Taras has it')) + '</span>';
+      el.addEventListener('click', () => { cur ^= 1 << i; draw(); $('#things').children[i].focus(); });
+      $('#things').appendChild(el);
+    });
+    $('#jo').textContent = o; $('#jt').textContent = t;
+    let s = '<rect x="' + X(o) + '" y="14" width="' + (346 - X(o)) + '" height="' + (Y(t) - 14) + '" fill="var(--tint)"/>';
+    s += '<path d="M40 14V290H346" fill="none" stroke="var(--line)" stroke-width="1.5"/>';
+    [0, 10, 20].forEach(v => { s += '<text x="' + X(v) + '" y="307" text-anchor="middle">' + v + '</text><text x="32" y="' + (Y(v) + 4) + '" text-anchor="end">' + v + '</text>'; });
+    s += '<text x="346" y="324" text-anchor="end">' + L('радість Олі →', 'Olia\'s joy →') + '</text><text x="8" y="12">' + L('↑ радість Тараса', '↑ Taras\'s joy') + '</text>';
+    J.forEach((p, m) => { if (!FRONT[m]) s += '<circle cx="' + X(p[0]) + '" cy="' + Y(p[1]) + '" r="3.5" fill="var(--muted)" opacity=".45"/>'; });
+    J.forEach((p, m) => { if (FRONT[m]) s += '<circle cx="' + X(p[0]) + '" cy="' + Y(p[1]) + '" r="5" fill="var(--ink)"/>'; });
+    s += '<circle cx="' + X(o) + '" cy="' + Y(t) + '" r="8" fill="var(--signal)" stroke="#fff" stroke-width="2"/>';
+    $('#map').innerHTML = s;
+    $('#s-go').disabled = !b.length;
+    $('#s-msg').textContent = (msg ? msg + ' ' : '') + (b.length
+      ? L('Цей поділ не оптимальний. Поділів, де нікому не гірше, а комусь краще: ' + b.length + '.', 'This split is not optimal. Splits where nobody is worse off and someone is better off: ' + b.length + '.')
+      : L('Цей поділ оптимальний за Парето: будь-яка зміна комусь зашкодить.', 'This split is Pareto optimal: any change will hurt someone.')
+        + (Math.min(o, t) < 8 ? L(' Чи справедливий він, вирішуйте самі.', ' Whether it is fair is for you to decide.') : ''));
+  }
+  $('#s-go').onclick = () => {
+    const b = better(cur), was = J[cur];
+    cur = b[Math.floor(Math.random() * b.length)];
+    draw(L('Було ' + was[0] + ' і ' + was[1] + ', стало ' + J[cur][0] + ' і ' + J[cur][1] + '.', 'It was ' + was[0] + ' and ' + was[1] + ', now it is ' + J[cur][0] + ' and ' + J[cur][1] + '.'));
+  };
+  $('#s-all').onclick = () => { cur = 63; draw(); };
+  $('#s-reset').onclick = () => { cur = START; draw(); };
+  draw();
+})();
+</script>
