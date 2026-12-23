@@ -1,0 +1,789 @@
+<!doctype html>
+<html lang="uk" data-lang="uk" data-static>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>(function () {
+  var K = 'notrack', q = new URLSearchParams(location.search).get(K), me = false;
+  try {
+    var s = localStorage;
+    if (s.getItem('mp-notrack') === '1') { s.setItem(K, '1'); s.removeItem('mp-notrack'); }
+    if (q !== null) { if (q === '0') s.removeItem(K); else s.setItem(K, '1'); }
+    me = s.getItem(K) === '1';
+  } catch (e) {}
+  if (q !== null) {
+    var u = new URL(location.href); u.searchParams.delete(K);
+    history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+  }
+  window.mpNoTrack = me || !!navigator.webdriver
+    || /\bClaude\/|HeadlessChrome|Electron\/|bot\/|crawler|spider|Lighthouse|PageSpeed/i.test(navigator.userAgent);
+})();</script>
+<script>
+(function () {
+  var COOKIE = "mp_lang", PATH = "/", HERE = "uk", ALT = {"uk": "/uk/blog/one-exception/", "en": "/blog/one-exception/"};
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[hreflang]");
+    if (a && ALT[a.hreflang]) document.cookie = COOKIE + "=" + a.hreflang + "; path=" + PATH + "; max-age=31536000; SameSite=Lax";
+  });
+  if (/bot|crawl|spider|slurp|lighthouse|facebookexternalhit|embedly|preview|telegram|whatsapp|discord|vkshare/i.test(navigator.userAgent)) return;
+  var m = document.cookie.match(/(?:^|; )mp_lang=(uk|en)/), want = m && m[1];
+  if (!want && HERE === "uk") return;
+  if (!want) {
+    // the first uk/ru/be or en entry in the browser's preference order decides
+    var langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""];
+    for (var i = 0; i < langs.length && !want; i++) {
+      var p = String(langs[i]).toLowerCase().split("-")[0];
+      if (p === "uk" || p === "ru" || p === "be") want = "uk";
+      else if (p === "en") want = "en";
+    }
+    if (!want) {
+      var tz = ""; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (err) {}
+      want = /Kyiv|Kiev|Zaporozhye|Uzhgorod|Simferopol|Moscow|Minsk/.test(tz) ? "uk" : "en";
+    }
+  }
+  if (want !== HERE) location.replace(ALT[want] + location.search + location.hash);
+})();
+</script>
+<script>
+(function () {
+  var d = document.documentElement, SLUG = null;
+  function key(s) { return "mp-solved:" + s; }
+  function seen(s) { try { return !!localStorage.getItem(key(s)); } catch (e) { return false; } }
+  function mark(s) { try { localStorage.setItem(key(s), "1"); } catch (e) {} }
+  function forget(s) { try { localStorage.removeItem(key(s)); localStorage.removeItem("mp-hints:" + s); } catch (e) {} }
+  function cards() { return [].slice.call(document.querySelectorAll("[data-spoil][id]")); }
+  function some() { d.classList.toggle("some-solved", cards().some(function (c) { return c.classList.contains("solved"); })); }
+  function hideBtn(cls) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "sp-skip sp-after " + cls; b.setAttribute("data-unsolve", "");
+    b.textContent = d.dataset.lang === "en" ? "Hide the answer" : "Сховати відповідь";
+    return b;
+  }
+  if (SLUG && seen(SLUG)) d.classList.add("solved");
+  // "always show all rounds": a visitor who doesn't mind spoilers sees every round on every page (.sp-rounds), the
+  // round-1 guess still works; data-rounds="open" turns it on, "gate" off. Such a browser no longer votes in the stats.
+  try { if (localStorage.getItem("mp-rounds") === "open") d.classList.add("rounds-open"); } catch (e) {}
+  // the gate card sits after round 1; once it hides, the browser would keep the bottom of the page in view, so jump to round 2
+  function toRounds(b) {
+    var r = b.closest(".sp-gate") && document.querySelector(".sp-rounds");
+    if (r) requestAnimationFrame(function () { r.scrollIntoView({ block: "start" }); });
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-rounds]");
+    if (!b) return;
+    var on = b.getAttribute("data-rounds") === "open";
+    d.classList.toggle("rounds-open", on);
+    try { if (on) localStorage.setItem("mp-rounds", "open"); else localStorage.removeItem("mp-rounds"); } catch (e2) {}
+    document.dispatchEvent(new Event("rounds"));
+    if (on) toRounds(b);
+  });
+  window.mpSolved = function () { return d.classList.contains("solved"); };
+  // a page passes the visitor's round-1 guess, if any; the answer-stats script reads it from the event
+  window.mpSolve = function (guess) {
+    if (!SLUG || window.mpSolved()) return;
+    d.classList.add("solved"); mark(SLUG);
+    document.dispatchEvent(new CustomEvent("solved", { detail: { guess: guess } }));
+  };
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-solve], [data-unsolve]");
+    if (!b) return;
+    var card = b.closest("[data-spoil][id]"), hide = b.hasAttribute("data-unsolve");
+    if (hide && b.getAttribute("data-unsolve") === "all") {
+      cards().forEach(function (c) { c.classList.remove("solved"); forget(c.id); });
+    } else if (card && card !== d) {
+      card.classList.toggle("solved", !hide);
+      if (hide) forget(card.id); else mark(card.id);
+    } else if (hide) {
+      // the page may already show a guess result or a played game, so start it over
+      forget(SLUG); scrollTo(0, 0); location.replace(location.pathname);
+      return;
+    } else { window.mpSolve(); toRounds(b); }
+    some();
+  });
+  document.addEventListener("DOMContentLoaded", function () {
+    if (SLUG) {
+      var go = document.querySelector(".hero .hero-go");
+      if (go) { var w = document.createElement("div"); w.className = "hero-go sp-after"; w.appendChild(hideBtn("")); go.parentNode.insertBefore(w, go.nextSibling); }
+      return;
+    }
+    cards().forEach(function (c) {
+      if (seen(c.id)) c.classList.add("solved");
+      var a = c.querySelector(".tz-ans");
+      if (a) a.parentNode.insertBefore(hideBtn("tz-hide"), a.nextSibling);
+    });
+    some();
+  });
+})();
+</script>
+
+<title>Один виняток: чому ламається те, чого хочуть усі</title>
+<meta name="description" content="Телефони в школі, репетитори, обігрівачі: усі згодні, а виходить навпаки. Два майже однакові класи, рівновага Неша і чотири речі, які тримають домовленість.">
+<meta name="robots" content="noindex">
+<meta name="author" content="Дмитро Кудренко">
+<link rel="canonical" href="https://mathparadoxes.com/uk/blog/one-exception/">
+<link rel="alternate" hreflang="uk" href="https://mathparadoxes.com/uk/blog/one-exception/">
+<link rel="alternate" hreflang="en" href="https://mathparadoxes.com/blog/one-exception/">
+<link rel="alternate" hreflang="x-default" href="https://mathparadoxes.com/blog/one-exception/">
+<meta name="theme-color" content="#2A3DD1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="https://mathparadoxes.com/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="Математичні парадокси" href="https://mathparadoxes.com/uk/feed.xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Математичні парадокси">
+<meta property="og:title" content="Один виняток: чому ламається те, чого хочуть усі">
+<meta property="og:description" content="Телефони в школі, репетитори, обігрівачі: усі згодні, а виходить навпаки. Два майже однакові класи, рівновага Неша і чотири речі, які тримають домовленість.">
+<meta property="og:url" content="https://mathparadoxes.com/uk/blog/one-exception/">
+<meta property="og:locale" content="uk_UA">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:image" content="https://mathparadoxes.com/blog/one-exception/assets/og-uk.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Один виняток: чому ламається те, чого хочуть усі">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Один виняток: чому ламається те, чого хочуть усі">
+<meta name="twitter:description" content="Телефони в школі, репетитори, обігрівачі: усі згодні, а виходить навпаки. Два майже однакові класи, рівновага Неша і чотири речі, які тримають домовленість.">
+<meta name="twitter:image" content="https://mathparadoxes.com/blog/one-exception/assets/og-uk.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BlogPosting", "@id": "https://mathparadoxes.com/uk/blog/one-exception/#post", "url": "https://mathparadoxes.com/uk/blog/one-exception/", "headline": "Один виняток: чому ламається те, чого хочуть усі", "description": "Телефони в школі, репетитори, обігрівачі: усі згодні, а виходить навпаки. Два майже однакові класи, рівновага Неша і чотири речі, які тримають домовленість.", "inLanguage": "uk", "datePublished": "2026-12-23", "dateModified": "2026-12-23", "author": {"@id": "https://mathparadoxes.com/#author"}, "image": "https://mathparadoxes.com/blog/one-exception/assets/og-uk.png"}, {"@type": "Person", "@id": "https://mathparadoxes.com/#author", "name": "Дмитро Кудренко", "alternateName": "Dmytro Kudrenko", "jobTitle": "Co-founder", "url": "https://mathparadoxes.com/uk/#author", "image": "https://mathparadoxes.com/author.jpg", "worksFor": [{"@type": "Organization", "name": "Stripo", "url": "https://stripo.email/"}, {"@type": "Organization", "name": "Claspo", "url": "https://claspo.io/"}, {"@type": "Organization", "name": "Yespo", "url": "https://yespo.io/"}, {"@type": "Organization", "name": "Reteno", "url": "https://reteno.com/"}, {"@type": "Organization", "name": "eSputnik", "url": "https://esputnik.com/"}]}]}</script>
+<style>
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; }
+img { max-width: 100%; }
+[hidden] { display: none !important; }
+</style>
+<link rel="stylesheet" href="https://mathparadoxes.com/site.css?v=79cf45b0">
+<style>
+/* Layout: one essay in eight short sections. Two of them open with a guess (.hq); the answer and a model appear after it
+   (.hq-after): a class of 25 families with thresholds, and two roads with live traffic data. */
+:root { --tint: #DDE8E4; }
+:root:not([data-lang="en"]) .en, :root[data-lang="en"] .uk { display: none !important; }
+* { box-sizing: border-box; }
+body { margin: 0; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 1200px; margin: 0 auto; }
+h1, h2, h3, p, ul, ol, figure { margin: 0; }
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.lang { display: inline-flex; }
+.lang a { text-decoration: none; }
+.hero { padding-block: 32px 24px; display: grid; grid-template-columns: 1.15fr 1fr; gap: 40px; align-items: center; }
+.hero > div { min-width: 0; }
+.hero .lead { margin-top: 20px; max-width: 62ch; }
+.crumbs { font-size: .9rem; color: var(--muted); margin-bottom: 18px; }
+.hero-art { border-radius: 32px; background: var(--dots), var(--tint); padding: 24px; display: grid; place-items: center; }
+.hero-art svg { width: 100%; max-width: 360px; height: auto; display: block; }
+article { display: grid; gap: 18px; padding-top: 32px; font-size: 1.06rem; }
+article > p, article > ul, .hq-after > p, .tip p { max-width: 70ch; }
+article h2 { font-size: clamp(1.3rem, 3.2vw, 1.9rem); margin-top: 28px; }
+article h3 { font-size: 1.2rem; margin-top: 14px; }
+article ul { padding-left: 1.3em; display: grid; gap: 8px; }
+.toc { display: grid; gap: 6px; padding-left: 1.3em; }
+/* guess first */
+.hq { border: 2px solid var(--ink); border-radius: var(--r); padding: 22px 24px; display: grid; gap: 14px; max-width: 820px; }
+.hq .q { font-weight: 700; font-size: 1.08rem; }
+.hq .opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.hq .opts button { font: inherit; font-size: .95rem; text-align: left; border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 14px; padding: 10px 16px; cursor: pointer; }
+.hq .opts button:hover { border-color: var(--ink); }
+.hq .opts button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.hq .opts button.right { background: var(--signal); color: #fff; border-color: var(--signal); }
+.hq .verdict { font-weight: 600; }
+.hq-after { display: grid; gap: 16px; }
+.hq-after[hidden] { display: none; }
+.hq-skip { justify-self: start; border: 0; background: none; padding: 0; color: var(--muted); font: inherit; font-size: .9rem; text-decoration: underline; cursor: pointer; }
+/* widgets */
+figure.w { border: 1px solid var(--line); border-radius: var(--r); padding: 20px; display: grid; gap: 14px; max-width: 900px; min-width: 0; }
+figure.w svg { width: 100%; height: auto; display: block; }
+figcaption { color: var(--muted); font-size: .9rem; }
+.w-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: center; }
+.ctl { display: grid; gap: 14px; min-width: 0; }
+.ctl label { display: grid; gap: 8px; font-weight: 600; }
+.ctl input[type=range] { width: 100%; accent-color: var(--ink); }
+.val { font-variant-numeric: tabular-nums; }
+.readout { display: grid; gap: 4px; }
+.readout b { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.readout span { color: var(--muted); font-size: .92rem; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn { border: 1px solid var(--ink); background: var(--paper); color: var(--ink); border-radius: 22px; padding: 7px 16px; cursor: pointer; font: inherit; font-size: .95rem; }
+.btn.primary { background: var(--ink); color: #fff; }
+.seg { display: flex; flex-wrap: wrap; width: fit-content; max-width: 100%; border: 1px solid var(--line); border-radius: 22px; }
+.seg button { border: 0; background: transparent; cursor: pointer; font: inherit; font-size: .92rem; padding: 6px 12px; border-radius: 22px; color: var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.chart text { font-size: 12px; fill: #6B6B6B; font-family: inherit; }
+.tip { display: grid; gap: 8px; max-width: 900px; padding: 16px 20px; border-left: 4px solid var(--ink); background: var(--soft); border-radius: 0 16px 16px 0; }
+.tip-tag { font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.pcs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; margin-top: 6px; }
+.pc { display: grid; grid-template-columns: 38% minmax(0, 1fr); border-radius: 18px; overflow: hidden; background: var(--paper); border: 1px solid var(--line); color: var(--ink); text-decoration: none; transition: transform .15s, box-shadow .15s; }
+.pc:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(0, 0, 0, .08); }
+.pc-img { position: relative; display: flex; justify-content: center; align-items: center; background: var(--dots), var(--tint, var(--soft)); }
+.pc-art { position: relative; width: 100%; aspect-ratio: 400 / 490; overflow: hidden; }
+.pc-art img { position: absolute; width: 300%; height: auto; max-width: none; left: -182.5%; top: -14.29%; }
+.pc-flag { display: none; }
+.pc-txt { padding: 12px 14px; display: grid; gap: 6px; align-content: start; }
+.pc h3 { font-size: 1rem; font-weight: 750; line-height: 1.25; margin: 0; }
+.pc-q { font-size: .88rem; line-height: 1.4; color: var(--muted); }
+.pc-lv { display: inline-flex; gap: 7px; align-items: center; font-size: .76rem; font-weight: 600; color: var(--muted); }
+.check { list-style: none; padding: 0 !important; }
+.check li { padding-left: 30px; position: relative; }
+.check a { white-space: nowrap; }
+.check li::before { content: ""; position: absolute; left: 0; top: .3em; width: 16px; height: 16px; border: 2px solid var(--ink); border-radius: 4px; }
+footer { margin-top: 56px; padding-block: 24px 48px; color: var(--muted); font-size: .88rem; }
+@media (max-width: 860px) { .hero, .w-row { grid-template-columns: 1fr; } .hero { gap: 24px; } .hero-art svg { max-width: 260px; } }
+.regs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 900px; }
+.regs > div { border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; display: grid; gap: 6px; align-content: start; }
+.regs h3 { margin: 0; font-size: 1.05rem; }
+.bigq { border-radius: var(--r); background: var(--tint); padding: 22px 24px; font-size: 1.25rem; font-weight: 700; max-width: 900px !important; }
+@media (max-width: 640px) { .regs { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a class="brand" href="https://mathparadoxes.com/uk/"><svg class="brand-mark" viewBox="0 0 114 90" aria-hidden="true"><path d="M3 84V31A14 14 0 0 1 31 31V84" fill="none" stroke="currentColor" stroke-width="8"/><path d="M43 84V31A14 14 0 0 1 71 31V84" fill="none" stroke="currentColor" stroke-width="8"/><path d="M83 84V31A14 14 0 0 1 111 31V84Z" fill="var(--signal)" stroke="var(--signal)" stroke-width="8" stroke-linejoin="round"/><path d="M0 87H114" stroke="currentColor" stroke-width="8"/></svg>Математичні парадокси</a>
+    <nav class="mp-nav" aria-label="Розділи" data-t="{&quot;cont&quot;: &quot;Продовжити&quot;, &quot;course&quot;: &quot;Продовжити курс&quot;}"><button type="button" class="mp-burger" aria-expanded="false" aria-label="Меню"><i></i><i></i><i></i></button><div class="mp-nav-list"><a class="mp-cont" href="#" hidden>Продовжити: <b></b></a><a href="https://mathparadoxes.com/uk/#all">Задачі</a><a href="https://mathparadoxes.com/uk/courses/">Курси</a><a href="https://mathparadoxes.com/uk/glossary/">Словник</a><a href="https://mathparadoxes.com/uk/blog/" aria-current="page">Блог</a></div><button type="button" class="mp-sx-btn" aria-haspopup="dialog" aria-label="Пошук" data-src="https://mathparadoxes.com/uk/search.json" data-t="{&quot;btn&quot;: &quot;Пошук&quot;, &quot;ph&quot;: &quot;Задача, курс або термін&quot;, &quot;all&quot;: &quot;Усе&quot;, &quot;p&quot;: &quot;Задачі&quot;, &quot;c&quot;: &quot;Курси&quot;, &quot;g&quot;: &quot;Словник&quot;, &quot;recent&quot;: &quot;Нещодавно відкриті&quot;, &quot;try&quot;: &quot;Спробуйте&quot;, &quot;none&quot;: &quot;Нічого не знайшлося. Спробуйте інше слово або&quot;, &quot;every&quot;: &quot;подивіться всі задачі&quot;, &quot;keys&quot;: &quot;↑↓ вибрати · Enter відкрити · Esc закрити&quot;, &quot;solved&quot;: &quot;розв&#x27;язано&quot;, &quot;load&quot;: &quot;Завантаження…&quot;, &quot;fail&quot;: &quot;Не вдалося завантажити пошук. Перевірте з&#x27;єднання.&quot;, &quot;close&quot;: &quot;Закрити&quot;, &quot;course&quot;: &quot;Курс&quot;, &quot;chapter&quot;: &quot;розділ %d з %d&quot;, &quot;glossary&quot;: &quot;Словник&quot;, &quot;ideas&quot;: [&quot;ймовірність&quot;, &quot;A/B-тест&quot;, &quot;Монті Голл&quot;, &quot;медіана&quot;, &quot;співбесіда&quot;, &quot;аукціон&quot;]}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="mp-sx-lbl">Пошук</span><kbd>/</kbd></button></nav>
+  <nav class="lang" id="lang" aria-label="Мова / Language">
+      <a href="https://mathparadoxes.com/uk/blog/one-exception/" hreflang="uk" lang="uk" data-l="uk">UA</a>
+      <a href="https://mathparadoxes.com/blog/one-exception/" hreflang="en" lang="en" data-l="en">EN</a>
+    </nav>
+  </div>
+
+  <header class="hero">
+    <div>
+      <p class="crumbs"><a href="https://mathparadoxes.com/uk/blog/"><span class="uk">Парадокси в житті</span></a> · <span class="uk">Дмитро Кудренко · 23 грудня 2026</span></p>
+      <h1 class="uk"><span class="kw">Теорія ігор</span> Один виняток. <span class="q">Чому ламається те, чого хочуть усі?</span></h1>
+      
+      <p class="lead uk">Телефони в школі, репетитори, обігрівачі взимку. Усі згодні, як було б краще, і кожен окремо робить навпаки. Винних при цьому не знайти. Я спробував розібратися, як це влаштовано і що такі домовленості все-таки тримає.</p>
+      
+    </div>
+    <div class="hero-art">
+      <svg id="hero-class" viewBox="0 0 300 300" role="img" aria-label="25 families in a class; one of them already has a phone"></svg>
+    </div>
+  </header>
+
+  <article>
+    <ul class="toc uk">
+      <li><a href="#school">Школа без екранів</a></li>
+      <li><a href="#class">Два майже однакові класи</a></li>
+      <li><a href="#tutor">Репетитор за особливих обставин</a></li>
+      <li><a href="#queue">«У нас велика черга»</a></li>
+      <li><a href="#heater">Обігрівач, який ні на що не впливає</a></li>
+      <li><a href="#waze">Коли корисно бачити, що роблять інші</a></li>
+      <li><a href="#cure">Коли ліки годують хворобу</a></li>
+      <li><a href="#hold">Що тримає домовленість</a></li>
+    </ul>
+    
+
+    <h2 id="school"><span class="uk">1. Школа без екранів</span></h2>
+    <p class="uk">Мої діти вчаться у вальдорфській школі. Там завжди діяло правило: жодних екранів ні вдома, ні в школі. Батьки знають про нього, коли приводять дитину. А контролювати його дуже важко.</p>
+    
+    <p class="uk">Поставте себе на місце однієї родини. Поки телефону немає ні в кого, вашій дитині він теж не потрібен: дзвонити нема кому, чату класу немає. Щойно телефони є в половини класу, дитина без телефону випадає з розмов. Ви не змінили думки про екрани. Змінилася ціна вашої принциповості, і платить її дитина.</p>
+    
+    <p class="uk">У теорії ігор стан, з якого нікому не вигідно виходити поодинці, називають <a href="https://mathparadoxes.com/uk/glossary/nash-equilibrium/">рівновагою Неша</a>. Тут таких станів два: «телефонів немає ні в кого» і «телефони в усіх». Обидва стійкі. Батьки можуть одностайно вважати перший кращим і все одно опинитися в другому.</p>
+    
+    <p class="uk">Це міряли на грошах. У дослідженні 2025 року американських студентів питали, скільки їм треба заплатити, щоб вони на чотири тижні вийшли з TikTok. Якщо виходить лише він один, студент просив у середньому 55 доларів. А за те, щоб разом із ним вийшли й інші студенти університету, вони в середньому самі були готові доплатити 24 долари.</p>
+    
+
+    <h2 id="class"><span class="uk">2. Два майже однакові класи</span></h2>
+    <p class="uk">Соціолог Марк Грановеттер 1978 року описав просту модель. У кожного є поріг: скільки інших мають щось зробити, щоб зробив і він. Приміряймо її до класу з 25 родин. Одна купить дитині телефон у будь-якому разі, її поріг 0. Друга купить, коли телефон є вже в однієї дитини, третя чекатиме на двох, і так до найстійкішої, яка здасться, лише коли телефони будуть у всіх 24 інших.</p>
+    
+    <p class="uk">У такому класі все сиплеться ланцюжком. Перший телефон дає другий, другий дає третій, і зрештою телефони в усіх 25.</p>
+    
+    <div class="hq" data-right="c" data-after="a-class">
+      <p class="q"><span class="uk">У паралельному класі все так само, крім однієї родини: та, що здалася б після першого телефону, здасться лише після другого. Скільки телефонів буде там?</span></p>
+      <div class="opts"><button type="button" data-v="a"><span class="uk">24, на один менше</span></button><button type="button" data-v="b"><span class="uk">Приблизно половина</span></button><button type="button" data-v="c"><span class="uk">Один</span></button></div>
+      <p class="verdict" hidden></p>
+    </div>
+    <div class="hq-after" id="a-class" hidden>
+    <p class="uk">Один. Перший телефон є, а родини, якій досить одного, більше немає. Усі решта чекають щонайменше на двох і не дочекаються.</p>
+    
+    <p class="uk">Подивіться збоку на ці класи через рік. В одному телефони в усіх, у другому в однієї дитини. Ви б сказали, що там різні батьки, різні цінності, різний учитель. А різниця в одній родині, яка потерпіла трохи довше.</p>
+    
+      <figure class="w">
+        <div class="w-row">
+          <svg id="cls" viewBox="0 0 400 400" role="img" aria-label="25 families, each with its threshold; filled ones have bought a phone"></svg>
+          <div class="ctl">
+            <div class="seg" id="cls-mode"><button type="button" data-v="a" aria-pressed="true"><span class="uk">Перший клас</span></button><button type="button" data-v="b" aria-pressed="false"><span class="uk">Паралельний</span></button><button type="button" data-v="p" aria-pressed="false"><span class="uk">П'ятеро домовилися</span></button></div>
+            <div class="btns"><button type="button" class="btn primary" id="cls-go"><span class="uk">Почати рік</span></button></div>
+            <div class="readout"><b id="cls-out"></b><span id="cls-say"></span></div>
+          </div>
+        </div>
+        <figcaption><span class="uk">Кружечок&nbsp;— родина, число під ним&nbsp;— її поріг. Темні вже купили телефон. У третьому режимі п'ять випадкових родин першого класу пообіцяли одна одній не купувати, хай там що. Натисніть кілька разів: щоразу це інші п'ять родин.</span></figcaption>
+      </figure>
+    <p class="uk">Модель груба: справжні пороги не вишикувані рівненько від 0 до 24, і родини дивляться на друзів своєї дитини, а не на весь клас. Але з неї видно, де шукати опору. Переконувати всіх 25 не треба. У моделі досить п'яти випадкових родин, які тримаються разом, і телефонів у класі буде в середньому 3–4 замість 25.</p>
+    
+    <p class="uk">На цьому побудована американська ініціатива «Wait Until 8th»: батьки обіцяють не давати дитині смартфон до восьмого класу, але обіцянка починає діяти, лише коли її підпишуть десять родин паралелі. До того імена не показують. Ніхто не ризикує залишитися єдиним принциповим.</p>
+    
+    </div>
+
+    <h2 id="tutor"><span class="uk">3. Репетитор за особливих обставин</span></h2>
+    <p class="uk">З репетиторами та сама історія. Домовилися, що їх бути не повинно. Але хтось бере репетитора, бо в нього особливі обставини, і вся система ламається. Дитина з репетитором відповідає краще, вчитель мимоволі рівняється на неї, інші батьки бачать, що їхня «відстає». Особливі обставини раптом знаходяться в кожного.</p>
+    
+    <p class="uk">Найгірше, що обставини справді бувають особливі. Дитина довго хворіла або перейшла з іншої школи. Тут у мене лише гіпотеза: відкритий виняток шкодить менше, ніж прихований. Якщо всі знають, кому, чому і до якого часу дозволили, рівнятися на нього нема чого. Прихований виняток, коли про нього дізнаються, читається інакше: «правило вже не діє, а мені не сказали».</p>
+    
+
+    <h2 id="queue"><span class="uk">4. «У нас велика черга»</span></h2>
+    <p class="uk">Якось у Каліфорнії я був на екскурсії у вальдорфській школі. Правила ті самі. Питаю вчительку, як вони це регулюють.</p>
+    
+    <p class="uk">— Батьки підписують контракт.<br>— Ми теж підписуємо, але все одно.<br>— Ні, вони підписують контракт. Хто порушує правила, той іде зі школи. У нас велика черга.</p>
+    
+    <p class="uk">Папір у нас однаковий. Різниця в черзі. Якщо за дверима стоять родини, готові зайняти місце, школа справді може попрощатися з порушником, і всі це знають. Тому й прощатися майже не доводиться. Без черги той самий пункт контракту лишається погрозою, у яку ніхто не вірить, зокрема й сама школа.</p>
+    
+    <p class="uk">В Україні, як на мене, правила часто не працюють саме так: вони є, але ніхто не чекає, що їх застосують. Це дає свободу, яку ми любимо. І ця сама свобода руйнує систему, бо кожен новий виняток підтверджує, що так можна.</p>
+    
+    <p class="uk">Виганяти при цьому не обов'язково. Елінор Остром, нобелівська лауреатка з економіки, вивчала громади, які поколіннями ділять воду, ліс чи пасовища. У тих, що вистояли, покарання зазвичай починалися з малого й росли з кожним повторенням. Перше порушення коштувало недорого, але його помічали.</p>
+    
+
+    <h2 id="heater"><span class="uk">5. Обігрівач, який ні на що не впливає</span></h2>
+    <p class="uk">Тепер взимку. Поки ніхто не вмикає обігрівач, енергосистема ще може триматися. Один думає: «я ні на що не впливаю». Другий думає: «мені буде тепліше, а нікому не зашкодить». Обоє майже мають рацію, якщо рахувати їх поодинці.</p>
+    
+    <p class="uk">Один обігрівач бере 2 кіловати. Для країни це справді ніщо. Сто тисяч людей, які так подумали одного вечора, це вже 200 мегаватів. Ніхто з них не вимкнув сусідові світло, і кожен може це довести. Шкода з'являється лише в сумі, а суми ніхто не бачить і ніхто за неї не відповідає.</p>
+    
+    <p class="uk">З телефонами інакше: там кожен новий телефон тисне на решту. Обігрівач ні на кого не тисне, він просто додається. Але думка на початку та сама: «від мене нічого не залежить».</p>
+    
+
+    <h2 id="waze"><span class="uk">6. Коли корисно бачити, що роблять інші</span></h2>
+    <p class="uk">Протилежний приклад я знайшов у Урі Левіна, співзасновника Waze, автора книжки «Fall in Love with the Problem, Not the Solution». Навігатор показує, що вже вибрали інші, і ви вирішуєте самі. Інколи довша дорога виявляється кращою, бо на короткій уже всі. Ніхто нічого не забороняє. Прозорі дані плюс свобода вибору теж можуть бути регулятором.</p>
+    
+    <div class="hq" data-right="c" data-after="a-road">
+      <p class="q"><span class="uk">На роботу їдуть 4000 водіїв. Коротка дорога займає 20 хвилин і ще хвилину на кожні 100 машин. Довга завжди 45. За звичкою 3500 водіїв їдуть короткою і витрачають 55 хвилин. Скільки з них мають побачити живі дані, щоб обидві дороги зрівнялися?</span></p>
+      <div class="opts"><button type="button" data-v="a"><span class="uk">Усі</span></button><button type="button" data-v="b"><span class="uk">Хоча б половина</span></button><button type="button" data-v="c"><span class="uk">Менше третини</span></button></div>
+      <p class="verdict" hidden></p>
+    </div>
+    <div class="hq-after" id="a-road" hidden>
+    <p class="uk">Досить 1000 водіїв, це близько 29%. Коли вони переїдуть на довгу дорогу, на короткій лишиться 2500 машин, і обидві займатимуть по 45 хвилин. Виграють навіть ті, хто ні на які дані не дивився: вони їдуть, як їхали, але на 10 хвилин швидше.</p>
+    
+      <figure class="w">
+        <div class="w-row">
+          <svg id="road" class="chart" viewBox="0 0 400 190" role="img" aria-label="Two bars: travel time on the short and the long road"></svg>
+          <div class="ctl">
+            <label><span><span class="uk">Бачать живі дані: </span><span class="val" id="road-s-v"></span></span><input type="range" id="road-s" min="0" max="100" step="1" value="0"></label>
+            <div class="readout"><b id="road-out"></b><span id="road-say"></span></div>
+          </div>
+        </div>
+        <figcaption><span class="uk">Дані живі: кожен, хто їх бачить, вирішує після попереднього. Якби всі 4000 дивилися на вчорашній день, вони б щодня разом кидалися на іншу дорогу: сьогодні 60 хвилин, завтра 45, потім знову 60.</span></figcaption>
+      </figure>
+    </div>
+    <p class="uk">То чому б не показати батькам, у скількох дітей уже є телефон? Бо тут ті самі дані працюють навпаки. Затор на дорозі каже: «їдь деінде». Двадцять телефонів у класі кажуть: «купуй і ти». На дорозі чужий вибір робить його гіршим для мене, і система вирівнюється. У класі чужий вибір робить мою відмову дорожчою, і система падає швидше.</p>
+    
+    <p class="uk">Для телефонів і репетиторів потрібен Waze навпаки: показувати, скільки родин тримаються. «У вашій паралелі 14 родин без смартфона» допомагає більше, ніж статистика, у скількох він уже є. З електрикою простіше, вона схожа на дорогу: якщо я бачу, що о шостій вечора піку не уникнути, пральна машина почекає до ночі, і мені це майже нічого не коштує.</p>
+    
+
+    <h2 id="cure"><span class="uk">7. Коли ліки годують хворобу</span></h2>
+    <p class="uk">Щодо Waze у мене є ще одна думка, і вона псує красивий приклад. Його створили, щоб зменшити затори. Але він зробив легшим саме рішення їхати. Раніше людина думала, чи не поїхати метро, або виїжджала із запасом. Тепер відкриває застосунок, бачить «38 хвилин» і впевнено сідає за кермо. Машин стає більше, і проблема, яку розв'язували, ускладнюється.</p>
+    
+    <p class="uk">Чесно скажу: дослідження, яке порахувало б ці додаткові поїздки, я не знайшов. Це моя думка, а не факт. Але схожий механізм відомий понад півтора століття. 1865 року економіст Вільям Стенлі Джевонс описав його на парових машинах: що стається з вугіллям, коли двигун починає витрачати його ощадливіше. Я зробив про це окрему задачу, спробуйте спершу вгадати.</p>
+    
+    <div class="pcs">
+      <a class="pc" href="https://mathparadoxes.com/uk/jevons-paradox/" data-slug="jevons-paradox" data-topics="games quick" data-level="2" data-pub="2026-12-23" style="--tint: #E4E2D6"><span class="pc-img"><span class="pc-art"><img src="https://mathparadoxes.com/jevons-paradox/og-uk.png" alt="" width="1200" height="630" loading="lazy" decoding="async"></span><span class="pc-flag pc-new"><span class="uk">нове</span></span><span class="pc-flag pc-done">✓ <span class="uk">розв&#x27;язано</span></span></span><span class="pc-txt"><h3><span class="uk">Парадокс Джевонса</span></h3><span class="pc-q"><span class="uk">Містечко спалювало 100 тонн вугілля на рік. Новий двигун робить те саме на половині вугілля. Скільки місто спалюватиме тепер?</span></span><span class="pc-lv"><span class="mp-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></span><span class="uk">Шкільна математика</span></span></span></a>
+      <a class="pc" href="https://mathparadoxes.com/uk/braess-paradox/" data-slug="braess-paradox" data-topics="games" data-level="1" data-pub="2026-10-24" style="--tint: #E8E0D0"><span class="pc-img"><span class="pc-art"><img src="https://mathparadoxes.com/braess-paradox/og-uk.png" alt="" width="1200" height="630" loading="lazy" decoding="async"></span><span class="pc-flag pc-new"><span class="uk">нове</span></span><span class="pc-flag pc-done">✓ <span class="uk">розв&#x27;язано</span></span></span><span class="pc-txt"><h3><span class="uk">Парадокс Браеса</span></h3><span class="pc-q"><span class="uk">4000 водіїв їдуть по 65 хвилин. Місто відкриває безкоштовну миттєву перемичку між маршрутами. Поїздка стане коротшою чи довшою?</span></span><span class="pc-lv"><span class="mp-bars" aria-hidden="true"><i class="on"></i><i></i><i></i></span><span class="uk">Для всіх</span></span></span></a>
+</div>
+
+    <h2 id="hold"><span class="uk">8. Що тримає домовленість</span></h2>
+    <p class="uk">Якщо скласти все разом, перед будь-якою спільною домовленістю я б поставив одне питання.</p>
+    
+    <p class="uk bigq">Коли інші так роблять, вам від цього важче чи легше втриматися?</p>
+    
+    <p class="uk">Легше на дорозі: туди, де вже всі, їхати не хочеться. Там вистачить чесних живих даних. Важче з телефонами й репетиторами, і там самі дані не врятують. А обігрівач посередині: чужий мені не заважає і не допомагає, тому кожен і думає, що він не рахується. Від відповіді залежить, який регулятор спрацює.</p>
+    
+    <div class="regs">
+      <div><h3><span class="uk">Правило, у яке вірять</span></h3><p class="uk">Наслідок відомий наперед, і його справді застосують. Каліфорнійська черга працює саме так. Малий наслідок, який настає завжди, кращий за страшний, якого ніхто не бачив.</p></div>
+      <div><h3><span class="uk">Домовленість із порогом</span></h3><p class="uk">«Я тримаюся, якщо нас буде десять». Доки десяти немає, ніхто нічим не ризикує. Для класу це, мабуть, перше, що варто спробувати.</p></div>
+      <div><h3><span class="uk">Прозорі дані</span></h3><p class="uk">Там, де натовп відштовхує, показуйте натовп. Там, де він затягує, показуйте тих, хто тримається.</p></div>
+      <div><h3><span class="uk">Прибрана можливість</span></h3><p class="uk">Інколи простіше, щоб вибору не було. Містечко Леонія в Нью-Джерсі 2018 року обмежило для приїжджих проїзд своїми вулицями, бо навігатори вели через них транзит.</p></div>
+    </div>
+    <p class="uk">Контракт у нас теж є, а каліфорнійської черги немає. Тож сварити родину, яка здалася першою, мало що дасть. У паралельному класі така сама родина теж є. Просто поруч із нею виявилася інша, яка потерпіла трохи довше.</p>
+    
+    <p class="uk">Більше про такі пастки у <a href="https://mathparadoxes.com/uk/courses/game-theory/">курсі з теорії ігор</a>.</p>
+    
+
+    <section class="sources uk">
+      <h2>Джерела</h2>
+      <ol>
+        <li>L. Bursztyn, B. Handel, R. Jiménez-Durán, C. Roth. <a href="https://www.aeaweb.org/doi/10.1257/aer.20231468">«When Product Markets Become Collective Traps: The Case of Social Media»</a>. <span class="src-meta">American Economic Review 115(12), 2025</span></li>
+        <li>M. Granovetter. <a href="https://doi.org/10.1086/226707">«Threshold Models of Collective Behavior»</a>. <span class="src-meta">American Journal of Sociology 83, 1978</span></li>
+        <li>Wait Until 8th. <a href="https://www.waituntil8th.org/s/W8_ParentResourceGuide2024-gwzx.pdf">«Parent Resource Guide»</a>. <span class="src-meta">2024</span></li>
+        <li>Ecology and Society. <a href="https://ecologyandsociety.org/vol9/iss1/art18/table3.html">«Ostrom's design principles»</a>. <span class="src-meta">vol. 9, no. 1, table 3</span></li>
+        <li>U. Levine. «Fall in Love with the Problem, Not the Solution». <span class="src-meta">2023</span></li>
+        <li>NPR. <a href="https://www.npr.org/2018/05/08/609437180/new-jersey-town-restricts-streets-from-commuters-to-stop-waze-traffic-nightmare">«New Jersey Town Restricts Streets From Commuters To Stop Waze Traffic Nightmare»</a>. <span class="src-meta">2018</span></li>
+        <li>W. S. Jevons. «The Coal Question». <span class="src-meta">1865</span></li>
+      </ol>
+      <p class="src-note">Моделі класу й двох доріг навчальні: вони показують логіку, а не прогноз для конкретної школи чи міста. Розмову в Каліфорнії переказую з пам'яті.</p>
+    </section>
+    
+  </article>
+
+  <footer>
+    <span class="uk">Математичні парадокси · автор <a href="https://mathparadoxes.com/uk/#author">Дмитро Кудренко</a> · <a href="https://mathparadoxes.com/uk/blog/">Парадокси в житті</a></span>
+  </footer>
+</div>
+
+<script>
+document.querySelectorAll('#lang a').forEach(a => a.setAttribute('aria-current', a.dataset.l === document.documentElement.dataset.lang));
+(function () {
+  const EN = document.documentElement.dataset.lang === 'en';
+  const T = (uk, en) => EN ? en : uk;
+  const num = (x, d) => x.toFixed(d).replace('.', EN ? '.' : ',');
+  const pct = (x, d) => num(100 * x, d) + '%';
+  const $ = id => document.getElementById(id);
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+  const INK = '#151515', MUTED = '#6B6B6B', LINE = '#D9D9D9';
+
+  // ---------- guess first: a click on any option shows the answer and the block after it ----------
+  document.querySelectorAll('.hq').forEach(box => {
+    const right = box.dataset.right, after = $(box.dataset.after), verdict = box.querySelector('.verdict');
+    const skip = document.createElement('button');
+    skip.type = 'button'; skip.className = 'hq-skip'; skip.textContent = T('Показати відповідь без вгадування', 'Show the answer without guessing');
+    box.appendChild(skip);
+    function open(v) {
+      box.querySelectorAll('.opts button').forEach(b => {
+        b.disabled = true;
+        if (b.dataset.v === v) b.setAttribute('aria-pressed', 'true');
+        if (b.dataset.v === right) b.classList.add('right');
+      });
+      if (v) { verdict.hidden = false; verdict.textContent = v === right ? T('Так, правильно.', 'Yes, that\'s right.') : T('Ні. Правильна відповідь виділена.', 'No. The right answer is highlighted.'); }
+      skip.remove(); after.hidden = false;
+      after.dispatchEvent(new Event('mp-open'));
+    }
+    box.querySelectorAll('.opts button').forEach(b => b.addEventListener('click', () => open(b.dataset.v)));
+    skip.addEventListener('click', () => open(null));
+  });
+
+  // ---------- hero: a class of 25, one phone ----------
+  for (let i = 0; i < 25; i++) {
+    const cx = 38 + (i % 5) * 56, cy = 38 + Math.floor(i / 5) * 56, one = i === 12;
+    el('circle', { cx, cy, r: 19, fill: '#fff', stroke: one ? 'var(--signal)' : INK, 'stroke-width': one ? 4 : 2 }, $('hero-class'));
+    if (one) el('rect', { x: cx - 6, y: cy - 11, width: 12, height: 22, rx: 3, fill: 'var(--signal)' }, $('hero-class'));
+  }
+
+  // ---------- a class of 25 families with thresholds (Granovetter) ----------
+  (function () {
+    const svg = $('cls'); let mode = 'a', th = [], on = [], hold = [], timer = null;
+    function make() {
+      th = [...Array(25).keys()]; if (mode === 'b') th[1] = 2;
+      on = th.map(() => false); hold = th.map(() => false);
+      if (mode === 'p') { let k = 0; while (k < 5) { const i = Math.floor(Math.random() * 25); if (!hold[i]) { hold[i] = true; k++; } } }
+    }
+    const count = () => on.filter(Boolean).length;
+    function draw() {
+      svg.textContent = '';
+      th.forEach((t, i) => {
+        const x = 44 + (i % 5) * 78, y = 32 + Math.floor(i / 5) * 78, hit = mode === 'b' && i === 1;
+        el('circle', { cx: x, cy: y, r: 20, fill: on[i] ? INK : hold[i] ? 'var(--tint)' : '#fff', stroke: hit ? 'var(--signal)' : INK, 'stroke-width': hit || hold[i] ? 3.5 : 1.5 }, svg);
+        if (on[i]) el('rect', { x: x - 6, y: y - 11, width: 12, height: 22, rx: 3, fill: '#fff' }, svg);
+        const l = el('text', { x, y: y + 36, 'text-anchor': 'middle', 'font-size': 13, fill: MUTED }, svg); l.textContent = hold[i] ? T('тримає', 'holds') : t;
+      });
+      $('cls-out').textContent = T('Телефонів: ', 'Phones: ') + count();
+    }
+    function done() {
+      const n = count();
+      $('cls-say').textContent = mode === 'a' ? T('Кожна наступна родина бачить рівно стільки телефонів, скільки їй треба, щоб здатися.', 'Each next family sees exactly as many phones as it needs to give in.')
+        : mode === 'b' ? T('Після першого телефону нікому не досить одного, і ланцюжок обірвався.', 'After the first phone nobody is content with just one, and the chain breaks.')
+        : n === 0 ? T('Серед п\'ятьох опинилася родина, яка почала б першою, тож телефонів немає зовсім.', 'One of the five is the family that would have started, so there are no phones at all.')
+        : T('Ланцюжок дійшов до першої родини, яка тримається, і зупинився.', 'The chain reached the first family that holds, and stopped.');
+    }
+    function step() {
+      const k = count(); let i = th.findIndex((t, j) => !on[j] && !hold[j] && t <= k);
+      if (i < 0) { timer = null; done(); return; }
+      on[i] = true; draw(); timer = setTimeout(step, 140);
+    }
+    function reset() { clearTimeout(timer); timer = null; make(); draw(); $('cls-say').textContent = T('Натисніть «Почати рік».', 'Press "Start the year".'); }
+    $('cls-mode').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      mode = b.dataset.v; $('cls-mode').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); reset();
+    });
+    $('cls-go').addEventListener('click', () => { clearTimeout(timer); make(); $('cls-say').textContent = ''; step(); });
+    reset();
+  })();
+
+  // ---------- two roads: short = 20 + n / 100 minutes, long = 45; of the 3,500 habitual drivers a share sees live data ----------
+  (function () {
+    const svg = $('road');
+    function upd() {
+      const s = +$('road-s').value / 100, n = Math.max(2500, Math.round(3500 * (1 - s))), t = 20 + n / 100;
+      $('road-s-v').textContent = Math.round(s * 100) + '%';
+      svg.textContent = '';
+      [[T('Коротка', 'Short road'), t, n], [T('Довга', 'Long road'), 45, 4000 - n]].forEach(([name, m, cars], i) => {
+        const y = 14 + i * 88, w = 330 * m / 60;
+        const a = el('text', { x: 0, y: y + 10, 'font-size': 13 }, svg); a.textContent = name + ' · ' + cars + T(' машин', ' cars');
+        el('rect', { x: 0, y: y + 20, width: w, height: 34, rx: 6, fill: i ? '#BDBDBD' : INK }, svg);
+        const b = el('text', { x: w + 8, y: y + 42, 'font-size': 14 }, svg); b.textContent = num(m, m % 1 ? 1 : 0) + T(' хв', ' min');
+      });
+      $('road-out').textContent = T('В середньому ', 'On average ') + num((n * t + (4000 - n) * 45) / 4000, 1) + T(' хв', ' min');
+      $('road-say').textContent = n > 2500 ? T('Коротка дорога все ще повільніша, і тим, хто бачить дані, вигідно з\'їхати.', 'The short road is still slower, and those who see the data gain by leaving it.')
+        : T('Дороги зрівнялися. Більше даних уже нічого не змінить.', 'The roads have evened out. More data changes nothing now.');
+    }
+    $('road-s').addEventListener('input', upd); upd();
+  })();
+})();
+</script>
+<script>(function () {
+  if (window.mpNoTrack) return;
+  var s = document.createElement('script');
+  s.defer = true; s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+  s.setAttribute('data-cf-beacon', '{"token": "adf9fd3e4773416fb45241d58aea741f"}');
+  document.body.appendChild(s);
+})();</script>
+<nav class="mp-fnav" aria-label="Розділи"><a href="https://mathparadoxes.com/uk/#all">Задачі</a><a href="https://mathparadoxes.com/uk/courses/">Курси</a><a href="https://mathparadoxes.com/uk/glossary/">Словник</a><a href="https://mathparadoxes.com/uk/blog/" aria-current="page">Блог</a><a href="https://mathparadoxes.com/uk/podcast/">Подкаст</a><span class="mp-social"><a href="https://www.youtube.com/@mathparadoxes" rel="me noopener">YouTube</a><a href="https://www.tiktok.com/@mathparadoxes" rel="me noopener">TikTok</a><a href="https://www.instagram.com/math.paradoxes/" rel="me noopener">Instagram</a><a href="https://t.me/mathparadoxes" rel="me noopener">Telegram</a></span></nav>
+<script>
+(function () {
+  var nav = document.querySelector(".mp-nav"), KEY = "mp-recent";
+  if (!nav) return;
+  var lang = document.documentElement.dataset.lang === "en" ? "en" : "uk", list = [];
+  try { list = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) {}
+  var me = nav.dataset.slug, T = JSON.parse(nav.dataset.t), old = false;
+  // items saved before 2026-11 carry the old URLs (Ukrainian at /x/, English at /x/en/): move them to /uk/x/ and /x/
+  list.forEach(function (p) {
+    if (p.u && p.u.uk && !/^https?:\/\/[^\/]+\/uk\//.test(p.u.uk)) {
+      p.u = { uk: p.u.uk.replace(/^(https?:\/\/[^\/]+\/)/, "$1uk/"), en: String(p.u.en).replace(/en\/$/, "") };
+      old = true;
+    }
+  });
+  if (old && !me) try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {}
+  // a puzzle or course page puts itself first in the list of recently opened ones
+  if (me) {
+    list = [JSON.parse(nav.dataset.me)].concat(list.filter(function (p) { return p.s !== me; })).slice(0, 20);
+    try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {}
+  }
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  // a course item carries its chapter ids: the first one not done yet is where to go back to
+  function left(p) {
+    if (!p.c) return get("mp-solved:" + p.s) ? null : p.u[lang];
+    var d = []; try { d = JSON.parse(get("mp-course:" + p.s.slice(7)) || "[]"); } catch (e) {}
+    var rest = p.c.filter(function (c) { return d.indexOf(c) === -1; });
+    return d.length && rest.length ? p.u[lang] + "#" + rest[0] : null;
+  }
+  var a = nav.querySelector(".mp-cont");
+  for (var i = 0; i < list.length; i++) {
+    var p = list[i], u = p.s !== me && left(p);
+    if (u) { a.href = u; a.firstChild.textContent = (p.c ? T.course : T.cont) + ": "; a.querySelector("b").textContent = p.n[lang]; a.hidden = false; break; }
+  }
+  var btn = nav.querySelector(".mp-burger");
+  function set(open) { nav.classList.toggle("open", open); btn.setAttribute("aria-expanded", open); }
+  btn.addEventListener("click", function (e) { e.stopPropagation(); set(!nav.classList.contains("open")); });
+  document.addEventListener("click", function (e) { if (!nav.contains(e.target)) set(false); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") set(false); });
+})();
+</script>
+<script>
+(function () {
+  var btn = document.querySelector(".mp-sx-btn");
+  if (!btn) return;
+  var T = JSON.parse(btn.dataset.t), lang = document.documentElement.dataset.lang === "en" ? "en" : "uk";
+  var data = null, loading = null, box = null, input, list, tabs, foot, tab = "", act = 0, opts = [], back = null;
+  var W = { n: 3, on: 2.5, k: 2, d: 1, x: 0.8, o: 0.8 }, GROUP = { p: "p", c: "c", h: "c", g: "g" };
+  // small words that may match nothing without dropping the result ("задача про монети")
+  var STOP = ["и", "та", "в", "у", "на", "з", "из", "до", "для", "про", "як", "що", "the", "a", "an", "of", "in", "on", "and", "to", "for", "how", "what"];
+  var mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  btn.querySelector("kbd").textContent = mac ? "⌘K" : "Ctrl K";
+
+  function norm(s) {
+    return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’'ʼ`ъ]/g, "")
+      .replace(/[іыий]/g, "и").replace(/[єэё]/g, "е").replace(/ґ/g, "г");
+  }
+  function words(s) { return norm(s).split(/[^0-9a-zа-я]+/).filter(Boolean); }
+  // one edit apart: a letter swapped, missing, extra or two letters transposed
+  function near(a, b) {
+    var la = a.length, lb = b.length, i = 0;
+    if (Math.abs(la - lb) > 1) return false;
+    while (i < la && i < lb && a[i] === b[i]) i++;
+    if (la === lb) return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+    return la > lb ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+  }
+  // how well a query word q fits a word w of the text: whole word, its start, the same stem (Ukrainian endings), a typo
+  function hit(q, w) {
+    if (w === q) return 1;
+    if (w.lastIndexOf(q, 0) === 0) return 0.85;
+    if (q.length >= 4) {
+      if (q.length >= 5 && w.lastIndexOf(q.slice(0, Math.max(4, q.length - 2)), 0) === 0) return 0.6;
+      for (var d = -1; d <= 1; d++) if (near(q, w.slice(0, q.length + d))) return 0.45;
+    }
+    return q.length >= 3 && w.indexOf(q) > 0 ? 0.35 : 0;
+  }
+  // the score of an item, and in it.low the weakest word match (a typo or a piece of a word is weak)
+  function score(it, qs, phrase) {
+    var total = 0;
+    it.low = 1;
+    for (var i = 0; i < qs.length; i++) {
+      var best = 0, bestF;
+      for (var f in W) {
+        var ws = it.w[f];
+        for (var j = 0; j < ws.length; j++) { var h = hit(qs[i], ws[j]) * W[f]; if (h > best) { best = h; bestF = f; } }
+      }
+      if (!best && STOP.indexOf(qs[i]) === -1) return 0;
+      if (best) it.low = Math.min(it.low, best / W[bestF]);
+      total += best;
+    }
+    var name = it.w.nn, alt = it.w.no;
+    if (name.lastIndexOf(phrase, 0) === 0 || alt.lastIndexOf(phrase, 0) === 0) total += 2;
+    else if (name.indexOf(phrase) !== -1 || alt.indexOf(phrase) !== -1) total += 1;
+    return total + (it.t === "p" ? 0.2 : it.t === "h" ? -0.2 : 0);
+  }
+  function load() {
+    if (!loading) loading = fetch(btn.dataset.src).then(function (r) { return r.json(); }).then(function (j) {
+      data = j.items;
+      // a chapter's line under the name is only its course and number, so "парадокси" does not find all 21 chapters
+      data.forEach(function (it) {
+        it.w = { n: words(it.n), on: words(it.on || ""), k: words(it.k || ""), d: it.t === "h" ? [] : words(it.d || ""), x: words(it.x || ""), o: words(it.o || ""),
+                 nn: words(it.n).join(" "), no: words(it.on || "").join(" ") };
+      });
+    });
+    return loading;
+  }
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function done(it) {
+    if (it.t === "p") return !!get("mp-solved:" + it.s);
+    if (it.t !== "c") return false;
+    var d = []; try { d = JSON.parse(get("mp-course:" + it.s) || "[]"); } catch (e) {}
+    return d.length > 0;
+  }
+  function el(tag, cls, text) { var x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; }
+  // the text with the words that match the query in <mark>
+  function marked(text, qs) {
+    var out = document.createDocumentFragment(), parts = String(text).split(/([0-9A-Za-zА-Яа-яЄєІіЇїҐґЁё’'ʼ]+)/);
+    parts.forEach(function (p, i) {
+      if (!p) return;
+      var w = i % 2 && words(p), on = w && qs.length && w.some(function (x) { return qs.some(function (q) { return hit(q, x) >= 0.45; }); });
+      out.appendChild(on ? el("mark", null, p) : document.createTextNode(p));
+    });
+    return out;
+  }
+  function icon(it) {
+    var s = el("span", "mp-sx-ic mp-sx-" + it.t);
+    s.style.setProperty("--tint", it.tint || "var(--soft)");  // not the page's own --tint
+    if (it.t === "p") { var b = s.appendChild(el("span", "mp-bars")); for (var i = 1; i <= 3; i++) b.appendChild(el("i", i <= it.lv ? "on" : "")); }
+    else s.textContent = it.t === "g" ? "Aa" : it.t === "c" ? "≡" : "§";
+    return s;
+  }
+  function row(it, qs) {
+    var a = el("a", "mp-sx-it"); a.href = it.u; a.setAttribute("role", "option"); a.id = "mp-sx-o" + opts.length;
+    var tx = el("span", "mp-sx-tx"), n = el("b"), d = el("span");
+    n.appendChild(marked(it.n, qs)); d.appendChild(marked(it.d || "", qs)); tx.append(n, d);
+    a.append(icon(it), tx);
+    if (done(it)) { var ok = el("span", "mp-sx-ok", "✓"); ok.title = T.solved; a.appendChild(ok); }
+    opts.push(a);
+    return a;
+  }
+  function head(text) { return el("li", "mp-sx-h", text); }
+  function wrap(a) { var li = el("li"); li.setAttribute("role", "presentation"); li.appendChild(a); return li; }
+  function render() {
+    var q = input.value.trim(), qs = words(q), phrase = qs.join(" ");
+    list.textContent = ""; opts = []; act = 0;
+    tabs.hidden = !qs.length;
+    if (!qs.length) {
+      var recent = []; try { recent = JSON.parse(get("mp-recent") || "[]"); } catch (e) {}
+      recent = recent.slice(0, 5).map(function (r) {
+        var it = data && data.filter(function (x) { return (x.t === "p" && x.s === r.s) || (x.t === "c" && "course:" + x.s === r.s); })[0];
+        return it || { t: r.c ? "c" : "p", s: r.s, n: r.n[lang], u: r.u[lang] };
+      });
+      if (recent.length) { list.appendChild(head(T.recent)); recent.forEach(function (it) { list.appendChild(wrap(row(it, []))); }); }
+      var li = el("li", "mp-sx-try"); li.appendChild(el("span", null, T.try + ": "));
+      T.ideas.forEach(function (w, i) {
+        var b = el("button", null, w); b.type = "button";
+        b.addEventListener("click", function () { input.value = w; render(); input.focus(); });
+        if (i) li.appendChild(document.createTextNode(" · "));
+        li.appendChild(b);
+      });
+      list.appendChild(li);
+      return mark();
+    }
+    if (!data) { list.appendChild(el("li", "mp-sx-msg", T.load)); return; }
+    var found = data.map(function (it) { return { it: it, s: score(it, qs, phrase) }; }).filter(function (r) { return r.s > 0; });
+    // typos and pieces of words count only when nothing matches by whole words, their starts or stems
+    if (found.some(function (r) { return r.it.low >= 0.6; })) found = found.filter(function (r) { return r.it.low >= 0.6; });
+    found.sort(function (a, b) { return b.s - a.s; });
+    var count = { "": found.length, p: 0, c: 0, g: 0 };
+    found.forEach(function (r) { count[GROUP[r.it.t]]++; });
+    [].forEach.call(tabs.children, function (b) {
+      b.lastChild.textContent = count[b.dataset.k] ? " " + count[b.dataset.k] : "";
+      b.setAttribute("aria-pressed", b.dataset.k === tab);
+      b.disabled = !count[b.dataset.k] && b.dataset.k !== tab;
+    });
+    if (tab) found = found.filter(function (r) { return GROUP[r.it.t] === tab; });
+    if (!found.length) {
+      var m = el("li", "mp-sx-msg", T.none + " "), a = el("a", null, T.every);
+      a.href = document.querySelector(".mp-nav-list a:not(.mp-cont)").href; m.appendChild(a); list.appendChild(m);
+      return mark();
+    }
+    // groups in the order of their best match; with no tab chosen each shows its first 6
+    var order = [], by = {};
+    found.forEach(function (r) { var g = GROUP[r.it.t]; if (!by[g]) { by[g] = []; order.push(g); } by[g].push(r.it); });
+    order.forEach(function (g) {
+      if (!tab) list.appendChild(head(T[g]));
+      var items = tab ? by[g] : by[g].slice(0, 6);
+      items.forEach(function (it) { list.appendChild(wrap(row(it, qs))); });
+      if (!tab && by[g].length > 6) {
+        var more = el("button", "mp-sx-more", "+" + (by[g].length - 6) + " →"); more.type = "button";
+        more.addEventListener("click", function () { tab = g; render(); input.focus(); });
+        var li = el("li"); li.appendChild(more); list.appendChild(li);
+      }
+    });
+    mark();
+  }
+  function mark() {
+    opts.forEach(function (o, i) { o.setAttribute("aria-selected", i === act); });
+    if (opts[act]) { input.setAttribute("aria-activedescendant", opts[act].id); opts[act].scrollIntoView({ block: "nearest" }); }
+    else input.removeAttribute("aria-activedescendant");
+  }
+  function build() {
+    box = el("div", "mp-sx"); box.hidden = true;
+    box.innerHTML = '<div class="mp-sx-box" role="dialog" aria-modal="true"><div class="mp-sx-head">' + btn.querySelector("svg").outerHTML +
+      '<input type="search" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="mp-sx-list" aria-autocomplete="list">' +
+      '<button type="button" class="mp-sx-x"></button></div><div class="mp-sx-tabs"></div><ul class="mp-sx-list" id="mp-sx-list" role="listbox"></ul>' +
+      '<div class="mp-sx-foot"></div></div>';
+    document.body.appendChild(box);
+    input = box.querySelector("input"); list = box.querySelector("ul"); tabs = box.querySelector(".mp-sx-tabs"); foot = box.querySelector(".mp-sx-foot");
+    box.firstChild.setAttribute("aria-label", T.btn); input.placeholder = T.ph; input.setAttribute("aria-label", T.btn);
+    var x = box.querySelector(".mp-sx-x"); x.textContent = "Esc"; x.setAttribute("aria-label", T.close);
+    foot.textContent = T.keys;
+    [["", T.all], ["p", T.p], ["c", T.c], ["g", T.g]].forEach(function (k) {
+      var b = el("button", null, k[1]); b.type = "button"; b.dataset.k = k[0]; b.appendChild(el("span"));
+      b.addEventListener("click", function () { tab = k[0]; render(); input.focus(); });
+      tabs.appendChild(b);
+    });
+    input.addEventListener("input", function () { tab = ""; render(); });
+    box.addEventListener("click", function (e) { if (e.target === box || e.target === x) close(); });
+    box.addEventListener("mousemove", function (e) {
+      var o = e.target.closest(".mp-sx-it"), i = opts.indexOf(o);
+      if (i !== -1 && i !== act) { act = i; mark(); }
+    });
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (opts.length) { act = (act + (e.key === "ArrowDown" ? 1 : opts.length - 1)) % opts.length; mark(); }
+      } else if (e.key === "Enter" && opts[act]) { e.preventDefault(); opts[act].click(); }
+    });
+  }
+  function open(q) {
+    if (!box) build();
+    if (!box.hidden) return input.focus();
+    back = document.activeElement; box.hidden = false; document.documentElement.classList.add("mp-sx-on");
+    if (q != null) input.value = q;
+    input.focus(); input.select(); render();
+    load().then(render, function () { list.textContent = ""; list.appendChild(el("li", "mp-sx-msg", T.fail)); loading = null; });
+  }
+  function close() {
+    if (!box || box.hidden) return;
+    box.hidden = true; document.documentElement.classList.remove("mp-sx-on");
+    if (back && back.focus) back.focus();
+  }
+  btn.addEventListener("click", function () { open(); });
+  btn.addEventListener("pointerenter", load, { once: true });
+  btn.addEventListener("focus", load, { once: true });
+  document.addEventListener("keydown", function (e) {
+    var t = e.target, typing = t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName);
+    if ((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey)) { e.preventDefault(); box && !box.hidden ? close() : open(); }
+    else if (e.key === "/" && !typing && !e.metaKey && !e.ctrlKey) { e.preventDefault(); open(); }
+    else if (e.key === "Escape" && box && !box.hidden) { e.preventDefault(); close(); }
+    else if (e.key === "Tab" && box && !box.hidden) {
+      // keep the focus inside the palette
+      var f = [].slice.call(box.querySelectorAll("input, button:not([disabled]), a[href]"));
+      var i = f.indexOf(document.activeElement);
+      if (e.shiftKey ? i <= 0 : i === f.length - 1) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
+    }
+  });
+  var q = new URLSearchParams(location.search).get("q");
+  if (q) open(q);
+})();
+</script>
+</body>
+</html>

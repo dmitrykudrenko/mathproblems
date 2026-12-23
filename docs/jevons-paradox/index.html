@@ -1,0 +1,1860 @@
+<!doctype html>
+<html lang="en" data-lang="en" data-static data-spoil>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>(function () {
+  var K = 'notrack', q = new URLSearchParams(location.search).get(K), me = false;
+  try {
+    var s = localStorage;
+    if (s.getItem('mp-notrack') === '1') { s.setItem(K, '1'); s.removeItem('mp-notrack'); }
+    if (q !== null) { if (q === '0') s.removeItem(K); else s.setItem(K, '1'); }
+    me = s.getItem(K) === '1';
+  } catch (e) {}
+  if (q !== null) {
+    var u = new URL(location.href); u.searchParams.delete(K);
+    history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+  }
+  window.mpNoTrack = me || !!navigator.webdriver
+    || /\bClaude\/|HeadlessChrome|Electron\/|bot\/|crawler|spider|Lighthouse|PageSpeed/i.test(navigator.userAgent);
+})();</script>
+<script>
+(function () {
+  var COOKIE = "mp_lang", PATH = "/", HERE = "en", ALT = {"uk": "/uk/jevons-paradox/", "en": "/jevons-paradox/"};
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[hreflang]");
+    if (a && ALT[a.hreflang]) document.cookie = COOKIE + "=" + a.hreflang + "; path=" + PATH + "; max-age=31536000; SameSite=Lax";
+  });
+  if (/bot|crawl|spider|slurp|lighthouse|facebookexternalhit|embedly|preview|telegram|whatsapp|discord|vkshare/i.test(navigator.userAgent)) return;
+  var m = document.cookie.match(/(?:^|; )mp_lang=(uk|en)/), want = m && m[1];
+  if (!want && HERE === "uk") return;
+  if (!want) {
+    // the first uk/ru/be or en entry in the browser's preference order decides
+    var langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""];
+    for (var i = 0; i < langs.length && !want; i++) {
+      var p = String(langs[i]).toLowerCase().split("-")[0];
+      if (p === "uk" || p === "ru" || p === "be") want = "uk";
+      else if (p === "en") want = "en";
+    }
+    if (!want) {
+      var tz = ""; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (err) {}
+      want = /Kyiv|Kiev|Zaporozhye|Uzhgorod|Simferopol|Moscow|Minsk/.test(tz) ? "uk" : "en";
+    }
+  }
+  if (want !== HERE) location.replace(ALT[want] + location.search + location.hash);
+})();
+</script>
+<script>
+(function () {
+  var d = document.documentElement, SLUG = "jevons-paradox";
+  function key(s) { return "mp-solved:" + s; }
+  function seen(s) { try { return !!localStorage.getItem(key(s)); } catch (e) { return false; } }
+  function mark(s) { try { localStorage.setItem(key(s), "1"); } catch (e) {} }
+  function forget(s) { try { localStorage.removeItem(key(s)); localStorage.removeItem("mp-hints:" + s); } catch (e) {} }
+  function cards() { return [].slice.call(document.querySelectorAll("[data-spoil][id]")); }
+  function some() { d.classList.toggle("some-solved", cards().some(function (c) { return c.classList.contains("solved"); })); }
+  function hideBtn(cls) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "sp-skip sp-after " + cls; b.setAttribute("data-unsolve", "");
+    b.textContent = d.dataset.lang === "en" ? "Hide the answer" : "Сховати відповідь";
+    return b;
+  }
+  if (SLUG && seen(SLUG)) d.classList.add("solved");
+  // "always show all rounds": a visitor who doesn't mind spoilers sees every round on every page (.sp-rounds), the
+  // round-1 guess still works; data-rounds="open" turns it on, "gate" off. Such a browser no longer votes in the stats.
+  try { if (localStorage.getItem("mp-rounds") === "open") d.classList.add("rounds-open"); } catch (e) {}
+  // the gate card sits after round 1; once it hides, the browser would keep the bottom of the page in view, so jump to round 2
+  function toRounds(b) {
+    var r = b.closest(".sp-gate") && document.querySelector(".sp-rounds");
+    if (r) requestAnimationFrame(function () { r.scrollIntoView({ block: "start" }); });
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-rounds]");
+    if (!b) return;
+    var on = b.getAttribute("data-rounds") === "open";
+    d.classList.toggle("rounds-open", on);
+    try { if (on) localStorage.setItem("mp-rounds", "open"); else localStorage.removeItem("mp-rounds"); } catch (e2) {}
+    document.dispatchEvent(new Event("rounds"));
+    if (on) toRounds(b);
+  });
+  window.mpSolved = function () { return d.classList.contains("solved"); };
+  // a page passes the visitor's round-1 guess, if any; the answer-stats script reads it from the event
+  window.mpSolve = function (guess) {
+    if (!SLUG || window.mpSolved()) return;
+    d.classList.add("solved"); mark(SLUG);
+    document.dispatchEvent(new CustomEvent("solved", { detail: { guess: guess } }));
+  };
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-solve], [data-unsolve]");
+    if (!b) return;
+    var card = b.closest("[data-spoil][id]"), hide = b.hasAttribute("data-unsolve");
+    if (hide && b.getAttribute("data-unsolve") === "all") {
+      cards().forEach(function (c) { c.classList.remove("solved"); forget(c.id); });
+    } else if (card && card !== d) {
+      card.classList.toggle("solved", !hide);
+      if (hide) forget(card.id); else mark(card.id);
+    } else if (hide) {
+      // the page may already show a guess result or a played game, so start it over
+      forget(SLUG); scrollTo(0, 0); location.replace(location.pathname);
+      return;
+    } else { window.mpSolve(); toRounds(b); }
+    some();
+  });
+  document.addEventListener("DOMContentLoaded", function () {
+    if (SLUG) {
+      var go = document.querySelector(".hero .hero-go");
+      if (go) { var w = document.createElement("div"); w.className = "hero-go sp-after"; w.appendChild(hideBtn("")); go.parentNode.insertBefore(w, go.nextSibling); }
+      return;
+    }
+    cards().forEach(function (c) {
+      if (seen(c.id)) c.classList.add("solved");
+      var a = c.querySelector(".tz-ans");
+      if (a) a.parentNode.insertBefore(hideBtn("tz-hide"), a.nextSibling);
+    });
+    some();
+  });
+})();
+</script>
+<script>
+(function () {
+  function fit() {
+    document.querySelectorAll(".fx math").forEach(function (m) {
+      m.style.fontSize = "";
+      var w = m.clientWidth, s = m.scrollWidth;
+      if (s > w) m.style.fontSize = Math.max(0.7, (w - 2) / s) * parseFloat(getComputedStyle(m).fontSize) + "px";
+    });
+  }
+  var t;
+  function later() { clearTimeout(t); t = setTimeout(fit, 60); }
+  document.addEventListener("DOMContentLoaded", function () {
+    if (!document.querySelector(".fx")) return;
+    fit();
+    addEventListener("resize", later);
+    if (document.fonts) document.fonts.ready.then(fit);
+    document.querySelectorAll(".fx").forEach(function (f) { new MutationObserver(later).observe(f, { childList: true, subtree: true, characterData: true }); });
+  });
+})();
+</script>
+<title>The Jevons Paradox: Why a More Efficient Engine Burns More Coal</title>
+<meta name="description" content="The engine needs half the coal, yet the town burns 1.5 times as much: 30 engines instead of 10. A game, a simulation, the rebound effect and examples.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="author" content="Dmytro Kudrenko">
+<link rel="canonical" href="https://mathparadoxes.com/jevons-paradox/">
+<link rel="alternate" hreflang="uk" href="https://mathparadoxes.com/uk/jevons-paradox/">
+<link rel="alternate" hreflang="en" href="https://mathparadoxes.com/jevons-paradox/">
+<link rel="alternate" hreflang="x-default" href="https://mathparadoxes.com/jevons-paradox/">
+<meta name="theme-color" content="#2A3DD1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="https://mathparadoxes.com/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="Math paradoxes" href="https://mathparadoxes.com/feed.xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Math paradoxes">
+<meta property="og:title" content="The engine needs half the coal. What about the town?">
+<meta property="og:description" content="A small town burned 100 tonnes of coal a year. A new engine does the same work on half the coal. How much will the town burn now?">
+<meta property="og:url" content="https://mathparadoxes.com/jevons-paradox/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="uk_UA">
+<meta property="og:image" content="https://mathparadoxes.com/jevons-paradox/og-en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A town of workshops and a steam engine. The engine needs half the coal. How much will the town burn?">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="The engine needs half the coal. What about the town?">
+<meta name="twitter:description" content="A small town burned 100 tonnes of coal a year. A new engine does the same work on half the coal. How much will the town burn now?">
+<meta name="twitter:image" content="https://mathparadoxes.com/jevons-paradox/og-en.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": ["WebPage", "LearningResource"], "@id": "https://mathparadoxes.com/jevons-paradox/#page", "url": "https://mathparadoxes.com/jevons-paradox/", "name": "The Jevons Paradox: Why a More Efficient Engine Burns More Coal", "description": "The engine needs half the coal, yet the town burns 1.5 times as much: 30 engines instead of 10. A game, a simulation, the rebound effect and examples.", "inLanguage": "en", "isAccessibleForFree": true, "learningResourceType": ["interactive simulation", "game", "explanation"], "educationalLevel": "intermediate", "about": {"@type": "Thing", "name": "Jevons paradox", "sameAs": "https://en.wikipedia.org/wiki/Jevons_paradox"}, "image": "https://mathparadoxes.com/jevons-paradox/og-en.png", "datePublished": "2026-12-23", "dateModified": "2026-12-23", "isPartOf": {"@type": "WebSite", "name": "Math paradoxes", "url": "https://mathparadoxes.com/"}, "author": {"@id": "https://mathparadoxes.com/#author"}, "translationOfWork": {"@id": "https://mathparadoxes.com/uk/jevons-paradox/#page"}}, {"@type": "Person", "@id": "https://mathparadoxes.com/#author", "name": "Dmytro Kudrenko", "alternateName": "Дмитро Кудренко", "jobTitle": "Co-founder", "url": "https://mathparadoxes.com/#author", "image": "https://mathparadoxes.com/author.jpg", "worksFor": [{"@type": "Organization", "name": "Stripo", "url": "https://stripo.email/"}, {"@type": "Organization", "name": "Claspo", "url": "https://claspo.io/"}, {"@type": "Organization", "name": "Yespo", "url": "https://yespo.io/"}, {"@type": "Organization", "name": "Reteno", "url": "https://reteno.com/"}, {"@type": "Organization", "name": "eSputnik", "url": "https://esputnik.com/"}]}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Math paradoxes", "item": "https://mathparadoxes.com/"}, {"@type": "ListItem", "position": 2, "name": "The Jevons paradox", "item": "https://mathparadoxes.com/jevons-paradox/"}]}, {"@type": "FAQPage", "@id": "https://mathparadoxes.com/jevons-paradox/#faq", "inLanguage": "en", "mainEntity": [{"@type": "Question", "name": "What is the Jevons paradox?", "acceptedAnswer": {"@type": "Answer", "text": "It is when technology starts using a resource more efficiently and total consumption of that resource goes up. The thing becomes cheaper to use, more people use it more often, and that outweighs the saving."}}, {"@type": "Question", "name": "Why can a more efficient engine increase coal consumption?", "acceptedAnswer": {"@type": "Answer", "text": "Because it starts to pay off for those who could not afford it before. In the puzzle the engine takes 5 tonnes instead of 10, but 30 workshops have one instead of 10, so the town burns 150 tonnes instead of 100."}}, {"@type": "Question", "name": "What is the rebound effect?", "acceptedAnswer": {"@type": "Answer", "text": "It is the share of the promised saving eaten by new use. If consumption was supposed to fall from 100 to 50 and fell to 65, the rebound is 30%. The Jevons paradox is a rebound above 100%."}}, {"@type": "Question", "name": "Does efficiency always increase consumption?", "acceptedAnswer": {"@type": "Answer", "text": "No. According to the 2007 UKERC review, for home heating and cars in developed countries the direct rebound is likely below 30%, so most of the saving stays. The paradox is more likely where many people do not use a thing only because of its price."}}]}]}</script>
+<script>
+(function () {
+  if (!window.customElements || customElements.get("mp-guess")) return;
+  var EN = document.documentElement.dataset.lang === "en";
+  // each zone is named by its middle (2.5, 20, 50, 80, 97.5 %), the value a click on it sets
+  var ODDS = EN ? ["1 in 40", "1 in 5", "1 in 2", "4 in 5", "39 in 40"] : ["1 з 40", "1 з 5", "1 з 2", "4 з 5", "39 з 40"];
+  var ZONES = { chance: ODDS, share: ODDS };
+  var EDGES = [0, 5, 35, 65, 95, 100], FIT = window.CSS && CSS.supports("field-sizing", "content");
+  // track position t (0–1) against the share of the range, for scale="p": the five zones get equal room
+  var KNOTS = [[0, 0], [0.2, 0.05], [0.8, 0.95], [1, 1]];
+  function lerp(x, a, b) {
+    for (var i = 1; i < a.length; i++) if (x <= a[i] || i === a.length - 1) return b[i - 1] + (b[i] - b[i - 1]) * (x - a[i - 1]) / (a[i] - a[i - 1]);
+  }
+  function tr(s) { s = String(s).split("|"); return s[EN && s.length > 1 ? 1 : 0]; }
+  function dec(x) {
+    var s = String(x).split("e-"), d = s[0].indexOf(".") < 0 ? 0 : s[0].length - s[0].indexOf(".") - 1;
+    return d + (+s[1] || 0);
+  }
+  function snap(v, q) { return q > 0 ? +(Math.round(v / q) * q).toFixed(dec(q)) : v; }
+  var uid = 0;
+  class Guess extends HTMLElement {
+    static get observedAttributes() { return ["min", "max", "step", "value", "disabled"]; }
+    get min() { return this.getAttribute("min") || "0"; }
+    set min(v) { this.setAttribute("min", v); }
+    get max() { return this.getAttribute("max") || "100"; }
+    set max(v) { this.setAttribute("max", v); }
+    get value() { return String(this._v); }
+    set value(v) { this._set(+v, false); }
+    get disabled() { return this.hasAttribute("disabled"); }
+    set disabled(v) { this.toggleAttribute("disabled", !!v); }
+    attributeChangedCallback(name) {
+      if (!this._r) return;
+      if (name === "value") this._set(+this.getAttribute("value"), false);
+      else if (name === "disabled") this._dis();
+      else { this._lim(); this._marks(); this._set(this._v, false); }
+    }
+    connectedCallback() {
+      if (this._r) return;
+      var me = this, id = this.id || "mp-guess-" + (++uid);
+      var unit = tr(this.getAttribute("unit") || ""), lab = this.id && document.querySelector('label[for="' + this.id + '"]');
+      this.innerHTML = '<div class="mp-g-top"><span class="mp-g-val"><input class="mp-g-num" type="text" inputmode="decimal" autocomplete="off" spellcheck="false">' +
+        (unit ? '<span class="mp-g-unit' + (/^\s/.test(unit) ? " mp-g-word" : "") + '" aria-hidden="true">' + unit.trim() + "</span>" : "") + '</span>' +
+        '<span class="mp-g-steps"><button type="button" class="mp-g-btn" data-d="-1">−</button><button type="button" class="mp-g-btn" data-d="1">+</button></span></div>' +
+        '<div class="mp-g-slide"><i class="mp-g-bar"></i><i class="mp-g-bar mp-g-fill"></i><input class="mp-g-range" type="range"></div>' +
+        '<div class="mp-g-marks" aria-hidden="true"></div><div class="mp-g-zones" role="group"></div>';
+      var num = this._num = this.querySelector(".mp-g-num"), rng = this._rng = this.querySelector(".mp-g-range");
+      num.id = id + "-num";
+      this._lim();
+      if (lab) { if (!lab.id) lab.id = id + "-label"; lab.htmlFor = num.id; rng.setAttribute("aria-labelledby", lab.id); }
+      else if (this.getAttribute("aria-label")) { num.setAttribute("aria-label", this.getAttribute("aria-label")); rng.setAttribute("aria-label", this.getAttribute("aria-label")); }
+      var bs = this.querySelectorAll(".mp-g-btn");
+      bs[0].setAttribute("aria-label", EN ? "Less" : "Менше"); bs[1].setAttribute("aria-label", EN ? "More" : "Більше");
+      this._r = true;
+      this._marks();
+      this._set(+(this.getAttribute("value") || this._lo), false);
+      this._dis();
+      // inner fields keep their own events; the element fires one "input" of its own after its value changed
+      rng.addEventListener("input", function (e) { e.stopPropagation(); me._set(me._fromT(+rng.value), true, rng); });
+      rng.addEventListener("change", function (e) { e.stopPropagation(); me._fire("change"); });
+      rng.addEventListener("keydown", function (e) {
+        if (me._sc === "lin") return;
+        var d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+        if (d) { e.preventDefault(); me._step(d, true); me._fire("change"); }
+      });
+      num.addEventListener("input", function (e) {
+        e.stopPropagation();
+        var v = me._parse(num.value), ok = v !== null && v >= me._lo && v <= me._hi;
+        num.toggleAttribute("aria-invalid", !ok && num.value.trim() !== "");
+        me._size();
+        if (ok) me._set(v, true, num);
+      });
+      num.addEventListener("change", function (e) { e.stopPropagation(); });
+      num.addEventListener("focus", function () { num.value = me._raw(me._v); me._size(); num.select(); });
+      num.addEventListener("blur", function () { me._commit(); });
+      num.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") { e.preventDefault(); me._commit(); num.select(); }
+        else if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); me._step(e.key === "ArrowUp" ? 1 : -1); num.value = me._raw(me._v); me._size(); }
+      });
+      bs.forEach(function (b) { b.addEventListener("click", function () { me._step(+b.dataset.d); me._fire("change"); }); });
+      // a zone button puts the guess in the middle of its zone, to fine-tune from there
+      this.querySelector(".mp-g-zones").addEventListener("click", function (e) {
+        var b = e.target.closest(".mp-g-zone");
+        if (!b || me.disabled) return;
+        var o = me._zs[+b.dataset.i];
+        me._set(me._own ? snap((me._from(+b.dataset.i) + o.to) / 2, me._zq(o)) : (o.from + o.to) / 2, true); me._fire("change");
+      });
+    }
+    _lim() {
+      this._lo = +this.min; this._hi = +this.max;
+      this._q = +(this.getAttribute("step") || 1);
+      this._fine = +(this.getAttribute("fine") || this._q);
+      this._sc = this.getAttribute("scale") || "lin";
+      if (this._sc === "log" && this._lo <= 0) this._sc = "lin";
+      var z = this.getAttribute("zones") || "", me = this;
+      this._zs = null; this._own = false;
+      if (ZONES[z]) this._zs = EDGES.slice(1).map(function (e, i) { return { to: me._lo + (me._hi - me._lo) * e / 100, name: ZONES[z][i] }; });
+      else if (z) {
+        this._own = true; this._sc = "z";
+        this._zs = z.split(";").map(function (r) { var k = r.indexOf(":"); return { to: +r.slice(0, k), name: tr(r.slice(k + 1).trim()) }; });
+      }
+      if (this._zs) this._zs.forEach(function (o, i, a) { o.from = i ? a[i - 1].to : me._lo; });
+      if (this._rng) {
+        var lin = this._sc === "lin";
+        this._rng.min = lin ? this._lo : 0; this._rng.max = lin ? this._hi : 1000; this._rng.step = lin ? this._q : 1;
+      }
+    }
+    _f(v) { return (v - this._lo) / (this._hi - this._lo); }
+    // own zones: zone i takes the share [i/n, (i+1)/n] of the track; the slider snaps to a round step that gives
+    // about a hundred positions in the zone, never finer than `fine`
+    _zq(o) {
+      var r = (o.to - o.from) / 100, e = Math.pow(10, Math.floor(Math.log10(r))), m = r / e;
+      if (!(r > 0)) return Math.min(this._fine, this._q);
+      return Math.max(Math.min(this._fine, this._q), (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * e);
+    }
+    _toT(v) {
+      if (this._sc === "z") { var z = this._zone(v), o = this._zs[z.i]; return (z.i + (o.to > o.from ? (v - o.from) / (o.to - o.from) : 0.5)) / this._zs.length; }
+      if (this._sc === "log") return Math.log(v / this._lo) / Math.log(this._hi / this._lo);
+      var f = this._f(v);
+      return this._sc === "p" ? lerp(f, KNOTS.map(function (k) { return k[1]; }), KNOTS.map(function (k) { return k[0]; })) : f;
+    }
+    _fromT(t) {
+      if (this._sc === "lin") return t;
+      t /= 1000;
+      if (this._sc === "z") {
+        var n = this._zs.length, i = Math.min(n - 1, Math.floor(t * n)), o = this._zs[i];
+        return snap(o.from + (o.to - o.from) * (t * n - i), this._zq(o));
+      }
+      if (this._sc === "log") {
+        var v = this._lo * Math.pow(this._hi / this._lo, t), e = Math.pow(10, Math.floor(Math.log10(v)) - 1);
+        return Math.max(this._q, snap(v, e));
+      }
+      var f = lerp(t, KNOTS.map(function (k) { return k[0]; }), KNOTS.map(function (k) { return k[1]; }));
+      var w = f < 0.05 || f > 0.95 ? this._fine : this._q;
+      return this._lo + snap(f * (this._hi - this._lo), w);
+    }
+    _parse(s) {
+      s = String(s).replace(/[\s\u00a0\u202f%]/g, "").replace(",", ".");
+      return s === "" || isNaN(+s) ? null : +s;
+    }
+    _raw(v) { return String(v).replace(".", EN ? "." : ","); }
+    _show(v) {
+      return v.toLocaleString(EN ? "en-US" : "uk-UA", { maximumFractionDigits: Math.max(dec(this._fine), dec(this._q)) });
+    }
+    _clean(v) {
+      if (isNaN(v)) v = this._lo;
+      return snap(Math.min(this._hi, Math.max(this._lo, v)), Math.min(this._fine, this._q));
+    }
+    // from: the field the visitor is using, which is left as typed
+    _set(v, user, from) {
+      var old = this._v;
+      v = this._clean(v);
+      this._v = v;
+      if (!this._r) return;
+      if (from !== this._num && document.activeElement !== this._num) this._num.value = this._show(v);
+      else if (from !== this._num) this._num.value = this._raw(v);
+      if (from !== this._rng) this._rng.value = this._sc === "lin" ? v : Math.round(1000 * this._toT(v));
+      this._num.removeAttribute("aria-invalid");
+      this._size();
+      var z = this._zone(v), unit = tr(this.getAttribute("unit") || "");
+      this._rng.setAttribute("aria-valuetext", this._show(v) + unit.trim());
+      this.querySelectorAll(".mp-g-zone").forEach(function (el, i) { el.setAttribute("aria-pressed", !!z && i === z.i); });
+      this.style.setProperty("--t", (100 * this._toT(v)).toFixed(2) + "%");
+      if (user && v !== old) this._fire("input");
+    }
+    _commit() {
+      var v = this._parse(this._num.value);
+      this._set(v === null ? this._v : v, true);
+      this._num.value = document.activeElement === this._num ? this._raw(this._v) : this._show(this._v);
+      this._size();
+      this._fire("change");
+    }
+    // slider keys inside own zones move by the zone's own step, so 0–0.1 % is not skipped
+    _step(d, slide) {
+      var v = this._v, q = this._q;
+      if (slide && this._sc === "z") q = this._zq(this._zs[this._zone(d < 0 ? v - 1e-9 : v + 1e-9).i]);
+      if (this._sc === "log") q = Math.max(q, Math.pow(10, Math.floor(Math.log10(Math.max(v, 1e-9) * (d < 0 ? 0.999 : 1))) - 1));
+      var n = d > 0 ? Math.floor(v / q + 1e-9) * q + q : Math.ceil(v / q - 1e-9) * q - q;
+      this._set(+n.toFixed(dec(q)), true);
+    }
+    _zone(v) {
+      var zs = this._zs;
+      if (!zs) return null;
+      for (var i = 0; i < zs.length; i++) if (v <= zs[i].to + 1e-9 || i === zs.length - 1) return { i: i, name: zs[i].name };
+    }
+    // the first value a zone shows: whole-number scales start the next zone one step after the edge (2–15, 16–40)
+    _from(i) {
+      var o = this._zs[i], q = Math.min(this._fine, this._q);
+      return i && q >= 1 && o.from % q === 0 ? o.from + q : o.from;
+    }
+    _size() { if (!FIT) this._num.style.width = Math.max(1, this._num.value.length) + 0.2 + "ch"; }
+    _dis() {
+      var d = this.disabled;
+      this.querySelectorAll("input, button").forEach(function (el) { el.disabled = d; });
+    }
+    _fire(type) { this.dispatchEvent(new Event(type, { bubbles: true })); }
+    // zones: gaps in the bar at the zone edges and a row of buttons, one per zone, each naming its range;
+    // without zones: numbers under the bar
+    _marks() {
+      var me = this, box = this.querySelector(".mp-g-marks"), zb = this.querySelector(".mp-g-zones"), zs = this._zs, html = "";
+      if (!box) return;
+      var at = function (v) { return (100 * me._toT(v)).toFixed(2) + "%"; };
+      var span = this._hi - this._lo, ticks, unit = tr(this.getAttribute("unit") || ""), sp = /^\s/.test(unit) ? "\u00a0" : "";
+      unit = unit.trim();
+      zb.hidden = !zs; box.hidden = !!zs;
+      if (zs) {
+        var mask = "linear-gradient(90deg, #000 0", cols = [], n = zs.length;
+        for (var i = 0; i < n; i++) {
+          var o = zs[i], t0 = this._own ? i / n : this._toT(o.from), t1 = this._own ? (i + 1) / n : this._toT(o.to);
+          html += '<button type="button" class="mp-g-zone" data-i="' + i + '" aria-pressed="false">' + (this._own ? "<span>" + o.name + "</span>" : o.name) +
+            "<small>" + (this._own && this._from(i) === o.to ? "" : this._show(this._own ? this._from(i) : o.from) + "–") + this._show(o.to) + sp + unit + "</small></button>";
+          cols.push((100 * (t1 - t0)).toFixed(2) + "fr");
+          if (i) mask += ", transparent 0 calc(" + (100 * t0).toFixed(2) + "% + 2px), #000 0";
+          mask += " calc(" + (100 * t1).toFixed(2) + "% - 2px)";
+        }
+        mask += ")";
+        zb.innerHTML = html; zb.classList.toggle("mp-g-list", this._own);
+        zb.style.gridTemplateColumns = this._own ? "" : cols.join(" ");
+        zb.setAttribute("aria-label", EN ? "Zones" : "Зони");
+        this.querySelectorAll(".mp-g-bar").forEach(function (b) { b.style.webkitMaskImage = b.style.maskImage = mask; });
+        this._dis();
+        return;
+      }
+      if (this.getAttribute("ticks")) ticks = this.getAttribute("ticks").split(",");
+      else ticks = [0, 1, 2, 3, 4].map(function (k) { return snap(me._lo + span * k / 4, me._q); });
+      box.innerHTML = ticks.map(function (t, i) {
+        var p = String(t).split(":"), v = +p[0];
+        return '<span style="left:' + at(v) + '">' + (p[1] ? tr(p[1]) : me._show(v) + (i === ticks.length - 1 ? unit : "")) + "</span>";
+      }).join("");
+    }
+  }
+  customElements.define("mp-guess", Guess);
+})();
+</script>
+<style>
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; }
+img { max-width: 100%; }
+[hidden] { display: none !important; }
+</style>
+<style>
+/* Layout: same running order as the other pages. A town of 90 workshops, lit up when a steam engine pays off, over a pile of coal, is this problem's signature object. */
+:root {
+  --tint: #E4E2D6;
+  --paper: #EDEFF5;
+  --surface: #FFFFFF;
+  --ink: #141A30;
+  --muted: #586079;
+  --line: #D3D8E5;
+  --day: #2A3DD1;
+  --day-ink: #F2F4FF;
+  --hit: #DB9500;
+  --hit-soft: #FFF1CF;
+  --coal: #3B4256;
+  --fire: #D9762B;
+  --mid: #2A6FD1;
+  --small: #2E9E6B;
+  --gone: #C9CEDC;
+  --win: #157F51;
+  --loss: #BF3E28;
+  --f-display: "Unbounded", "Arial Black", system-ui, sans-serif;
+  --f-body: "Onest", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --r: 14px;
+}
+:root:not([data-lang="en"]) .en, :root[data-lang="en"] .uk { display: none !important; }
+
+* { box-sizing: border-box; }
+body {
+  background: var(--paper); color: var(--ink);
+  font-family: var(--f-body); font-size: 16px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1080px; margin: 0 auto; }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; line-height: 1.12; letter-spacing: -0.01em; }
+h1 { font-size: clamp(2.1rem, 6vw, 4rem); font-weight: 800; }
+h2 { font-size: clamp(1.45rem, 3.4vw, 2.1rem); font-weight: 800; }
+h3 { font-size: 1.05rem; font-weight: 600; }
+p { margin: 0; }
+.lead { color: var(--muted); max-width: 62ch; font-size: 1.05rem; }
+.mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+a { color: var(--day); }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--hit); outline-offset: 3px; border-radius: 6px; }
+
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-block: 18px 0; }
+.brand { font-family: var(--f-mono); font-size: .78rem; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); }
+.seg button, .seg a { border: 0; background: none; padding: 8px 12px; cursor: pointer; font-size: .88rem; color: var(--ink); text-decoration: none; font-weight: 500; }
+.seg button[aria-pressed="true"], .seg a[aria-current="true"] { background: var(--ink); color: var(--paper); }
+.lang a { padding: 6px 12px; font-weight: 600; font-size: .82rem; }
+
+/* ---------- hero ---------- */
+.hero { padding-block: 48px 40px; display: grid; grid-template-columns: 1.15fr 1fr; gap: 40px; align-items: center; }
+.hero > div { min-width: 0; }
+.hero h1 .q { color: var(--day); }
+.hero h1 .kw { display: block; font-family: var(--f-mono); font-size: .8rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--hit); margin-bottom: 14px; }
+.hero .lead { margin-top: 20px; }
+.odds { display: flex; gap: 12px; margin-top: 24px; flex-wrap: wrap; }
+.odd { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 16px; }
+.odd b { font-family: var(--f-display); font-size: 1.5rem; display: block; line-height: 1.1; color: var(--c, var(--ink)); }
+.odd.sig b { color: var(--signal, #D9318F); }
+.odd > span { font-size: .82rem; color: var(--muted); }
+.hero-cal { display: grid; gap: 10px; }
+.hero-cal .cap { font-family: var(--f-mono); font-size: .76rem; color: var(--muted); min-height: 3.9em; }
+#hero-cv { height: 300px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+
+/* ---------- sections ---------- */
+section.round { padding-block: 56px; border-top: 1px solid var(--line); }
+.round-head { display: grid; gap: 12px; margin-bottom: 28px; }
+.eyebrow { font-family: var(--f-mono); font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--hit); font-weight: 600; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 22px; min-width: 0; }
+.kicker { font-family: var(--f-mono); font-size: .75rem; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+.note { font-size: .84rem; color: var(--muted); }
+.btn { border: 0; border-radius: 10px; padding: 11px 18px; font-weight: 600; cursor: pointer; background: var(--ink); color: var(--paper); font-size: .95rem; }
+.btn.pri { background: var(--day); color: var(--day-ink); }
+.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.btn:hover { filter: brightness(1.08); }
+.btn:disabled { opacity: .45; cursor: default; filter: none; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.controls { display: flex; flex-wrap: wrap; gap: 18px 24px; align-items: end; margin-bottom: 18px; }
+.ctl { display: grid; gap: 6px; font-size: .84rem; color: var(--muted); font-weight: 500; }
+.ctl input[type=range] { width: 320px; max-width: 100%; accent-color: var(--coal); }
+.big { font-family: var(--f-display); font-weight: 800; font-size: clamp(2rem, 5vw, 3rem); line-height: 1.05; }
+.big.sig { color: var(--signal, #D9318F); }
+canvas { display: block; width: 100%; }
+/* a canvas's pixel width must not size the grid column it sits in */
+.stage, .why-grid .card, .esc-text, .ctl { grid-template-columns: minmax(0, 1fr); }
+.stage > * { min-width: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: .8rem; color: var(--muted); margin-top: 10px; }
+.legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.legend > span::before { content: ""; width: 10px; height: 10px; border-radius: 2px; background: var(--c); }
+.legend > span.ln::before { height: 3px; border-radius: 0; }
+.legend > span.dash::before { width: 14px; height: 3px; border-radius: 0; background: repeating-linear-gradient(90deg, var(--c) 0 4px, transparent 4px 7px); }
+.legend > span.dt::before { width: 8px; height: 8px; border-radius: 50%; }
+.legend b { font-weight: inherit; }
+
+/* ---------- puzzle ---------- */
+.setup { display: grid; grid-template-columns: 1.45fr 1fr; gap: 24px; align-items: start; }
+.setup > * { min-width: 0; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; border-top: 1px solid var(--line); }
+.steps li { display: grid; grid-template-columns: 34px 1fr; gap: 16px; padding-block: 18px; border-bottom: 1px solid var(--line); }
+.steps li > div { display: grid; gap: 6px; min-width: 0; }
+.steps .n { font-family: var(--f-display); font-weight: 800; font-size: 1.3rem; color: var(--day); line-height: 1.1; }
+.steps p { color: var(--muted); font-size: .95rem; max-width: 60ch; }
+.side { display: grid; gap: 16px; }
+.ask { background: var(--hit-soft); border-color: transparent; display: grid; gap: 10px; }
+.ask .q { font-family: var(--f-display); font-weight: 800; font-size: 1.15rem; line-height: 1.25; text-wrap: balance; }
+.ask p:not(.q) { font-size: .93rem; }
+.rules { margin: 12px 0; padding-left: 20px; display: grid; gap: 6px; font-size: .93rem; }
+
+/* ---------- guess ---------- */
+.guess { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.guess > * { min-width: 0; }
+.reveal { display: grid; gap: 12px; align-content: start; }
+.compare { display: grid; gap: 10px; }
+.crow { display: grid; grid-template-columns: 150px 1fr 64px; gap: 10px; align-items: center; font-size: .88rem; }
+.crow .bar { height: 14px; background: var(--paper); border: 1px solid var(--line); border-radius: 7px; position: relative; overflow: hidden; }
+.crow .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--c); border-radius: 7px; transition: width .6s ease; }
+
+/* ---------- play ---------- */
+.room { display: grid; grid-template-columns: 1.45fr 1fr; gap: 20px; align-items: start; }
+.room > * { min-width: 0; }
+.room .stage { display: grid; gap: 16px; }
+#play-cv { height: 330px; }
+.msg { min-height: 3em; font-weight: 500; }
+.tally { display: grid; gap: 0; }
+.tally div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: .92rem; align-items: baseline; }
+.tally div span { color: var(--muted); }
+.tally div b { font-family: var(--f-mono); font-weight: 600; text-align: right; font-size: 1.15rem; }
+.tally div b.sig { color: var(--signal, #D9318F); }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; }
+.presets button { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 12px; cursor: pointer; font-size: .86rem; }
+.presets button[aria-pressed="true"] { border-color: var(--coal); background: var(--coal); color: #fff; }
+.pgroup { display: grid; gap: 8px; }
+.pgroup > span { font-size: .8rem; color: var(--muted); font-weight: 500; }
+
+/* ---------- computation ---------- */
+#sim-chart { height: 320px; }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+.tile { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; min-width: 0; }
+.tile .k { font-size: .82rem; color: var(--muted); }
+.tile .v { font-family: var(--f-display); font-size: 1.35rem; font-weight: 800; line-height: 1.15; color: var(--c, var(--ink)); overflow-wrap: anywhere; }
+.tile .s { font-family: var(--f-mono); font-size: .78rem; color: var(--muted); overflow-wrap: anywhere; }
+
+/* ---------- explanations ---------- */
+.why-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.why-grid .card { display: grid; gap: 14px; align-content: start; }
+.why-grid .wide { grid-column: 1 / -1; }
+.why-grid .card > p { color: var(--muted); font-size: .95rem; }
+#area-cv { height: 250px; }
+.vs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.vs > div { border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 4px; min-width: 0; }
+.vs b { font-family: var(--f-display); font-size: 1.5rem; }
+.vs .a b { color: var(--coal); }
+.vs .bb b { color: var(--mid); }
+.vs span { font-size: .84rem; color: var(--muted); }
+.mini-tbl { font-family: var(--f-mono); font-size: .86rem; }
+.mini-tbl td, .mini-tbl th { padding: 6px 8px; }
+
+/* ---------- going further ---------- */
+.esc { display: grid; gap: 20px; }
+.esc-block { display: grid; grid-template-columns: 1.1fr 1fr; gap: 20px; align-items: start; }
+.esc-block > * { min-width: 0; }
+.esc-block .stage { display: grid; gap: 14px; }
+.result-row { display: flex; gap: 22px; flex-wrap: wrap; align-items: end; }
+.result-row > div { min-width: 0; }
+.result-row .k { font-size: .8rem; color: var(--muted); display: block; }
+.result-row b { font-size: 1.45rem; }
+.esc-text { display: grid; gap: 12px; align-content: start; }
+.esc-text p { color: var(--muted); font-size: .95rem; }
+.tbl-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: .78rem; }
+td.num, th.num { font-family: var(--f-mono); text-align: right; white-space: nowrap; }
+tr.hl td { font-weight: 700; }
+
+footer { padding-block: 36px 48px; border-top: 1px solid var(--line); color: var(--muted); font-size: .86rem; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+@media (max-width: 860px) {
+  .hero, .setup, .guess, .room, .why-grid, .esc-block { grid-template-columns: 1fr; }
+  .hero { padding-block: 32px 28px; gap: 28px; }
+  section.round { padding-block: 40px; }
+  #hero-cv { height: 260px; }
+}
+@media (max-width: 480px) {
+  .card { padding: 16px; }
+  .crow { grid-template-columns: 104px 1fr 56px; }
+  td, th { padding: 8px 6px; }
+  .tiles { grid-template-columns: 1fr; }
+  .tile .v { font-size: 1.15rem; }
+  .vs { grid-template-columns: 1fr; }
+  #play-cv { height: 260px; }
+  #sim-chart { height: 280px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+</style>
+<link rel="stylesheet" href="https://mathparadoxes.com/site.css?v=79cf45b0">
+</head>
+<body>
+<div class="wrap">
+
+<div class="topbar">
+  <a class="brand" href="https://mathparadoxes.com/" style="text-decoration:none"><svg class="brand-mark" viewBox="0 0 114 90" aria-hidden="true"><path d="M3 84V31A14 14 0 0 1 31 31V84" fill="none" stroke="currentColor" stroke-width="8"/><path d="M43 84V31A14 14 0 0 1 71 31V84" fill="none" stroke="currentColor" stroke-width="8"/><path d="M83 84V31A14 14 0 0 1 111 31V84Z" fill="var(--signal)" stroke="var(--signal)" stroke-width="8" stroke-linejoin="round"/><path d="M0 87H114" stroke="currentColor" stroke-width="8"/></svg>Math paradoxes</a>
+  <nav class="mp-nav" aria-label="Sections" data-t="{&quot;cont&quot;: &quot;Continue&quot;, &quot;course&quot;: &quot;Continue the course&quot;}" data-slug="jevons-paradox" data-me="{&quot;s&quot;: &quot;jevons-paradox&quot;, &quot;n&quot;: {&quot;uk&quot;: &quot;Парадокс Джевонса&quot;, &quot;en&quot;: &quot;The Jevons paradox&quot;}, &quot;u&quot;: {&quot;uk&quot;: &quot;https://mathparadoxes.com/uk/jevons-paradox/&quot;, &quot;en&quot;: &quot;https://mathparadoxes.com/jevons-paradox/&quot;}}"><button type="button" class="mp-burger" aria-expanded="false" aria-label="Menu"><i></i><i></i><i></i></button><div class="mp-nav-list"><a class="mp-cont" href="#" hidden>Continue: <b></b></a><a href="https://mathparadoxes.com/#all" aria-current="page">Puzzles</a><a href="https://mathparadoxes.com/courses/">Courses</a><a href="https://mathparadoxes.com/glossary/">Glossary</a><a href="https://mathparadoxes.com/blog/">Blog</a></div><button type="button" class="mp-sx-btn" aria-haspopup="dialog" aria-label="Search" data-src="https://mathparadoxes.com/search.json" data-t="{&quot;btn&quot;: &quot;Search&quot;, &quot;ph&quot;: &quot;A puzzle, course or term&quot;, &quot;all&quot;: &quot;All&quot;, &quot;p&quot;: &quot;Puzzles&quot;, &quot;c&quot;: &quot;Courses&quot;, &quot;g&quot;: &quot;Glossary&quot;, &quot;recent&quot;: &quot;Recently opened&quot;, &quot;try&quot;: &quot;Try&quot;, &quot;none&quot;: &quot;Nothing found. Try another word or&quot;, &quot;every&quot;: &quot;browse all puzzles&quot;, &quot;keys&quot;: &quot;↑↓ choose · Enter open · Esc close&quot;, &quot;solved&quot;: &quot;solved&quot;, &quot;load&quot;: &quot;Loading…&quot;, &quot;fail&quot;: &quot;Couldn&#x27;t load the search. Check your connection.&quot;, &quot;close&quot;: &quot;Close&quot;, &quot;course&quot;: &quot;Course&quot;, &quot;chapter&quot;: &quot;chapter %d of %d&quot;, &quot;glossary&quot;: &quot;Glossary&quot;, &quot;ideas&quot;: [&quot;probability&quot;, &quot;A/B test&quot;, &quot;Monty Hall&quot;, &quot;median&quot;, &quot;interview&quot;, &quot;auction&quot;]}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="mp-sx-lbl">Search</span><kbd>/</kbd></button></nav>
+  <nav class="seg lang" id="lang" aria-label="Мова / Language">
+    <a href="https://mathparadoxes.com/uk/jevons-paradox/" hreflang="uk" lang="uk" data-l="uk">UA</a>
+    <a href="https://mathparadoxes.com/jevons-paradox/" hreflang="en" lang="en" data-l="en">EN</a>
+  </nav>
+</div>
+
+<header class="hero">
+  <div>
+    <div class="mp-meta"><span class="mp-level"><button type="button" class="mp-level-btn" aria-expanded="false"><span class="mp-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></span>School maths</button><span class="mp-level-hint" hidden>Fractions, percentages, basic probability, powers<a href="https://mathparadoxes.com/?l=2#all">All puzzles of this level →</a></span></span></div>
+    
+    <h1 class="en"><span class="kw">The Jevons paradox</span> The engine needs half the coal. <span class="q sp-before">How much will the town burn?</span><span class="q sp-after">Half as much again.</span></h1>
+    
+    
+    <p class="lead en sp-before">A small town burns 100 tonnes of coal a year. An engineer brings a new steam engine: it does the same work on half the coal. Every old engine is replaced. How much coal will the town burn now? Lock in your answer, then check it workshop by workshop.</p>
+    <p class="lead en sp-after">A small town burned 100 tonnes of coal a year. The new engine needs half as much, so 50 tonnes should be enough. In fact the town burns 150: the engine now pays off for 20 more workshops, and they use more than the first ten save.</p>
+    <div class="hero-go sp-before">
+      <a class="btn pri" href="#guess"><span class="en">Make a guess</span></a>
+      <button type="button" class="sp-skip" data-solve><span class="en">Just show me the answer</span></button>
+    </div>
+    <div class="odds sp-after">
+      <div class="odd sig"><b><span class="en">150 t</span></b><span><span class="en">the town burns with the new engine</span></span></div>
+      <div class="odd" style="--c:var(--coal)"><b><span class="en">5 t</span></b><span><span class="en">per engine instead of 10</span></span></div>
+      <div class="odd" style="--c:var(--mid)"><b>10 → 30</b><span><span class="en">workshops with an engine</span></span></div>
+    </div>
+  </div>
+  <div class="hero-cal" aria-hidden="true">
+    <canvas id="hero-cv"></canvas>
+    <p class="cap" id="hero-cap"></p>
+  </div>
+</header>
+
+<!-- THE PUZZLE -->
+<section class="round" id="puzzle">
+  <div class="round-head">
+    <span class="eyebrow"><span class="en">The puzzle</span></span>
+    <h2><span class="en">Ninety workshops and one engine</span></h2>
+    
+    <p class="lead en">The whole puzzle fits into four steps, and multiplication is all it takes. But first try to answer the way you would after reading a news story about an economical engine.</p>
+  </div>
+  <div class="setup">
+    <ol class="steps">
+      <li><span class="n">1</span><div><h3><span class="en">The town</span></h3>
+        
+        <p class="en">It has 90 workshops, and each could use one steam engine. A workshop installs it only if it pays off: if it takes no more coal a year than the workshop can afford.</p></div></li>
+      <li><span class="n">2</span><div><h3><span class="en">Who can afford what</span></h3>
+        
+        <p class="en">10 big mills can afford an engine that takes up to 10 tonnes a year. 20 middling workshops, up to 6 tonnes. 60 small ones, up to 3 tonnes.</p></div></li>
+      <li><span class="n">3</span><div><h3><span class="en">The old engine and the new one</span></h3>
+        
+        <p class="en">The old engine burned 10 tonnes a year, so only the big mills had one: 100 tonnes in all. The new one does the same work on 5 tonnes.</p></div></li>
+      <li><span class="n">4</span><div><h3><span class="en">The question</span></h3>
+        
+        <p class="en">How much coal a year will the whole town burn once everyone it pays off for has the new engine?</p></div></li>
+    </ol>
+    <div class="side">
+      <div class="card ask sp-after">
+        <span class="kicker"><span class="en">Intuition says</span></span>
+        <p class="q"><span class="en">"The engine takes half as much, so the town burns half as much, 50 tonnes"</span></p>
+        
+      <p class="en">That would be true if there were still ten engines. But an economical engine is within reach of the middling workshops too. Now there are thirty, and 30 · 5 = 150.</p>
+      </div>
+      <div class="card">
+        <h3><span class="en">What we assume</span></h3>
+        
+        <ul class="rules en">
+          <li>The price of coal stays the same, and there is enough of it.</li>
+          <li>Each workshop has at most one engine.</li>
+          <li>Each decides for itself and looks only at its own gain.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ROUND 1: guess -->
+<section class="round" id="guess">
+  <div class="round-head">
+    <span class="eyebrow"><span class="en">Round 1 · Guess</span></span>
+    <h2><span class="en">How much coal will the town burn with the new engine?</span></h2>
+    
+    <p class="lead en">It used to be 100 tonnes a year. Pick an answer with a row under the slider, then fine-tune it or type a number.</p>
+  </div>
+  <div class="guess">
+    <div class="card" style="display:grid;gap:16px;align-content:start">
+      <label for="guess-n" class="note"><span class="en">Coal a year for the whole town</span></label>
+      <mp-guess id="guess-n" min="0" max="200" step="5" value="100" unit=" т| t" zones="45:Менше половини|Less than half;55:Удвічі менше|Half as much;95:Менше, але не вдвічі|Less, but not half;105:Стільки ж|The same;200:Більше, ніж було|More than before"></mp-guess>
+      <div class="actions"><button class="btn pri" id="guess-go"><span class="en">Check</span></button></div>
+    </div>
+    <div class="card reveal" id="guess-out">
+      
+      <p class="note en">Your answer will be compared with the right one here.</p>
+    </div>
+  </div>
+  <div class="mp-hints sp-before">
+    <span class="kicker">Hints</span>
+    <p class="mp-hints-intro">Hard to decide? Open the hints one at a time: the easy one first, then stronger ones.</p>
+    <ol class="mp-hints-list">
+    <li class="mp-hint" tabindex="-1" hidden><span class="mp-hint-n">1</span><p>Don't count only those who already have an engine. Who found it too hungry at 10 tonnes?</p></li>
+    <li class="mp-hint" tabindex="-1" hidden><span class="mp-hint-n">2</span><p>Look at the limits of the three groups: up to 10, up to 6 and up to 3 tonnes. For which of them does a 5-tonne engine pay off?</p></li>
+    <li class="mp-hint" tabindex="-1" hidden><span class="mp-hint-n">3</span><p>Count everyone who will install the new engine and multiply by 5 tonnes.</p></li>
+    </ol>
+    <button type="button" class="btn ghost mp-hint-next" data-labels="[&quot;Show hint 1 of 3 · easy&quot;, &quot;Show hint 2 of 3 · medium&quot;, &quot;Show hint 3 of 3 · strong&quot;]">Show hint 1 of 3 · easy</button>
+  </div>
+<script>
+(function () {
+  var box = document.querySelector(".mp-hints"), KEY = "mp-hints:" + "jevons-paradox";
+  if (!box) return;
+  var items = [].slice.call(box.querySelectorAll(".mp-hint")), btn = box.querySelector(".mp-hint-next");
+  var labels = JSON.parse(btn.getAttribute("data-labels")), open = 0;
+  try { open = Math.min(items.length, +localStorage.getItem(KEY) || 0); } catch (e) {}
+  function show() {
+    items.forEach(function (li, i) { li.hidden = i >= open; });
+    btn.hidden = open >= items.length;
+    if (!btn.hidden) btn.textContent = labels[open];
+  }
+  btn.addEventListener("click", function () {
+    open++; show();
+    try { localStorage.setItem(KEY, open); } catch (e) {}
+    items[open - 1].focus();
+  });
+  show();
+})();
+</script>
+  <div class="mp-poll sp-after" aria-live="polite" hidden></div>
+<script>
+(function () {
+  var API = "https://mathparadoxes-stats.dmitry-kudrenko.workers.dev/", SLUG = "jevons-paradox", RULE = {"right": [[150, 150]]}, MIN = 30, T = {"kicker": "How others answer", "all": "Answers so far: {n}. {p} of them are right.", "yes": "You are among those who got it.", "no": "Don't worry: intuition fails most people here.", "bar": "right", "note": "Only the first answer from each browser counts, given before it saw the solution. Anonymous."}, KEY = "mp-voted:" + SLUG;
+  var box = document.querySelector(".mp-poll"), d = document.documentElement, en = d.dataset.lang === "en";
+  if (!box || !window.fetch) return;
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function key(g) {
+    if (Array.isArray(g)) return g.map(key).join("|");
+    return typeof g === "number" && isFinite(g) ? String(+g.toPrecision(4)) : String(g);
+  }
+  function inRange(r, k) { var x = +k; return Array.isArray(r) ? x >= r[0] && x <= r[1] : r === k; }
+  function right(k) {
+    if (RULE.each) { var p = k.split("|"); return p.length === RULE.each.length && RULE.each.every(function (r, i) { return inRange(r, p[i]); }); }
+    return RULE.right.some(function (r) { return inRange(r, k); });
+  }
+  function fmt(x) { return x.toLocaleString(en ? "en-US" : "uk-UA"); }
+  function show(data, mine) {
+    // "crowd" pages have no right answer: they get the raw counts and draw their own block
+    if (RULE.crowd) { document.dispatchEvent(new CustomEvent("mp-crowd", { detail: { k: data.k || {}, mine: mine } })); return; }
+    var n = 0, ok = 0;
+    Object.keys(data.k || {}).forEach(function (k) { n += data.k[k]; if (right(k)) ok += data.k[k]; });
+    if (n < MIN) return;
+    var p = Math.round(100 * ok / n), html = '<span class="kicker">' + T.kicker + '</span>';
+    html += "<p>" + T.all.replace("{n}", fmt(n)).replace("{p}", '<b class="mp-poll-p">' + p + "%</b>") +
+        (mine ? " " + (right(mine) ? T.yes : T.no) : "") + "</p>" +
+        '<div class="mp-poll-bar" role="img" aria-label="' + p + "% " + T.bar + '"><i style="width:' + p + '%"></i></div>';
+    box.innerHTML = html + '<p class="mp-poll-note">' + T.note + "</p>";
+    box.hidden = false;
+  }
+  function load(mine) {
+    fetch(API + "?s=" + encodeURIComponent(SLUG)).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (j) show(j, mine); }).catch(function () {});
+  }
+  // a browser that already saw the answer (before this feature, or via "show the answer") only reads the stats
+  if (d.classList.contains("solved") && !get(KEY)) set(KEY, "seen");
+  document.addEventListener("solved", function (e) {
+    var g = e.detail && e.detail.guess;
+    if (get(KEY) || g === undefined || g === null || window.mpNoTrack || d.classList.contains("rounds-open")) { if (!get(KEY)) set(KEY, "seen"); load(); return; }
+    var k = key(g), h = Math.min(9, Math.max(0, parseInt(get("mp-hints:" + SLUG), 10) || 0));
+    set(KEY, "1");
+    fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ s: SLUG, k: k, h: h }) })
+      .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j) show(j, k); }).catch(function () {});
+  });
+  if (d.classList.contains("solved")) load();
+})();
+</script>
+</section>
+
+<section class="round sp-gate" id="next">
+  <div class="card gate">
+    <span class="kicker"><span class="en">Next: the solution</span></span>
+    <h3><span class="en">Next comes the explanation, with spoilers</span></h3>
+    
+      <p class="en">In the next rounds you improve the engine yourself, the computer builds thousands of random workshops, and then comes the explanation. Answer round 1 first, or go on?</p>
+    <div class="actions"><a class="btn pri" href="#guess"><span class="en">Answer round 1</span></a><button type="button" class="btn ghost" data-solve><span class="en">Go on</span></button></div>
+    <button type="button" class="sp-skip" data-rounds="open"><span class="en">Always show all rounds, I don't mind spoilers</span></button>
+  </div>
+</section>
+
+<div class="sp-rounds">
+<p class="note rounds-on"><span class="en">You chose to always show all rounds.</span> <button type="button" class="sp-skip" data-rounds="gate"><span class="en">Hide them until I answer</span></button></p>
+
+<!-- ROUND 2: play -->
+<section class="round" id="game">
+  <div class="round-head">
+    <span class="eyebrow"><span class="en">Round 2 · Try it yourself</span></span>
+    <h2><span class="en">Improve the engine and save some coal</span></h2>
+    
+    <p class="lead en">Drag the slider: the engine gets more and more economical. A workshop lights up when the engine pays off for it. Your goal is to find an engine with which the town burns less than the 100 tonnes it started with. They exist, but there are fewer than you would think.</p>
+  </div>
+  <div class="room">
+    <div class="card stage">
+      <div class="pgroup"><span><span class="en">The engine takes, a year</span></span><div class="presets" id="play-goal"></div></div>
+      <canvas id="play-cv" role="img" aria-label="Місто з 90 майстерень"></canvas>
+      <label class="ctl" for="play-c"><span><span class="en">Coal per engine:</span> <b class="mono" id="play-cvl"></b></span>
+        <input type="range" id="play-c" min="0" max="90" step="1" value="0">
+      </label>
+      <p class="msg" id="play-msg" aria-live="polite"></p>
+    </div>
+    <div class="card">
+      <h3 style="margin-bottom:10px"><span class="en">The town's bill</span></h3>
+      <div class="tally" id="play-tally"></div>
+      <canvas id="saw-cv" style="height:170px;margin-top:16px" role="img" aria-label="Вугілля міста залежно від двигуна"></canvas>
+      <p class="note" style="margin-top:8px"><span class="en">A saw: while no new workshops join, the line goes down. As soon as the engine pays off for the next group, it jumps up.</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- ROUND 3: simulation -->
+<section class="round" id="sim">
+  <div class="round-head">
+    <span class="eyebrow"><span class="en">Round 3 · Simulation</span></span>
+    <h2><span class="en">Fifty thousand random workshops</span></h2>
+    
+    <p class="lead en">Three neat groups are easy to pick so that the answer comes out. So now the computer gives 50,000 workshops random limits: how much coal each can afford. Then it improves the engine step by step, each time counting who installs it and how much they all burn. Choose how quickly new takers appear.</p>
+  </div>
+  <div class="card">
+    <div class="controls">
+      <div class="ctl"><span><span class="en">When the engine needs half the coal, the takers grow</span></span><div class="presets" id="sim-e"></div></div>
+      <button class="btn pri" id="sim-run"><span class="en">A new town</span></button>
+    </div>
+    <canvas id="sim-chart" role="img" aria-label="Споживання вугілля залежно від економності двигуна"></canvas>
+    <div class="legend">
+      <span class="dt" style="--c:var(--hit)"><b class="en">simulation, 50,000 workshops</b></span>
+      <span class="ln dash" style="--c:var(--muted)"><b class="en">intuition: the same number of engines</b></span>
+      <span class="ln" style="--c:var(--coal)"><b class="en">burned at the start</b></span>
+    </div>
+    <div class="tiles">
+      <div class="tile" style="--c:var(--mid)"><div class="k"><span class="en">Engine 10 → 5 t: engines grew</span></div><div class="v mono" id="t-n">–</div><div class="s" id="t-n-s"></div></div>
+      <div class="tile" style="--c:var(--hit)"><div class="k"><span class="en">Coal for the whole town</span></div><div class="v mono" id="t-c">–</div><div class="s" id="t-c-s"></div></div>
+      <div class="tile"><div class="k"><span class="en">Intuition promised</span></div><div class="v mono">50%</div><div class="s"><span class="en">of the start</span></div></div>
+    </div>
+    <h3 style="margin:24px 0 12px"><span class="en">The same engine step by step</span></h3>
+    <div class="tbl-wrap"><table class="mini-tbl" id="sim-tbl"></table></div>
+    <p class="note" style="margin-top:12px" id="sim-note"></p>
+  </div>
+  <p class="note mp-code-wait sp-before">Once you answer, the simulation code appears here so you can run it yourself.</p>
+  <details class="card mp-code sp-after">
+    <summary><b>Check it yourself in code</b></summary>
+    <p class="note">The same simulation, short and with no libraries. Run the JavaScript in your browser console (F12) or in Node; the Python needs only the standard library.</p>
+    <div class="mp-code-file"><div class="mp-code-head"><span>JavaScript</span><button type="button" class="btn ghost mp-code-copy" data-k="js" data-done="Copied">Copy</button></div><pre><code>// 50,000 workshops. Each has a random limit: how many tonnes of coal a year it can give to an engine.
+// When the engine takes half as much, the takers grow by a factor of 2 ** EPS.
+const N = 50000;
+for (const EPS of [0.5, 1, 1.5]) {
+  const limits = Array.from({ length: N }, () =&gt; (1 - Math.random()) ** (-1 / EPS));
+  const total = c =&gt; limits.filter(x =&gt; x &gt;= c).length * c;      // engines × coal per engine
+  const start = total(10);
+  const row = [10, 5, 2.5, 1].map(c =&gt; c + &#x27; t: &#x27; + Math.round(100 * total(c) / start) + &#x27;%&#x27;);
+  console.log(&#x27;EPS =&#x27;, EPS, &#x27;|&#x27;, row.join(&#x27;, &#x27;));
+}
+</code></pre></div>
+    <div class="mp-code-file"><div class="mp-code-head"><span>Python</span><button type="button" class="btn ghost mp-code-copy" data-k="py" data-done="Copied">Copy</button></div><pre><code># 50,000 workshops. Each has a random limit: how many tonnes of coal a year it can give to an engine.
+# When the engine takes half as much, the takers grow by a factor of 2 ** EPS.
+import random
+
+N = 50000
+for EPS in [0.5, 1, 1.5]:
+    limits = [(1 - random.random()) ** (-1 / EPS) for _ in range(N)]
+
+    def total(c):                                    # engines × coal per engine
+        return sum(x &gt;= c for x in limits) * c
+
+    start = total(10)
+    row = [f&quot;{c} t: {100 * total(c) / start:.0f}%&quot; for c in [10, 5, 2.5, 1]]
+    print(&quot;EPS =&quot;, EPS, &quot;|&quot;, &quot;, &quot;.join(row))
+</code></pre></div>
+  </details>
+<script>
+(function () {
+  var API = "https://mathparadoxes-stats.dmitry-kudrenko.workers.dev/", SLUG = "jevons-paradox", d = document.querySelector(".mp-code");
+  if (!d) return;
+  function count(k) {
+    var off = !!window.mpNoTrack;
+    if (!API || off || !window.fetch) return;
+    fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ s: "mp-code", k: SLUG + "." + k, h: 0 }) }).catch(function () {});
+  }
+  d.addEventListener("toggle", function () { if (d.open) count("open"); });
+  [].forEach.call(d.querySelectorAll(".mp-code-copy"), function (b) {
+    var label = b.textContent;
+    b.addEventListener("click", function () {
+      var el = b.closest(".mp-code-file").querySelector("code");
+      // without clipboard access the code gets selected, ready for Ctrl+C
+      function select() { var r = document.createRange(), s = getSelection(); r.selectNodeContents(el); s.removeAllRanges(); s.addRange(r); }
+      if (navigator.clipboard) navigator.clipboard.writeText(el.textContent).then(function () {
+        b.textContent = b.dataset.done; setTimeout(function () { b.textContent = label; }, 1500);
+      }, select);
+      else select();
+      count("copy." + b.dataset.k);
+    });
+  });
+})();
+</script>
+</section>
+
+<!-- ROUND 4: explanations -->
+<section class="round" id="why">
+  <div class="round-head">
+    <span class="eyebrow"><span class="en">Round 4 · Explanations</span></span>
+    <h2><span class="en">Saving invites newcomers</span></h2>
+    
+    <p class="lead en">Intuition counts what everyone who already has an engine will save. It forgets to ask who will get an engine precisely because it has become economical.</p>
+  </div>
+  <div class="mp-layer" data-layer="easy">
+    <div class="mp-layer-head"><span class="mp-layer-name">In plain words</span><span class="mp-layer-desc">pictures, analogies, small numbers</span><button type="button" class="mp-layer-hide">Hide on all puzzles</button></div>
+    <p class="mp-layer-stub">“In plain words” is hidden on all puzzles. <button type="button" class="mp-layer-show">Show</button></p>
+  <div class="why-grid">
+
+    <div class="card">
+      <span class="kicker"><span class="en">Two rectangles</span></span>
+      <h3><span class="en">Lower, but three times as wide</span></h3>
+      <canvas id="area-cv" role="img" aria-label="Два прямокутники: 10 на 10 і 30 на 5"></canvas>
+      
+      <p class="en">The height is what one engine takes, the width is how many there are, the area is all the coal. The new engine made the rectangle half as high and at the same time three times as wide. The area grew from 100 to 150.</p>
+      <p class="note"><span class="en">This is the core of the paradox. When exactly it happens, and when saving really does save, comes next.</span></p>
+    </div>
+
+
+    <div class="card">
+      <span class="kicker"><span class="en">Nobody made a mistake</span></span>
+      <h3><span class="en">Everyone saved or gained, yet more coal was burned</span></h3>
+      <div class="tbl-wrap"><table class="mini-tbl"><thead><tr><th></th><th class="num"><span class="en">before</span></th><th class="num"><span class="en">after</span></th></tr></thead><tbody><tr><td><span class="en">10 big</span></td><td class="num">100</td><td class="num">50</td></tr><tr><td><span class="en">20 middling</span></td><td class="num">0</td><td class="num">100</td></tr><tr><td><span class="en">60 small</span></td><td class="num">0</td><td class="num">0</td></tr><tr class="hl"><td><span class="en">the whole town, t</span></td><td class="num">100</td><td class="num" style="color:var(--signal,#D9318F)">150</td></tr></tbody></table></div>
+      
+      <p class="en">The big mills really do burn half as much. The middling ones have an engine for the first time. Nobody is worse off, and no workshop can be accused of wasting coal. The growth shows only when you add everyone up.</p>
+    </div>
+
+
+    <div class="card wide">
+      <span class="kicker"><span class="en">Is that bad?</span></span>
+      <h3><span class="en">It depends on what you wanted</span></h3>
+      
+      <p class="en">The town had 10 engines at work, now it has 30. It burns one and a half times the coal and gets three times the work. If the goal was more work, this is a victory. If the goal was to save coal, it is a defeat, even though the engine is excellent.</p>
+      
+      <p class="en">So the paradox does not say that economical things are harmful. It says that economy is not a limit in itself: it makes a thing cheaper, and people use a cheaper thing more.</p>
+    </div>
+
+  </div>
+  </div>
+  <div class="mp-layer" data-layer="strict">
+    <div class="mp-layer-head"><span class="mp-layer-name">Rigorous</span><span class="mp-layer-desc">tables, charts, formulas</span><button type="button" class="mp-layer-hide">Hide on all puzzles</button></div>
+    <p class="mp-layer-stub">“Rigorous” is hidden on all puzzles. <button type="button" class="mp-layer-show">Show</button></p>
+  <div class="why-grid">
+
+    <div class="card">
+      <span class="kicker"><span class="en">Where the line is</span></span>
+      <h3><span class="en">Twice as economical against twice as many takers</span></h3>
+      <div class="tbl-wrap"><table class="mini-tbl"><thead><tr><th class="num"><span class="en">engines grew</span></th><th class="num"><span class="en">coal</span></th><th><span class="en">result</span></th></tr></thead><tbody><tr><td class="num">×1</td><td class="num">50%</td><td><span class="en">the whole saving stays</span></td></tr><tr><td class="num"><span class="en">×1.2</span></td><td class="num">60%</td><td><span class="en">a fifth of the saving is gone</span></td></tr><tr class="hl"><td class="num">×2</td><td class="num">100%</td><td><span class="en">a draw</span></td></tr><tr><td class="num">×3</td><td class="num">150%</td><td><span class="en">the Jevons paradox</span></td></tr></tbody></table></div>
+      
+      <p class="en">The town needs engines × coal per engine. The second factor halved. For the product to stay the same, the first must exactly double. Less than that and the town saves, more and it burns more than before the invention.</p>
+    </div>
+
+
+    <div class="card">
+      <span class="kicker"><span class="en">The rebound</span></span>
+      <h3><span class="en">What share of the saving came back</span></h3>
+      
+      <p class="en">Economists measure this with the rebound: what share of the promised saving was eaten by new use. The promise was to go from 100 to 50, a saving of 50 tonnes.</p>
+      <div class="tbl-wrap"><table class="mini-tbl"><thead><tr><th class="num"><span class="en">burned</span></th><th class="num"><span class="en">rebound</span></th></tr></thead><tbody><tr><td class="num"><span class="en">50 t</span></td><td class="num">0%</td></tr><tr><td class="num"><span class="en">65 t</span></td><td class="num">30%</td></tr><tr><td class="num"><span class="en">100 t</span></td><td class="num">100%</td></tr><tr class="hl"><td class="num"><span class="en">150 t</span></td><td class="num">200%</td></tr></tbody></table></div>
+      
+      <p class="en">Any rebound below 100% means there is still a saving, just smaller than promised. The Jevons paradox is a rebound above 100%.</p>
+    </div>
+
+
+    <div class="card wide">
+      <span class="kicker"><span class="en">For formula lovers</span></span>
+      <h3><span class="en">One exponent decides everything</span></h3>
+      <div class="fx">
+        <div class="fx-row">
+          <p class="fx-cap"><span class="en">The engine takes c tonnes. Suppose the number of takers N(c) grows by a factor of 2 to the power ε each time c halves. The number ε is called the elasticity.</span></p>
+          <math display="block"><mi>N</mi><mo stretchy="false">(</mo><mi>c</mi><mo stretchy="false">)</mo><mo>=</mo><mi>A</mi><mo>·</mo><msup><mi>c</mi><mrow><mo>−</mo><mi>ε</mi></mrow></msup></math>
+        </div>
+        <div class="fx-row">
+          <p class="fx-cap"><span class="en">All the town's coal is the product.</span></p>
+          <math display="block"><mi>C</mi><mo stretchy="false">(</mo><mi>c</mi><mo stretchy="false">)</mo><mo>=</mo><mi>c</mi><mo>·</mo><mi>N</mi><mo stretchy="false">(</mo><mi>c</mi><mo stretchy="false">)</mo><mo>=</mo><mi>A</mi><mo>·</mo><msup><mi>c</mi><mrow><mn>1</mn><mo>−</mo><mi>ε</mi></mrow></msup></math>
+        </div>
+        <div class="fx-row">
+          <p class="fx-cap"><span class="en">The engine becomes k times as economical. By what factor does the total change?</span></p>
+          <math display="block"><mfrac><msub><mi>C</mi><mn>1</mn></msub><msub><mi>C</mi><mn>0</mn></msub></mfrac><mo>=</mo><mrow class="hl"><msup><mi>k</mi><mrow><mi>ε</mi><mo>−</mo><mn>1</mn></mrow></msup></mrow></math>
+        </div>
+      </div>
+      
+      <p class="en">If ε is below 1, consumption falls, if it is above 1, it rises, and at ε = 1 it does not change however much you improve the engine. In our puzzle, going from 10 to 5 tonnes tripled the takers, so ε = log₂ 3 ≈ 1.58, and consumption grew by a factor of 3 / 2 = 1.5.</p>
+    </div>
+
+  </div>
+  </div>
+  <div class="mp-layer" data-layer="deep">
+    <div class="mp-layer-head"><span class="mp-layer-name">Deeper</span><span class="mp-layer-desc">generalisations, theory, history</span><button type="button" class="mp-layer-hide">Hide on all puzzles</button></div>
+    <p class="mp-layer-stub">“Deeper” is hidden on all puzzles. <button type="button" class="mp-layer-show">Show</button></p>
+  <div class="why-grid">
+
+    <div class="card">
+      <span class="kicker"><span class="en">Where it comes from</span></span>
+      <h3><span class="en">Jevons counted real coal</span></h3>
+      
+      <p class="en">The English economist William Stanley Jevons published "The Coal Question" in 1865. Many believed Britain would not run short of coal because machines were getting more economical. He called this a confusion of ideas and wrote that the opposite was true.</p>
+      
+      <p class="en">His example was iron in Scotland. The coal used per tonne of iron fell to less than a third of what it had been, and the total coal, he wrote, grew tenfold. So more than 30 times as much iron was being made. The engine in our puzzle behaves the same way, only more modestly.</p>
+    </div>
+
+
+    <div class="card">
+      <span class="kicker"><span class="en">Is it always so?</span></span>
+      <h3><span class="en">No, and it is still argued about</span></h3>
+      
+      <p class="en">A review by the UK Energy Research Centre (2007) concluded that the evidence does not suggest that better efficiency routinely raises total energy use. For home heating and cars in developed countries the direct rebound is likely below 30%. So most of the saving stays.</p>
+      
+      <p class="en">But the same review says that for pervasive technologies such as steam engines and electric motors the paradox does seem to have happened in the past. The difference is whether there is anyone left to join. A warm home does not need to be twice as warm. But in the 1800s everyone who did not yet have an engine wanted one.</p>
+    </div>
+
+  </div>
+  </div>
+<script>
+(function run() {
+  if (document.readyState === "loading") return document.addEventListener("DOMContentLoaded", run);
+  var API = "https://mathparadoxes-stats.dmitry-kudrenko.workers.dev/", SLUG = "jevons-paradox" + "-layer", KEY = "mp-layers-hidden";
+  var layers = [].slice.call(document.querySelectorAll(".mp-layer"));
+  if (!layers.length) return;
+  function get() { try { return (localStorage.getItem(KEY) || "").split(" ").filter(Boolean); } catch (e) { return []; } }
+  function put(a) { try { localStorage.setItem(KEY, a.join(" ")); } catch (e) {} }
+  function paint() { var h = get(); layers.forEach(function (l) { l.classList.toggle("off", h.indexOf(l.dataset.layer) >= 0); }); }
+  function count(k) {
+    var off = !!window.mpNoTrack;
+    if (!API || off || !window.fetch) return;
+    fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ s: SLUG, k: k, h: 0 }) }).catch(function () {});
+  }
+  layers.forEach(function (l) {
+    var name = l.dataset.layer;
+    l.querySelector(".mp-layer-hide").addEventListener("click", function () {
+      var h = get(); if (h.indexOf(name) < 0) { h.push(name); put(h); count("hide." + name); } paint();
+    });
+    l.querySelector(".mp-layer-show").addEventListener("click", function () {
+      put(get().filter(function (x) { return x !== name; })); count("show." + name); paint();
+      window.dispatchEvent(new Event("resize"));  // charts drawn while the layer was hidden had no width
+    });
+  });
+  paint();
+})();
+</script>
+</section>
+
+<!-- ROUND 5: going further -->
+<section class="round" id="more">
+  <div class="round-head">
+    <span class="eyebrow"><span class="en">Round 5 · Going further</span></span>
+    <h2><span class="en">When to economise and when to set a limit</span></h2>
+    
+    <p class="lead en">The paradox does not have to happen. Try your own numbers, see where it ends, and check four everyday situations.</p>
+  </div>
+  <div class="esc">
+    <div class="esc-block">
+      <div class="card stage">
+        <span class="kicker"><span class="en">The maths</span></span>
+        <h3><span class="en">Your own invention</span></h3>
+        <label class="ctl" for="gen-k"><span><span class="en">Uses this many times less:</span> <b class="mono" id="gen-kv"></b></span><input type="range" id="gen-k" min="10" max="50" step="1" value="20"></label>
+        <label class="ctl" for="gen-u"><span><span class="en">Is used this many times more:</span> <b class="mono" id="gen-uv"></b></span><input type="range" id="gen-u" min="10" max="60" step="1" value="13"></label>
+        <div class="result-row">
+          <div><span class="k"><span class="en">Promised</span></span><b class="big mono" id="gen-p"></b></div>
+          <div><span class="k"><span class="en">Got</span></span><b class="big mono" id="gen-t"></b></div>
+          <div><span class="k"><span class="en">Rebound</span></span><b class="big mono" id="gen-r"></b></div>
+        </div>
+        <p class="note" id="gen-txt"></p>
+      </div>
+      <div class="card esc-text">
+        <span class="kicker"><span class="en">The logic</span></span>
+        <h3><span class="en">The paradox ends when there is no one left to join</span></h3>
+        
+      <p class="en">Go back to round 2 and take the engine down to 1 tonne. All 90 workshops already have it, there are no new takers, and the town burns 90 tonnes, less than at the start. The engine became 10 times as economical, and the town saved 10%.</p>
+        
+      <p class="en">So the first question about any "economical" novelty is: how many people do not use it only because it is expensive? If hardly any, the saving is real. If there is a queue at the door, expect a rebound.</p>
+        
+      <p class="en">A related story is <a href="../braess-paradox/">the new road</a>: everyone gets a handy option, everyone uses it, and everyone's trip gets longer.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <span class="kicker"><span class="en">In practice</span></span>
+      <h3><span class="en">Four checks with a calculator</span></h3>
+      <p class="note" style="margin:6px 0 12px"><span class="en">The numbers are made up but realistic. Each time we multiply "how many times" by "how much each time".</span></p>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th><span class="en">What got cheaper</span></th><th><span class="en">How use changed</span></th><th><span class="en">What came out</span></th></tr></thead>
+          <tbody>
+            <tr><td><span class="en">A lamp: 60 W → 9 W</span></td><td><span class="en">On for 6 hours a day instead of 4</span></td><td><span class="en">240 → 54 Wh a day. The promise was 36, a rebound of 9%. The saving is real.</span></td></tr>
+            <tr><td><span class="en">A car: 8 → 6 l per 100&nbsp;km</span></td><td><span class="en">Drives 13,200&nbsp;km a year instead of 12,000</span></td><td><span class="en">960 → 792 l. The promise was 720, a rebound of 30%.</span></td></tr>
+            <tr><td><span class="en">A request to an AI model: 10 → 2 cents</span></td><td><span class="en">8,000 requests a month instead of 1,000</span></td><td><span class="en">$100 → $160. The promise was $20, a rebound of 175%: the Jevons paradox.</span></td></tr>
+            <tr><td><span class="en">Preparing a newsletter: 8 → 2 hours</span></td><td><span class="en">20 newsletters a month instead of 4</span></td><td><span class="en">32 → 40 hours. Each newsletter is quicker, and the team is busier.</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FUN FACTS -->
+<section class="round mp-work" id="work">
+  <div class="round-head">
+    <span class="eyebrow">Bonus · At work</span>
+    <h2>Where this shows up at work</h2>
+    <p class="lead">Real situations from marketing, analytics, product and business where the same maths applies. Only known data, research and plain calculations you can check.</p>
+  </div>
+  <div class="mp-work-list">
+    <article class="mp-work-case"><span class="kicker">Product and finance</span><h3>The model got five times cheaper and the AI bill went up</h3><dl><div><dt>The situation</dt><dd>A product makes 1,000 requests a month to a language model at 10 cents each, $100 in all. A new model costs 2 cents per request, and the budget is planned at $20.</dd></div><div><dt>The trap</dt><dd>At 2 cents it becomes worth doing what was not worth 10: hints in every field, a check of every text, retries. If requests grow more than fivefold, the bill passes the old one. At 8,000 requests it is $160.</dd></div><div><dt>How to plan for it</dt><dd>Plan the product, price × quantity, not the price per request. Work out the break-even (here ×5), watch the number of requests and set a cap where another request no longer brings value.</dd></div></dl></article>
+    <article class="mp-work-case"><span class="kicker">Marketing</span><h3>Emails take a quarter of the time, and the team is busier</h3><dl><div><dt>The situation</dt><dd>A team prepares 4 newsletters a month at 8 hours each, 32 hours in all. With templates and automation one takes 2 hours. The expectation: 24 hours will be freed up.</dd></div><div><dt>The trap</dt><dd>A newsletter is now cheap, so everyone asks for one: a version for each segment, one more promotion, one more test. At 17 newsletters the hours already pass the old 32, and at 20 it is 40 hours. And faster production has not given subscribers any more attention.</dd></div><div><dt>How to plan for it</dt><dd>Decide in advance what the saved time is for, and limit what is really scarce: newsletters per subscriber, not hours per newsletter.</dd></div></dl></article>
+  </div>
+</section>
+<script>
+(function () {
+  var API = "https://mathparadoxes-stats.dmitry-kudrenko.workers.dev/", SLUG = "jevons-paradox" + "-work", s = document.querySelector(".mp-work");
+  if (!s || !API || !("IntersectionObserver" in window)) return;
+  var io = new IntersectionObserver(function (es) {
+    if (!es.some(function (x) { return x.isIntersecting; })) return;
+    io.disconnect();
+    var off = !!window.mpNoTrack;
+    if (!off && window.fetch) fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ s: SLUG, k: "seen", h: 0 }) }).catch(function () {});
+  }, { threshold: 0.3 });
+  io.observe(s);
+})();
+</script>
+
+<section class="round" id="facts">
+  <div class="round-head">
+    <span class="eyebrow"><span class="en">Bonus · Fun facts</span></span>
+    <h2><span class="en">Things to tell your friends</span></h2>
+  </div>
+  <div class="facts">
+      <article class="fact">
+        <span class="fact-n">1865</span>
+        <h3><span class="en">A book about coal</span></h3>
+        
+        <p class="en">In the chapter "Of the Economy of Fuel" Jevons writes that it is a mistake to confuse economical use with lower consumption: "The very contrary is the truth."</p>
+      </article>
+      <article class="fact">
+        <span class="fact-n">÷3 → ×10</span>
+        <h3><span class="en">Scottish iron</span></h3>
+        
+        <p class="en">Coal per tonne of iron fell to less than a third, while the total, according to Jevons, grew tenfold. And that leaves out the other industries that took off on cheap iron.</p>
+      </article>
+      <article class="fact">
+        <span class="fact-n">×25&nbsp;000</span>
+        <h3><span class="en">Light for next to nothing</span></h3>
+        
+        <p class="en">By Roger Fouquet and Peter Pearson's estimates, lighting in the United Kingdom in 2000 cost less than one three-thousandth of its 1800 price. The country used 25,000 times as much of it.</p>
+      </article>
+      <article class="fact">
+        <span class="fact-n"><span class="en">0.72%</span></span>
+        <h3><span class="en">Three hundred years, the same bill</span></h3>
+        
+        <p class="en">Researchers led by Jeffrey Tsao noticed that for three centuries people have spent about the same share of income on artificial light, around 0.72% of GDP. Candles gave way to LEDs, and the share stayed.</p>
+      </article>
+      <article class="fact">
+        <span class="fact-n">&lt; 30%</span>
+        <h3><span class="en">Cars really do save</span></h3>
+        
+        <p class="en">For private cars the direct rebound, according to the UKERC review, is likely below 30%. People drive a bit more, but use less fuel. The Jevons paradox is the extreme case, not a law.</p>
+      </article>
+      <article class="fact">
+        <span class="fact-n"><span class="en">Sewing</span></span>
+        <h3><span class="en">Jevons on jobs and machines</span></h3>
+        
+        <p class="en">Jevons saw the same principle in labour. Seamstresses, he writes, were perhaps never harmed by the sewing machine and often earned more: far more was being sewn.</p>
+      </article>
+  </div>
+</section>
+</div>
+
+<section class="mp-related" id="related">
+  <div class="mp-related-head">
+    <span class="eyebrow">More puzzles</span>
+    <h2>Other paradoxes</h2>
+  </div>
+  <div class="mp-related-grid">
+    <a class="mp-related-card" href="https://mathparadoxes.com/lake-escape/"><h3>The lake escape</h3><p>A pupil in a round lake, a teacher on the shore who runs four times as fast as the pupil swims. Can the pupil escape?</p></a>
+    <a class="mp-related-card" href="https://mathparadoxes.com/hotelling-beach/"><h3>Ice cream on the beach</h3><p>A kilometre of beach and two ice cream sellers who can move their kiosks. Every customer walks to the nearest one. Where will the sellers stand?</p></a>
+    <a class="mp-related-card" href="https://mathparadoxes.com/condorcet-paradox/"><h3>Condorcet&#x27;s paradox</h3><p>Three friends choose pizza, sushi or dumplings by majority vote, in pairs. You chair and decide only the order. How many dishes can you make the winner?</p></a>
+    <a class="mp-related-card" href="https://mathparadoxes.com/phantom-traffic-jam/"><h3>The phantom traffic jam</h3><p>22 cars on a ring with no obstacles create a jam by themselves. One driver stops chasing the car ahead. Will everyone&#x27;s speed fall or rise?</p></a>
+    <a class="mp-related-card" href="https://mathparadoxes.com/missing-square/"><h3>The missing square</h3><p>A red 8 × 3 triangle, a blue 5 × 2 one and two shapes of 7 and 8 squares make a 13 × 5 triangle. Rearrange them: the same outline, but one square is empty. Where did it come from?</p></a>
+    <a class="mp-related-card" href="https://mathparadoxes.com/coin-rotation/"><h3>The coin rotation paradox</h3><p>Two identical coins on a table. One is held still, the other is rolled around it without slipping until it is back where it started. How many full turns does it make?</p></a>
+  </div>
+  <p class="mp-related-all"><a href="https://mathparadoxes.com/">All puzzles →</a> <a href="https://mathparadoxes.com/glossary/">Glossary →</a></p>
+</section>
+
+<section class="mp-discuss" id="discuss">
+  <div class="mp-discuss-text">
+    <span class="eyebrow">Discussion</span>
+    <h2>What do you think?</h2>
+    <p>Share your own explanation, an objection or a variant of the puzzle. You need a GitHub account to comment.</p>
+    <div class="mp-lvote"><p>Is “School maths” the right level for this puzzle?</p><div class="mp-lvote-btns"><button type="button" data-vote="harder">No, harder</button><button type="button" data-vote="right">Yes</button><button type="button" data-vote="easier">No, easier</button></div><p class="mp-lvote-thanks">Thank you! This helps set the levels right.</p></div>
+<script>
+(function () {
+  var box = document.querySelector(".mp-lvote"), API = "https://mathparadoxes-stats.dmitry-kudrenko.workers.dev/", SLUG = "jevons-paradox" + "-lvl", LEVEL = 2, KEY = "mp-lvote:" + SLUG;
+  if (!box || !window.fetch) return;
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function done() { box.classList.add("done"); }
+  if (get(KEY)) return done();
+  box.addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-vote]");
+    if (!b) return;
+    try { localStorage.setItem(KEY, b.dataset.vote); } catch (err) {}
+    done();
+    if (window.mpNoTrack) return;
+    fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify({ s: SLUG, k: b.dataset.vote + "." + LEVEL, h: 0 }) }).catch(function () {});
+  });
+})();
+</script>
+  </div>
+  <div class="mp-discuss-thread">
+    <script src="https://giscus.app/client.js"
+      data-repo="dmitrykudrenko/mathproblems" data-repo-id="R_kgDOVP1Ehw"
+      data-category="Announcements" data-category-id="DIC_kwDOVP1Eh84DJCIi"
+      data-mapping="specific" data-term="jevons-paradox" data-strict="1"
+      data-reactions-enabled="1" data-emit-metadata="0" data-input-position="top"
+      data-theme="light" data-lang="en" data-loading="lazy"
+      crossorigin="anonymous" async></script>
+  </div>
+</section>
+
+<section class="mp-subscribe" id="subscribe">
+  <div class="mp-subscribe-text">
+    <span class="eyebrow">Newsletter</span>
+    <h2>New puzzles, explanations and discussions</h2>
+    <p>I keep adding new puzzles, new ways to explain them and write-ups of the discussions they start. Leave your email and I'll write when something new is out. No spam, one-click unsubscribe.</p>
+  </div>
+  <div class="mp-subscribe-slot" id="mp-subscribe"><p class="mp-subscribe-wait">The sign-up form will appear here soon.</p></div>
+</section>
+<script>
+(function () {
+  var box = document.getElementById("subscribe"), slot = document.getElementById("mp-subscribe");
+  var wait = slot.querySelector(".mp-subscribe-wait"), done = false;
+  // the form is a Claspo inline widget; drop the placeholder once it is inserted (inside the slot or next to it)
+  function check() {
+    if (done) return;
+    var inSlot = [].some.call(slot.children, function (el) { return el !== wait; });
+    var nextTo = [].some.call(box.children, function (el) { return !/mp-subscribe-(text|slot)/.test(el.className); });
+    if (inSlot || nextTo) { done = true; if (wait) wait.remove(); }
+  }
+  // no form for this visitor (script blocked by an extension, or Claspo's display rules skip them):
+  // hide the whole block instead of promising a form that will not come
+  function giveUp() {
+    if (done) return;
+    done = true; box.hidden = true;
+    if (window.console) console.info("Newsletter form did not load" + (window.claspoBlocked ? ": the Claspo script was blocked" : ""));
+  }
+  check();
+  new MutationObserver(check).observe(box, { childList: true, subtree: true });
+  if (window.claspoBlocked) giveUp();
+  window.addEventListener("claspo-blocked", giveUp);
+  setTimeout(giveUp, 10000);
+})();
+</script>
+
+<footer>
+  
+  <span class="en">The engine takes 5 tonnes instead of 10, but 30 workshops have one instead of 10. The town burns 150 tonnes instead of 100.</span>
+  <span class="mono">30 · 5 &gt; 10 · 10</span>
+</footer>
+
+</div>
+
+<script>
+(() => {
+const $ = (s, r = document) => r.querySelector(s);
+const tok = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const SIG = () => tok('--signal') || '#D9318F';
+const STATIC = document.documentElement.hasAttribute('data-static');
+const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- language ---------- */
+let lang = document.documentElement.dataset.lang || 'uk';
+if (!STATIC) try {
+  const saved = localStorage.getItem('mh-lang');
+  if (location.hash === '#en' || location.hash === '#uk') lang = location.hash.slice(1);
+  else if (saved === 'en' || saved === 'uk') lang = saved;
+  else if (!/^(uk|ru|be)/i.test(navigator.language || '')) lang = 'en';
+} catch (e) {}
+const L = (uk, en) => lang === 'en' ? en : uk;
+const dec = s => lang === 'en' ? s : s.replace('.', ',');
+// a number with at most d decimals, trailing zeros removed
+const short = (x, d = 2) => dec(String(+x.toFixed(d)));
+const fmt = n => n.toLocaleString(lang === 'en' ? 'en-US' : 'uk-UA');
+const tn = (x, d = 1) => short(x, d) + ' ' + L('т', 't');
+
+/* ---------- the maths: a workshop runs an engine when the engine's coal is within its limit ---------- */
+const GROUPS = [[10, 10], [20, 6], [60, 3]];          // [how many workshops, limit in tonnes]
+const engines = c => GROUPS.reduce((s, [k, lim]) => s + (c <= lim + 1e-9 ? k : 0), 0);
+const total = c => engines(c) * c;
+
+/* ---------- canvas helpers ---------- */
+function setupCanvas(c) {
+  const dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
+  if (!W || !H) return null;
+  c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+  const ctx = c.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  ctx.font = '11px ' + tok('--f-mono');
+  return { ctx, W, H };
+}
+const label = (ctx, txt, x, y, o = {}) => {
+  ctx.save(); ctx.fillStyle = o.color || tok('--muted'); ctx.font = (o.weight || '') + ' ' + (o.size || 11) + 'px ' + tok('--f-mono');
+  ctx.textAlign = o.align || 'center'; ctx.textBaseline = o.base || 'middle'; ctx.fillText(txt, x, y); ctx.restore();
+};
+const GCOL = () => [tok('--fire'), tok('--mid'), tok('--small')];
+// the town: 90 workshops in 6 rows of 15 (10 big, 20 middling, 60 small); lit when an engine of c tonnes pays off; the coal bar below
+function drawTown(cv, c, o = {}) {
+  const s = setupCanvas(cv); if (!s) return;
+  const { ctx, W, H } = s, barH = 22, bottom = 50, top = o.top || 8, rows = 6, cols = 15;
+  const cw = (W - 20) / cols, ch = (H - top - bottom - 8) / rows, col = GCOL(), off = tok('--gone');
+  for (let i = 0; i < 90; i++) {
+    const g = i < 10 ? 0 : i < 30 ? 1 : 2, on = c <= GROUPS[g][1] + 1e-9;
+    const k = [.86, .7, .54][g], w = cw * k, h = Math.min(ch * .82, cw * 1.05) * k;
+    const x = 10 + (i % cols) * cw + (cw - w) / 2, y = top + Math.floor(i / cols) * ch + ch - h - 2;
+    ctx.fillStyle = on ? col[g] : '#fff'; ctx.strokeStyle = on ? col[g] : off; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(x, y + h); ctx.lineTo(x, y + h * .42); ctx.lineTo(x + w * .5, y + h * .12); ctx.lineTo(x + w, y + h * .42); ctx.lineTo(x + w, y + h); ctx.closePath(); ctx.fill(); ctx.stroke();
+    if (on) {
+      ctx.fillRect(x + w * .68, y - h * .06, w * .16, h * .4);
+      ctx.globalAlpha = .28; ctx.fillStyle = tok('--coal');
+      const r = Math.max(1.4, w * .13), d = o.t ? Math.sin(o.t * 2 + i) * 1.5 : 0;
+      ctx.beginPath(); ctx.arc(x + w * .78 + d, y - h * .16, r, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+    }
+  }
+  const max = 300, x0 = 10, bw = W - 20, y0 = H - bottom + 4, t = total(c);
+  ctx.fillStyle = '#EFEFF2'; ctx.fillRect(x0, y0, bw, barH);
+  if (!o.hide) { ctx.fillStyle = o.sig && t > 100 ? SIG() : tok('--coal'); ctx.fillRect(x0, y0, bw * t / max, barH); }
+  else { ctx.fillStyle = tok('--coal'); ctx.fillRect(x0, y0, bw * 100 / max, barH); }
+  const mx = x0 + bw * 100 / max; ctx.strokeStyle = tok('--ink'); ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]);
+  ctx.beginPath(); ctx.moveTo(mx, y0 - 4); ctx.lineTo(mx, y0 + barH + 5); ctx.stroke(); ctx.setLineDash([]);
+  label(ctx, L('було 100 т', '100 t before'), mx, y0 + barH + 14);
+  return { ctx, W, H, y0, barH };
+}
+
+/* ---------- hero: before the answer the old engine; after it, the engine goes from 10 to 5 tonnes and back ---------- */
+const heroHide = () => window.mpSolved && !mpSolved();
+const hero = { c: 10, wait: 1, t: 0, raf: 0, prev: 0 };
+function heroDraw() {
+  const hide = heroHide(), c = hide ? 10 : hero.c;
+  const g = drawTown($('#hero-cv'), c, { top: 34, hide, sig: true, t: reduce() ? 0 : hero.t }); if (!g) return;
+  label(g.ctx, L('двигун: ', 'engine: ') + tn(c), 14, 18, { align: 'left', size: 13, weight: 700, color: tok('--ink') });
+  if (hide) {
+    label(g.ctx, L('новий: 5 т · місто: ? т', 'new one: 5 t · town: ? t'), g.W - 14, 18, { align: 'right', size: 13, weight: 700, color: tok('--day') });
+    $('#hero-cap').textContent = L('90 майстерень. Старий двигун вигідний лише десятьом великим фабрикам. Що буде з вугіллям, коли двигун братиме вдвічі менше?', '90 workshops. The old engine pays off only for the ten big mills. What happens to the coal when the engine needs half as much?');
+  } else {
+    label(g.ctx, L('місто: ', 'town: ') + tn(total(c), 0), g.W - 14, 18, { align: 'right', size: 13, weight: 700, color: total(c) > 100 ? SIG() : tok('--ink') });
+    $('#hero-cap').textContent = L('Двигун стає економнішим, і спершу місто справді заощаджує. А на 6 тоннах він стає вигідним ще двадцятьом майстерням.', 'The engine gets more economical, and at first the town really does save. Then at 6 tonnes it pays off for twenty more workshops.');
+  }
+}
+function heroFrame(ts) {
+  const dt = hero.prev ? Math.min(.1, (ts - hero.prev) / 1000) : 0; hero.prev = ts; hero.t += dt;
+  if (!heroHide()) {
+    if (hero.wait > 0) { hero.wait -= dt; if (hero.wait <= 0 && hero.c <= 5) { hero.c = 10; hero.wait = 1.2; } }
+    else { hero.c = Math.max(5, hero.c - dt * 1.3); if (hero.c <= 5) hero.wait = 3; }
+  }
+  heroDraw(); hero.raf = requestAnimationFrame(heroFrame);
+}
+function heroStart() {
+  cancelAnimationFrame(hero.raf);
+  if (reduce()) { hero.c = 5; heroDraw(); return; }
+  hero.prev = 0; hero.c = 10; hero.wait = 1.2; hero.raf = requestAnimationFrame(heroFrame);
+}
+
+/* ---------- round 1: guess ---------- */
+const guessIn = $('#guess-n');
+let guessed = null;
+$('#guess-go').addEventListener('click', () => { guessed = +guessIn.value; guessText(); window.mpSolve && mpSolve(guessed); });
+function guessText() {
+  if (guessed === null) return;
+  const g = guessed, sig = SIG();
+  const verdict = g === 150 ? L('Точно. Ви порахували не лише економію, а й тих, хто прийде по новий двигун.', 'Exactly right. You counted not only the saving but also those who come for the new engine.')
+    : g === 50 ? L('Це відповідь інтуїції: двигун бере вдвічі менше, тож і місто теж. Так було б, якби двигунів лишилося десять.', 'This is the intuitive answer: the engine takes half as much, so the town does too. That would hold if there were still ten engines.')
+    : g < 50 ? L('Менше ніж 50 тонн не вийде: лише десять великих фабрик із новим двигуном спалюють 50.', 'It cannot be under 50 tonnes: the ten big mills alone burn 50 with the new engine.')
+    : g <= 100 ? L('Ви відчули, що частину економії хтось з\'їсть. Насправді з\'їли всю і ще 50 тонн згори.', 'You sensed that somebody would eat part of the saving. In fact all of it was eaten, plus 50 tonnes on top.')
+    : g < 150 ? L('Ви вгадали напрямок: вугілля піде більше. Точне число дає множення: 30 двигунів по 5 тонн.', 'You got the direction right: more coal will be burned. The exact number is a multiplication: 30 engines at 5 tonnes.')
+    : L('Напрямок правильний, але забагато: малим майстерням двигун на 5 тонн ще не по кишені, їхня межа 3.', 'The direction is right but it is too much: the small workshops still cannot afford a 5-tonne engine, their limit is 3.');
+  const rows = [[L('Ваша відповідь', 'Your answer'), g, 'var(--day)'], [L('Правильно', 'Correct'), 150, sig], [L('Було', 'Before'), 100, 'var(--coal)'], [L('Інтуїція', 'Intuition'), 50, 'var(--muted)']];
+  $('#guess-out').innerHTML = '<span class="kicker">' + L('Результат', 'Result') + '</span><p class="big sig mono">' + tn(150) + '</p><p>' + verdict + '</p><div class="compare">' +
+    rows.map(x => '<div class="crow"><span>' + x[0] + '</span><div class="bar"><i style="--c:' + x[2] + ';width:' + x[1] / 2 + '%"></i></div><span class="mono">' + tn(x[1], 0) + '</span></div>').join('') + '</div>' +
+    '<p class="note">' + L('Двигун на 5 тонн вигідний 10 великим і 20 середнім майстерням (їхня межа 6 тонн). Разом 30 двигунів, 30 · 5 = 150.', 'A 5-tonne engine pays off for the 10 big mills and the 20 middling workshops (their limit is 6 tonnes). That is 30 engines, 30 · 5 = 150.') + '</p>';
+}
+
+/* ---------- round 2: improve the engine ---------- */
+const STEPS = [10, 7, 6, 5, 3, 1];
+const play = { c: 10, raf: 0 }, playIn = $('#play-c');
+function playText() {
+  const c = play.c, n = engines(c), t = +(n * c).toFixed(1), less = t < 100;
+  playIn.value = Math.round((10 - c) * 10);
+  $('#play-cvl').textContent = tn(c);
+  $('#play-goal').innerHTML = STEPS.map(v => '<button type="button" data-c="' + v + '" aria-pressed="' + (Math.abs(v - c) < 1e-6) + '">' + tn(v) + '</button>').join('');
+  $('#play-tally').innerHTML =
+    '<div><span>' + L('Бере один двигун', 'One engine takes') + '</span><b>' + tn(c) + '</b></div>' +
+    '<div><span>' + L('Двигунів у місті', 'Engines in town') + '</span><b>' + n + '</b></div>' +
+    '<div><span>' + L('Спалює все місто', 'The whole town burns') + '</span><b class="' + (t > 100 ? 'sig' : '') + '">' + tn(t) + '</b></div>' +
+    '<div><span>' + L('Проти 100 т на старті', 'Against 100 t at the start') + '</span><b>' + (t > 100 ? '+' : t < 100 ? '−' : '') + short(Math.abs(t - 100), 1) + '%</b></div>';
+  let m;
+  if (c > 9.95) m = L('Старт: двигун є лише в 10 великих фабрик, місто спалює 100 тонн.', 'The start: only the 10 big mills have an engine, and the town burns 100 tonnes.');
+  else if (c > 6.05) m = L('Економія справжня: двигунів так само 10, а вугілля йде ' + tn(t) + '. Рухайтеся далі, обережно.', 'A real saving: still 10 engines, and they burn ' + tn(t) + '. Go on, carefully.');
+  else if (c > 3.05) m = less ? L('Є! Двигун став економнішим більш ніж утричі, і лише тепер 30 майстерень спалюють менше за старт: ' + tn(t) + '. Ще крок, і прийдуть малі.', 'Got one! The engine is more than three times as economical, and only now do 30 workshops burn less than at the start: ' + tn(t) + '. One more step and the small ones arrive.')
+    : L('Двигун став вигідним 20 середнім майстерням. Тепер їх 30, і місто спалює ' + tn(t) + ', більше, ніж до винаходу.', 'The engine now pays off for 20 middling workshops. There are 30 of them, and the town burns ' + tn(t) + ', more than before the invention.');
+  else m = less ? L('Двигун є в усіх 90, приєднуватися більше нікому. Парадокс закінчився: ' + tn(t) + '.', 'All 90 have an engine and nobody is left to join. The paradox is over: ' + tn(t) + '.')
+    : Math.abs(c - 3) < .05 ? L('Прийшли 60 малих майстерень, і місто спалює 270 тонн, майже втричі більше за старт, хоча кожен двигун бере втричі менше.', 'The 60 small workshops have arrived, and the town burns 270 tonnes, nearly three times the start, though each engine takes less than a third.')
+    : L('Двигун уже в усіх 90. Далі кожне вдосконалення справді економить, але місто досі спалює ' + tn(t) + ', не менше за старт.', 'All 90 have an engine. From here every improvement really saves, but the town still burns ' + tn(t) + ', no less than at the start.');
+  $('#play-msg').textContent = m;
+}
+function sawDraw() {
+  const s = setupCanvas($('#saw-cv')); if (!s) return;
+  const { ctx, W, H } = s, l = 34, r = 8, t = 10, b = 26, x = c => l + (10 - c) / 9 * (W - l - r), y = v => t + (1 - v / 300) * (H - t - b);
+  [0, 100, 200, 300].forEach(v => { ctx.strokeStyle = v === 100 ? tok('--coal') : tok('--line'); ctx.lineWidth = v === 100 ? 1.5 : 1; ctx.beginPath(); ctx.moveTo(l, y(v)); ctx.lineTo(W - r, y(v)); ctx.stroke(); label(ctx, v, l - 5, y(v), { align: 'right' }); });
+  [10, 6, 3, 1].forEach(c => label(ctx, tn(c), Math.min(x(c), W - 14), H - 10));
+  ctx.strokeStyle = tok('--fire'); ctx.lineWidth = 2.5; ctx.beginPath();
+  for (let i = 0; i <= 900; i++) { const c = 10 - i / 100; i ? ctx.lineTo(x(c), y(total(c))) : ctx.moveTo(x(c), y(total(c))); }
+  ctx.stroke();
+  ctx.fillStyle = total(play.c) > 100.01 ? SIG() : tok('--ink'); ctx.beginPath(); ctx.arc(x(play.c), y(total(play.c)), 5.5, 0, 7); ctx.fill();
+}
+function playDraw() { drawTown($('#play-cv'), play.c, { sig: true }); sawDraw(); }
+function playSet(c) { play.c = Math.round(c * 10) / 10; playDraw(); playText(); }
+playIn.addEventListener('input', () => { cancelAnimationFrame(play.raf); playSet(10 - playIn.value / 10); });
+$('#play-goal').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  cancelAnimationFrame(play.raf);
+  const to = +b.dataset.c, from = play.c; if (reduce() || to === from) { playSet(to); return; }
+  let t0 = 0; const step = ts => { t0 = t0 || ts; const k = Math.min(1, (ts - t0) / 900); playSet(from + (to - from) * k); if (k < 1) play.raf = requestAnimationFrame(step); };
+  play.raf = requestAnimationFrame(step);
+});
+
+/* ---------- round 3: 50,000 workshops with random limits; P(limit ≥ c) = c^(−ε), so halving c multiplies the takers by 2^ε ---------- */
+const EPS = [.5, 1, 1.5], NW = 50000, CS = [];
+for (let c = 10; c > .99; c -= .5) CS.push(c);
+let simI = 2, simPts = [], simShown = 0, simRaf = 0;
+function simCompute() {
+  const e = EPS[simI], cnt = CS.map(() => 0);
+  for (let i = 0; i < NW; i++) { const lim = Math.pow(1 - Math.random(), -1 / e); for (let j = CS.length - 1; j >= 0 && CS[j] <= lim; j--) cnt[j]++; }
+  simPts = CS.map((c, j) => ({ c, n: cnt[j], rel: cnt[j] * c / (cnt[0] * 10) * 100 }));
+}
+function simPresets() {
+  $('#sim-e').innerHTML = EPS.map((e, i) => '<button type="button" data-i="' + i + '" aria-pressed="' + (i === simI) + '">' + L('у ' + short(2 ** e, 1) + ' раза більше', short(2 ** e, 1) + ' times') + '</button>').join('').replace(L('у 2 раза', '§'), L('удвічі', '§'));
+}
+function simRun() {
+  cancelAnimationFrame(simRaf); simCompute(); simText();
+  if (reduce()) { simShown = simPts.length; simDraw(); return; }
+  simShown = 0; let prev = 0;
+  const step = ts => { if (ts - prev > 55) { prev = ts; simShown++; simDraw(); } if (simShown < simPts.length) simRaf = requestAnimationFrame(step); };
+  simRaf = requestAnimationFrame(step);
+}
+$('#sim-e').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; simI = +b.dataset.i; simPresets(); simRun(); });
+$('#sim-run').addEventListener('click', simRun);
+function simText() {
+  const at = c => simPts.find(p => Math.abs(p.c - c) < 1e-9), a = at(10), h = at(5);
+  $('#t-n').textContent = '×' + short(h.n / a.n, 2);
+  $('#t-n-s').textContent = fmt(a.n) + ' → ' + fmt(h.n);
+  $('#t-c').textContent = short(h.rel, 0) + '%';
+  $('#t-c-s').textContent = L('від початкового', 'of the start');
+  $('#sim-tbl').innerHTML = '<thead><tr><th class="num">' + L('двигун', 'engine') + '</th><th class="num">' + L('двигунів', 'engines') + '</th><th class="num">' + L('усе вугілля', 'all the coal') + '</th><th class="num">' + L('інтуїція', 'intuition') + '</th></tr></thead><tbody>' +
+    [10, 7.5, 5, 2.5, 1].map(c => { const p = at(c); return '<tr' + (c === 5 ? ' class="hl"' : '') + '><td class="num">' + tn(c) + '</td><td class="num">' + fmt(p.n) + '</td><td class="num">' + short(p.rel, 0) + '%</td><td class="num">' + short(c * 10, 0) + '%</td></tr>'; }).join('') + '</tbody>';
+  $('#sim-note').textContent = [
+    L('Нових охочих мало, тож споживання падає. Але повільніше, ніж обіцяла інтуїція: частину економії з\'їдає відскок.', 'There are few new takers, so consumption falls. But more slowly than intuition promised: the rebound eats part of the saving.'),
+    L('Рівно на межі: скільки двигун заощадив, стільки спалили новачки. Місто топче на місці, хоч би як ви вдосконалювали двигун.', 'Exactly on the line: whatever the engine saves, the newcomers burn. The town marks time however much you improve the engine.'),
+    L('Охочі прибувають швидше, ніж двигун дешевшає. Кожне вдосконалення збільшує споживання: це і є парадокс Джевонса.', 'Takers arrive faster than the engine gets cheaper. Every improvement raises consumption: this is the Jevons paradox.')][simI];
+}
+function simDraw() {
+  const s = setupCanvas($('#sim-chart')); if (!s) return;
+  const { ctx, W, H } = s, l = 50, r = 14, t = 14, b = 42, max = simI === 2 ? 350 : 150;
+  const x = c => l + (10 - c) / 9 * (W - l - r), y = v => t + (1 - v / max) * (H - t - b);
+  for (let v = 0; v <= max; v += 50) { ctx.strokeStyle = tok('--line'); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(l, y(v)); ctx.lineTo(W - r, y(v)); ctx.stroke(); label(ctx, v + '%', l - 6, y(v), { align: 'right' }); }
+  [10, 8, 6, 4, 2, 1].forEach(c => label(ctx, tn(c), Math.min(x(c), W - 14), H - b + 13));
+  label(ctx, L('вугілля на двигун: економніше →', 'coal per engine: more economical →'), l + (W - l - r) / 2, H - 9);
+  ctx.strokeStyle = tok('--coal'); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(l, y(100)); ctx.lineTo(W - r, y(100)); ctx.stroke();
+  ctx.strokeStyle = tok('--muted'); ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.moveTo(x(10), y(100)); ctx.lineTo(x(1), y(10)); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = tok('--hit');
+  simPts.slice(0, simShown).forEach(p => { ctx.beginPath(); ctx.arc(x(p.c), y(p.rel), 4.5, 0, 7); ctx.fill(); });
+}
+
+/* ---------- round 4: height = coal per engine, width = engines, area = all the coal ---------- */
+function areaDraw() {
+  const s = setupCanvas($('#area-cv')); if (!s) return;
+  const { ctx, W, H } = s, gap = 26, k = (W - gap - 8) / 40, v = Math.min(15, (H - 74) / 10), base = H - 34;
+  [[4, 10, 10, tok('--coal'), L('було', 'before')], [4 + 10 * k + gap, 30, 5, SIG(), L('стало', 'after')]].forEach(([x, n, c, col, txt], i) => {
+    const w = n * k, h = c * v;
+    ctx.fillStyle = col; ctx.fillRect(x, base - h, w, h);
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1;
+    for (let j = 1; j < n; j++) { ctx.beginPath(); ctx.moveTo(x + j * k, base - h); ctx.lineTo(x + j * k, base); ctx.stroke(); }
+    label(ctx, tn(n * c), x + w / 2, base - h / 2, { size: 17, weight: 800, color: '#fff' });
+    label(ctx, txt + ': ' + tn(c), i ? x : 4, base - h - 12, { align: 'left', weight: 600, color: tok('--ink') });
+    label(ctx, i ? L('30 двигунів', '30 engines') : L('10', '10'), x + w / 2, base + 14, { color: tok('--ink') });
+  });
+}
+
+/* ---------- round 5: your own invention ---------- */
+const gk = $('#gen-k'), gu = $('#gen-u');
+function genText() {
+  const k = gk.value / 10, u = gu.value / 10, promised = 100 / k, got = 100 * u / k, reb = k > 1 ? (got - promised) / (100 - promised) * 100 : null;
+  $('#gen-kv').textContent = '÷' + short(k, 1); $('#gen-uv').textContent = '×' + short(u, 1);
+  $('#gen-p').textContent = short(promised, 0) + '%'; $('#gen-t').textContent = short(got, 0) + '%';
+  $('#gen-t').classList.toggle('sig', got > 100.01);
+  $('#gen-r').textContent = reb === null ? '–' : short(reb, 0) + '%';
+  $('#gen-txt').textContent = k === 1 ? L('Винахід нічого не економить, тож і відскоку немає.', 'The invention saves nothing, so there is no rebound.')
+    : Math.abs(u - k) < 1e-9 ? L('Нічия: користування зросло рівно в стільки разів, у скільки впала витрата.', 'A draw: use grew exactly as many times as the cost per use fell.')
+    : u > k ? L('Користування росте швидше за економію. Відскок понад 100 %: парадокс Джевонса.', 'Use grows faster than the saving. A rebound above 100%: the Jevons paradox.')
+    : u === 1 ? L('Ніхто не став користуватися частіше: уся обіцяна економія на місці.', 'Nobody uses it more: the whole promised saving is there.')
+    : L('Економія є, але менша за обіцяну: частину повернуло нове користування.', 'There is a saving, but smaller than promised: new use took part of it back.');
+}
+gk.addEventListener('input', genText); gu.addEventListener('input', genText);
+
+/* ---------- language ---------- */
+function applyLang() {
+  document.documentElement.dataset.lang = lang;
+  document.documentElement.lang = lang;
+  if (!STATIC) document.title = L('Парадокс Джевонса', 'The Jevons Paradox');
+  $('#lang').querySelectorAll('a').forEach(a => a.setAttribute('aria-current', a.dataset.l === lang));
+  $('#play-cv').setAttribute('aria-label', L('Місто з 90 майстерень: світяться ті, у кого є двигун', 'A town of 90 workshops: those with an engine are lit'));
+  $('#saw-cv').setAttribute('aria-label', L('Вугілля всього міста залежно від двигуна', 'The town\'s coal against the engine\'s'));
+  $('#sim-chart').setAttribute('aria-label', L('Споживання вугілля залежно від економності двигуна', 'Coal consumption against how economical the engine is'));
+  $('#area-cv').setAttribute('aria-label', L('Два прямокутники: 10 двигунів по 10 тонн і 30 двигунів по 5 тонн', 'Two rectangles: 10 engines at 10 tonnes and 30 engines at 5 tonnes'));
+  heroDraw(); guessText(); playDraw(); playText(); simPresets(); simText(); simDraw(); areaDraw(); genText();
+}
+$('#lang').addEventListener('click', e => {
+  const a = e.target.closest('a'); if (!a || STATIC) return;
+  e.preventDefault();
+  if (a.dataset.l === lang) return;
+  lang = a.dataset.l;
+  try { localStorage.setItem('mh-lang', lang); } catch (err) {}
+  applyLang();
+});
+document.addEventListener('langchange', () => { lang = document.documentElement.dataset.lang === 'en' ? 'en' : 'uk'; applyLang(); });
+const redraw = () => { heroDraw(); playDraw(); simDraw(); areaDraw(); };
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(redraw, 100); });
+document.addEventListener('solved', () => setTimeout(() => { heroStart(); redraw(); }, 0));
+document.addEventListener('rounds', () => setTimeout(redraw, 0));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw);
+new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', heroStart);
+
+/* ---------- opening state ---------- */
+simCompute(); simShown = simPts.length;
+applyLang();
+heroStart();
+})();
+</script>
+<script>
+(function () {
+  function close(b) { b.setAttribute("aria-expanded", "false"); b.nextElementSibling.hidden = true; }
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest(".mp-level-btn");
+    [].forEach.call(document.querySelectorAll('.mp-level-btn[aria-expanded="true"]'), function (b) { if (b !== btn) close(b); });
+    if (!btn) return;
+    if (btn.getAttribute("aria-expanded") === "true") return close(btn);
+    var hint = btn.nextElementSibling, box = (btn.closest(".problem") || document.documentElement).getBoundingClientRect();
+    btn.setAttribute("aria-expanded", "true"); hint.hidden = false;
+    btn.parentNode.classList.toggle("flip", btn.getBoundingClientRect().left + hint.offsetWidth > box.right - 12);
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") [].forEach.call(document.querySelectorAll('.mp-level-btn[aria-expanded="true"]'), close);
+  });
+})();
+</script>
+<script>
+    !function (t, e, c, n) {
+        var s = e.createElement(c);
+        s.async = 1, s.src = 'https://scripts.claspo.io/scripts/' + n + '.js';
+        s.onerror = function () { t.claspoBlocked = true; t.dispatchEvent(new Event('claspo-blocked')); };
+        var r = e.scripts[0];
+        r.parentNode.insertBefore(s, r);
+        var f = function () {
+            f.c(arguments);
+        };
+        f.q = [];
+        f.c = function () {
+            f.q.push(arguments);
+        };
+        t['claspo'] = t['claspo'] || f;
+    }(window, document, 'script', '3C669B8434174669B9FC04D110EE78ED');
+</script><script>claspo('addVariables', { page_lang: 'en' }); claspo('init');</script>
+<script>(function () {
+  if (window.mpNoTrack) return;
+  var s = document.createElement('script');
+  s.defer = true; s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+  s.setAttribute('data-cf-beacon', '{"token": "adf9fd3e4773416fb45241d58aea741f"}');
+  document.body.appendChild(s);
+})();</script>
+<nav class="mp-fnav" aria-label="Sections"><a href="https://mathparadoxes.com/#all" aria-current="page">Puzzles</a><a href="https://mathparadoxes.com/courses/">Courses</a><a href="https://mathparadoxes.com/glossary/">Glossary</a><a href="https://mathparadoxes.com/blog/">Blog</a><a href="https://mathparadoxes.com/podcast/">Podcast</a><span class="mp-social"><a href="https://www.youtube.com/@mathparadoxes" rel="me noopener">YouTube</a><a href="https://www.tiktok.com/@mathparadoxes" rel="me noopener">TikTok</a><a href="https://www.instagram.com/math.paradoxes/" rel="me noopener">Instagram</a></span></nav>
+<script>
+(function () {
+  var nav = document.querySelector(".mp-nav"), KEY = "mp-recent";
+  if (!nav) return;
+  var lang = document.documentElement.dataset.lang === "en" ? "en" : "uk", list = [];
+  try { list = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) {}
+  var me = nav.dataset.slug, T = JSON.parse(nav.dataset.t), old = false;
+  // items saved before 2026-11 carry the old URLs (Ukrainian at /x/, English at /x/en/): move them to /uk/x/ and /x/
+  list.forEach(function (p) {
+    if (p.u && p.u.uk && !/^https?:\/\/[^\/]+\/uk\//.test(p.u.uk)) {
+      p.u = { uk: p.u.uk.replace(/^(https?:\/\/[^\/]+\/)/, "$1uk/"), en: String(p.u.en).replace(/en\/$/, "") };
+      old = true;
+    }
+  });
+  if (old && !me) try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {}
+  // a puzzle or course page puts itself first in the list of recently opened ones
+  if (me) {
+    list = [JSON.parse(nav.dataset.me)].concat(list.filter(function (p) { return p.s !== me; })).slice(0, 20);
+    try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {}
+  }
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  // a course item carries its chapter ids: the first one not done yet is where to go back to
+  function left(p) {
+    if (!p.c) return get("mp-solved:" + p.s) ? null : p.u[lang];
+    var d = []; try { d = JSON.parse(get("mp-course:" + p.s.slice(7)) || "[]"); } catch (e) {}
+    var rest = p.c.filter(function (c) { return d.indexOf(c) === -1; });
+    return d.length && rest.length ? p.u[lang] + "#" + rest[0] : null;
+  }
+  var a = nav.querySelector(".mp-cont");
+  for (var i = 0; i < list.length; i++) {
+    var p = list[i], u = p.s !== me && left(p);
+    if (u) { a.href = u; a.firstChild.textContent = (p.c ? T.course : T.cont) + ": "; a.querySelector("b").textContent = p.n[lang]; a.hidden = false; break; }
+  }
+  var btn = nav.querySelector(".mp-burger");
+  function set(open) { nav.classList.toggle("open", open); btn.setAttribute("aria-expanded", open); }
+  btn.addEventListener("click", function (e) { e.stopPropagation(); set(!nav.classList.contains("open")); });
+  document.addEventListener("click", function (e) { if (!nav.contains(e.target)) set(false); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") set(false); });
+})();
+</script>
+<script>
+(function () {
+  var btn = document.querySelector(".mp-sx-btn");
+  if (!btn) return;
+  var T = JSON.parse(btn.dataset.t), lang = document.documentElement.dataset.lang === "en" ? "en" : "uk";
+  var data = null, loading = null, box = null, input, list, tabs, foot, tab = "", act = 0, opts = [], back = null;
+  var W = { n: 3, on: 2.5, k: 2, d: 1, x: 0.8, o: 0.8 }, GROUP = { p: "p", c: "c", h: "c", g: "g" };
+  // small words that may match nothing without dropping the result ("задача про монети")
+  var STOP = ["и", "та", "в", "у", "на", "з", "из", "до", "для", "про", "як", "що", "the", "a", "an", "of", "in", "on", "and", "to", "for", "how", "what"];
+  var mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  btn.querySelector("kbd").textContent = mac ? "⌘K" : "Ctrl K";
+
+  function norm(s) {
+    return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’'ʼ`ъ]/g, "")
+      .replace(/[іыий]/g, "и").replace(/[єэё]/g, "е").replace(/ґ/g, "г");
+  }
+  function words(s) { return norm(s).split(/[^0-9a-zа-я]+/).filter(Boolean); }
+  // one edit apart: a letter swapped, missing, extra or two letters transposed
+  function near(a, b) {
+    var la = a.length, lb = b.length, i = 0;
+    if (Math.abs(la - lb) > 1) return false;
+    while (i < la && i < lb && a[i] === b[i]) i++;
+    if (la === lb) return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+    return la > lb ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+  }
+  // how well a query word q fits a word w of the text: whole word, its start, the same stem (Ukrainian endings), a typo
+  function hit(q, w) {
+    if (w === q) return 1;
+    if (w.lastIndexOf(q, 0) === 0) return 0.85;
+    if (q.length >= 4) {
+      if (q.length >= 5 && w.lastIndexOf(q.slice(0, Math.max(4, q.length - 2)), 0) === 0) return 0.6;
+      for (var d = -1; d <= 1; d++) if (near(q, w.slice(0, q.length + d))) return 0.45;
+    }
+    return q.length >= 3 && w.indexOf(q) > 0 ? 0.35 : 0;
+  }
+  // the score of an item, and in it.low the weakest word match (a typo or a piece of a word is weak)
+  function score(it, qs, phrase) {
+    var total = 0;
+    it.low = 1;
+    for (var i = 0; i < qs.length; i++) {
+      var best = 0, bestF;
+      for (var f in W) {
+        var ws = it.w[f];
+        for (var j = 0; j < ws.length; j++) { var h = hit(qs[i], ws[j]) * W[f]; if (h > best) { best = h; bestF = f; } }
+      }
+      if (!best && STOP.indexOf(qs[i]) === -1) return 0;
+      if (best) it.low = Math.min(it.low, best / W[bestF]);
+      total += best;
+    }
+    var name = it.w.nn, alt = it.w.no;
+    if (name.lastIndexOf(phrase, 0) === 0 || alt.lastIndexOf(phrase, 0) === 0) total += 2;
+    else if (name.indexOf(phrase) !== -1 || alt.indexOf(phrase) !== -1) total += 1;
+    return total + (it.t === "p" ? 0.2 : it.t === "h" ? -0.2 : 0);
+  }
+  function load() {
+    if (!loading) loading = fetch(btn.dataset.src).then(function (r) { return r.json(); }).then(function (j) {
+      data = j.items;
+      // a chapter's line under the name is only its course and number, so "парадокси" does not find all 21 chapters
+      data.forEach(function (it) {
+        it.w = { n: words(it.n), on: words(it.on || ""), k: words(it.k || ""), d: it.t === "h" ? [] : words(it.d || ""), x: words(it.x || ""), o: words(it.o || ""),
+                 nn: words(it.n).join(" "), no: words(it.on || "").join(" ") };
+      });
+    });
+    return loading;
+  }
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function done(it) {
+    if (it.t === "p") return !!get("mp-solved:" + it.s);
+    if (it.t !== "c") return false;
+    var d = []; try { d = JSON.parse(get("mp-course:" + it.s) || "[]"); } catch (e) {}
+    return d.length > 0;
+  }
+  function el(tag, cls, text) { var x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; }
+  // the text with the words that match the query in <mark>
+  function marked(text, qs) {
+    var out = document.createDocumentFragment(), parts = String(text).split(/([0-9A-Za-zА-Яа-яЄєІіЇїҐґЁё’'ʼ]+)/);
+    parts.forEach(function (p, i) {
+      if (!p) return;
+      var w = i % 2 && words(p), on = w && qs.length && w.some(function (x) { return qs.some(function (q) { return hit(q, x) >= 0.45; }); });
+      out.appendChild(on ? el("mark", null, p) : document.createTextNode(p));
+    });
+    return out;
+  }
+  function icon(it) {
+    var s = el("span", "mp-sx-ic mp-sx-" + it.t);
+    s.style.setProperty("--tint", it.tint || "var(--soft)");  // not the page's own --tint
+    if (it.t === "p") { var b = s.appendChild(el("span", "mp-bars")); for (var i = 1; i <= 3; i++) b.appendChild(el("i", i <= it.lv ? "on" : "")); }
+    else s.textContent = it.t === "g" ? "Aa" : it.t === "c" ? "≡" : "§";
+    return s;
+  }
+  function row(it, qs) {
+    var a = el("a", "mp-sx-it"); a.href = it.u; a.setAttribute("role", "option"); a.id = "mp-sx-o" + opts.length;
+    var tx = el("span", "mp-sx-tx"), n = el("b"), d = el("span");
+    n.appendChild(marked(it.n, qs)); d.appendChild(marked(it.d || "", qs)); tx.append(n, d);
+    a.append(icon(it), tx);
+    if (done(it)) { var ok = el("span", "mp-sx-ok", "✓"); ok.title = T.solved; a.appendChild(ok); }
+    opts.push(a);
+    return a;
+  }
+  function head(text) { return el("li", "mp-sx-h", text); }
+  function wrap(a) { var li = el("li"); li.setAttribute("role", "presentation"); li.appendChild(a); return li; }
+  function render() {
+    var q = input.value.trim(), qs = words(q), phrase = qs.join(" ");
+    list.textContent = ""; opts = []; act = 0;
+    tabs.hidden = !qs.length;
+    if (!qs.length) {
+      var recent = []; try { recent = JSON.parse(get("mp-recent") || "[]"); } catch (e) {}
+      recent = recent.slice(0, 5).map(function (r) {
+        var it = data && data.filter(function (x) { return (x.t === "p" && x.s === r.s) || (x.t === "c" && "course:" + x.s === r.s); })[0];
+        return it || { t: r.c ? "c" : "p", s: r.s, n: r.n[lang], u: r.u[lang] };
+      });
+      if (recent.length) { list.appendChild(head(T.recent)); recent.forEach(function (it) { list.appendChild(wrap(row(it, []))); }); }
+      var li = el("li", "mp-sx-try"); li.appendChild(el("span", null, T.try + ": "));
+      T.ideas.forEach(function (w, i) {
+        var b = el("button", null, w); b.type = "button";
+        b.addEventListener("click", function () { input.value = w; render(); input.focus(); });
+        if (i) li.appendChild(document.createTextNode(" · "));
+        li.appendChild(b);
+      });
+      list.appendChild(li);
+      return mark();
+    }
+    if (!data) { list.appendChild(el("li", "mp-sx-msg", T.load)); return; }
+    var found = data.map(function (it) { return { it: it, s: score(it, qs, phrase) }; }).filter(function (r) { return r.s > 0; });
+    // typos and pieces of words count only when nothing matches by whole words, their starts or stems
+    if (found.some(function (r) { return r.it.low >= 0.6; })) found = found.filter(function (r) { return r.it.low >= 0.6; });
+    found.sort(function (a, b) { return b.s - a.s; });
+    var count = { "": found.length, p: 0, c: 0, g: 0 };
+    found.forEach(function (r) { count[GROUP[r.it.t]]++; });
+    [].forEach.call(tabs.children, function (b) {
+      b.lastChild.textContent = count[b.dataset.k] ? " " + count[b.dataset.k] : "";
+      b.setAttribute("aria-pressed", b.dataset.k === tab);
+      b.disabled = !count[b.dataset.k] && b.dataset.k !== tab;
+    });
+    if (tab) found = found.filter(function (r) { return GROUP[r.it.t] === tab; });
+    if (!found.length) {
+      var m = el("li", "mp-sx-msg", T.none + " "), a = el("a", null, T.every);
+      a.href = document.querySelector(".mp-nav-list a:not(.mp-cont)").href; m.appendChild(a); list.appendChild(m);
+      return mark();
+    }
+    // groups in the order of their best match; with no tab chosen each shows its first 6
+    var order = [], by = {};
+    found.forEach(function (r) { var g = GROUP[r.it.t]; if (!by[g]) { by[g] = []; order.push(g); } by[g].push(r.it); });
+    order.forEach(function (g) {
+      if (!tab) list.appendChild(head(T[g]));
+      var items = tab ? by[g] : by[g].slice(0, 6);
+      items.forEach(function (it) { list.appendChild(wrap(row(it, qs))); });
+      if (!tab && by[g].length > 6) {
+        var more = el("button", "mp-sx-more", "+" + (by[g].length - 6) + " →"); more.type = "button";
+        more.addEventListener("click", function () { tab = g; render(); input.focus(); });
+        var li = el("li"); li.appendChild(more); list.appendChild(li);
+      }
+    });
+    mark();
+  }
+  function mark() {
+    opts.forEach(function (o, i) { o.setAttribute("aria-selected", i === act); });
+    if (opts[act]) { input.setAttribute("aria-activedescendant", opts[act].id); opts[act].scrollIntoView({ block: "nearest" }); }
+    else input.removeAttribute("aria-activedescendant");
+  }
+  function build() {
+    box = el("div", "mp-sx"); box.hidden = true;
+    box.innerHTML = '<div class="mp-sx-box" role="dialog" aria-modal="true"><div class="mp-sx-head">' + btn.querySelector("svg").outerHTML +
+      '<input type="search" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="mp-sx-list" aria-autocomplete="list">' +
+      '<button type="button" class="mp-sx-x"></button></div><div class="mp-sx-tabs"></div><ul class="mp-sx-list" id="mp-sx-list" role="listbox"></ul>' +
+      '<div class="mp-sx-foot"></div></div>';
+    document.body.appendChild(box);
+    input = box.querySelector("input"); list = box.querySelector("ul"); tabs = box.querySelector(".mp-sx-tabs"); foot = box.querySelector(".mp-sx-foot");
+    box.firstChild.setAttribute("aria-label", T.btn); input.placeholder = T.ph; input.setAttribute("aria-label", T.btn);
+    var x = box.querySelector(".mp-sx-x"); x.textContent = "Esc"; x.setAttribute("aria-label", T.close);
+    foot.textContent = T.keys;
+    [["", T.all], ["p", T.p], ["c", T.c], ["g", T.g]].forEach(function (k) {
+      var b = el("button", null, k[1]); b.type = "button"; b.dataset.k = k[0]; b.appendChild(el("span"));
+      b.addEventListener("click", function () { tab = k[0]; render(); input.focus(); });
+      tabs.appendChild(b);
+    });
+    input.addEventListener("input", function () { tab = ""; render(); });
+    box.addEventListener("click", function (e) { if (e.target === box || e.target === x) close(); });
+    box.addEventListener("mousemove", function (e) {
+      var o = e.target.closest(".mp-sx-it"), i = opts.indexOf(o);
+      if (i !== -1 && i !== act) { act = i; mark(); }
+    });
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (opts.length) { act = (act + (e.key === "ArrowDown" ? 1 : opts.length - 1)) % opts.length; mark(); }
+      } else if (e.key === "Enter" && opts[act]) { e.preventDefault(); opts[act].click(); }
+    });
+  }
+  function open(q) {
+    if (!box) build();
+    if (!box.hidden) return input.focus();
+    back = document.activeElement; box.hidden = false; document.documentElement.classList.add("mp-sx-on");
+    if (q != null) input.value = q;
+    input.focus(); input.select(); render();
+    load().then(render, function () { list.textContent = ""; list.appendChild(el("li", "mp-sx-msg", T.fail)); loading = null; });
+  }
+  function close() {
+    if (!box || box.hidden) return;
+    box.hidden = true; document.documentElement.classList.remove("mp-sx-on");
+    if (back && back.focus) back.focus();
+  }
+  btn.addEventListener("click", function () { open(); });
+  btn.addEventListener("pointerenter", load, { once: true });
+  btn.addEventListener("focus", load, { once: true });
+  document.addEventListener("keydown", function (e) {
+    var t = e.target, typing = t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName);
+    if ((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey)) { e.preventDefault(); box && !box.hidden ? close() : open(); }
+    else if (e.key === "/" && !typing && !e.metaKey && !e.ctrlKey) { e.preventDefault(); open(); }
+    else if (e.key === "Escape" && box && !box.hidden) { e.preventDefault(); close(); }
+    else if (e.key === "Tab" && box && !box.hidden) {
+      // keep the focus inside the palette
+      var f = [].slice.call(box.querySelectorAll("input, button:not([disabled]), a[href]"));
+      var i = f.indexOf(document.activeElement);
+      if (e.shiftKey ? i <= 0 : i === f.length - 1) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
+    }
+  });
+  var q = new URLSearchParams(location.search).get("q");
+  if (q) open(q);
+})();
+</script>
+</body>
+</html>
