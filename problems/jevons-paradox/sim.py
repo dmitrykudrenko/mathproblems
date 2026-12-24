@@ -1,4 +1,4 @@
-# ⟨50 000 майстерень. Кожна має випадкову межу: скільки тонн вугілля на рік вона може віддати двигуну.|50,000 workshops. Each has a random limit: how many tonnes of coal a year it can give to an engine.⟩
+# ⟨50 000 майстерень. Кожна має випадкову межу: двигун їй вигідний, якщо бере не більше тонн вугілля на рік, ніж ця межа.|50,000 workshops. Each has a random limit: an engine pays off if it takes no more tonnes of coal a year than that.⟩
 # ⟨Коли двигун бере вдвічі менше, охочих стає у 2 ** EPS разів більше.|When the engine takes half as much, the takers grow by a factor of 2 ** EPS.⟩
 import random
 
