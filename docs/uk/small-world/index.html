@@ -1,0 +1,2017 @@
+<!doctype html>
+<html lang="uk" data-lang="uk" data-static data-spoil>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>(function () {
+  var K = 'notrack', q = new URLSearchParams(location.search).get(K), me = false;
+  try {
+    var s = localStorage;
+    if (s.getItem('mp-notrack') === '1') { s.setItem(K, '1'); s.removeItem('mp-notrack'); }
+    if (q !== null) { if (q === '0') s.removeItem(K); else s.setItem(K, '1'); }
+    me = s.getItem(K) === '1';
+  } catch (e) {}
+  if (q !== null) {
+    var u = new URL(location.href); u.searchParams.delete(K);
+    history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+  }
+  window.mpNoTrack = me || !!navigator.webdriver
+    || /\bClaude\/|HeadlessChrome|Electron\/|bot\/|crawler|spider|Lighthouse|PageSpeed/i.test(navigator.userAgent);
+})();</script>
+<script>
+(function () {
+  var COOKIE = "mp_lang", PATH = "/", HERE = "uk", ALT = {"uk": "/uk/small-world/", "en": "/small-world/"};
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[hreflang]");
+    if (a && ALT[a.hreflang]) document.cookie = COOKIE + "=" + a.hreflang + "; path=" + PATH + "; max-age=31536000; SameSite=Lax";
+  });
+  if (/bot|crawl|spider|slurp|lighthouse|facebookexternalhit|embedly|preview|telegram|whatsapp|discord|vkshare/i.test(navigator.userAgent)) return;
+  var m = document.cookie.match(/(?:^|; )mp_lang=(uk|en)/), want = m && m[1];
+  if (!want && HERE === "uk") return;
+  if (!want) {
+    // the first uk/ru/be or en entry in the browser's preference order decides
+    var langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""];
+    for (var i = 0; i < langs.length && !want; i++) {
+      var p = String(langs[i]).toLowerCase().split("-")[0];
+      if (p === "uk" || p === "ru" || p === "be") want = "uk";
+      else if (p === "en") want = "en";
+    }
+    if (!want) {
+      var tz = ""; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (err) {}
+      want = /Kyiv|Kiev|Zaporozhye|Uzhgorod|Simferopol|Moscow|Minsk/.test(tz) ? "uk" : "en";
+    }
+  }
+  if (want !== HERE) location.replace(ALT[want] + location.search + location.hash);
+})();
+</script>
+<script>
+(function () {
+  var d = document.documentElement, SLUG = "small-world";
+  function key(s) { return "mp-solved:" + s; }
+  function seen(s) { try { return !!localStorage.getItem(key(s)); } catch (e) { return false; } }
+  function mark(s) { try { localStorage.setItem(key(s), "1"); } catch (e) {} }
+  function forget(s) { try { localStorage.removeItem(key(s)); localStorage.removeItem("mp-hints:" + s); } catch (e) {} }
+  function cards() { return [].slice.call(document.querySelectorAll("[data-spoil][id]")); }
+  function some() { d.classList.toggle("some-solved", cards().some(function (c) { return c.classList.contains("solved"); })); }
+  function hideBtn(cls) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "sp-skip sp-after " + cls; b.setAttribute("data-unsolve", "");
+    b.textContent = d.dataset.lang === "en" ? "Hide the answer" : "Сховати відповідь";
+    return b;
+  }
+  if (SLUG && seen(SLUG)) d.classList.add("solved");
+  // "always show all rounds": a visitor who doesn't mind spoilers sees every round on every page (.sp-rounds), the
+  // round-1 guess still works; data-rounds="open" turns it on, "gate" off. Such a browser no longer votes in the stats.
+  try { if (localStorage.getItem("mp-rounds") === "open") d.classList.add("rounds-open"); } catch (e) {}
+  // the gate card sits after round 1; once it hides, the browser would keep the bottom of the page in view, so jump to round 2
+  function toRounds(b) {
+    var r = b.closest(".sp-gate") && document.querySelector(".sp-rounds");
+    if (r) requestAnimationFrame(function () { r.scrollIntoView({ block: "start" }); });
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-rounds]");
+    if (!b) return;
+    var on = b.getAttribute("data-rounds") === "open";
+    d.classList.toggle("rounds-open", on);
+    try { if (on) localStorage.setItem("mp-rounds", "open"); else localStorage.removeItem("mp-rounds"); } catch (e2) {}
+    document.dispatchEvent(new Event("rounds"));
+    if (on) toRounds(b);
+  });
+  window.mpSolved = function () { return d.classList.contains("solved"); };
+  // a page passes the visitor's round-1 guess, if any; the answer-stats script reads it from the event
+  window.mpSolve = function (guess) {
+    if (!SLUG || window.mpSolved()) return;
+    d.classList.add("solved"); mark(SLUG);
+    document.dispatchEvent(new CustomEvent("solved", { detail: { guess: guess } }));
+  };
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-solve], [data-unsolve]");
+    if (!b) return;
+    var card = b.closest("[data-spoil][id]"), hide = b.hasAttribute("data-unsolve");
+    if (hide && b.getAttribute("data-unsolve") === "all") {
+      cards().forEach(function (c) { c.classList.remove("solved"); forget(c.id); });
+    } else if (card && card !== d) {
+      card.classList.toggle("solved", !hide);
+      if (hide) forget(card.id); else mark(card.id);
+    } else if (hide) {
+      // the page may already show a guess result or a played game, so start it over
+      forget(SLUG); scrollTo(0, 0); location.replace(location.pathname);
+      return;
+    } else { window.mpSolve(); toRounds(b); }
+    some();
+  });
+  document.addEventListener("DOMContentLoaded", function () {
+    if (SLUG) {
+      var go = document.querySelector(".hero .hero-go");
+      if (go) { var w = document.createElement("div"); w.className = "hero-go sp-after"; w.appendChild(hideBtn("")); go.parentNode.insertBefore(w, go.nextSibling); }
+      return;
+    }
+    cards().forEach(function (c) {
+      if (seen(c.id)) c.classList.add("solved");
+      var a = c.querySelector(".tz-ans");
+      if (a) a.parentNode.insertBefore(hideBtn("tz-hide"), a.nextSibling);
+    });
+    some();
+  });
+})();
+</script>
+<script>
+(function () {
+  function fit() {
+    document.querySelectorAll(".fx math").forEach(function (m) {
+      m.style.fontSize = "";
+      var w = m.clientWidth, s = m.scrollWidth;
+      if (s > w) m.style.fontSize = Math.max(0.7, (w - 2) / s) * parseFloat(getComputedStyle(m).fontSize) + "px";
+    });
+  }
+  var t;
+  function later() { clearTimeout(t); t = setTimeout(fit, 60); }
+  document.addEventListener("DOMContentLoaded", function () {
+    if (!document.querySelector(".fx")) return;
+    fit();
+    addEventListener("resize", later);
+    if (document.fonts) document.fonts.ready.then(fit);
+    document.querySelectorAll(".fx").forEach(function (f) { new MutationObserver(later).observe(f, { childList: true, subtree: true, characterData: true }); });
+  });
+})();
+</script>
+<title>Парадокс тісного світу: чому до будь-кого лише кілька знайомств</title>
+<meta name="description" content="Тисяча людей знає лише сусідів, двоє заводять далеких знайомих, і шлях між людьми падає з 50 кроків до 11,5. Гра, симуляція і зв&#x27;язок із парадоксом дружби.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="author" content="Дмитро Кудренко">
+<link rel="canonical" href="https://mathparadoxes.com/uk/small-world/">
+<link rel="alternate" hreflang="uk" href="https://mathparadoxes.com/uk/small-world/">
+<link rel="alternate" hreflang="en" href="https://mathparadoxes.com/small-world/">
+<link rel="alternate" hreflang="x-default" href="https://mathparadoxes.com/small-world/">
+<meta name="theme-color" content="#2A3DD1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="https://mathparadoxes.com/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="Математичні парадокси" href="https://mathparadoxes.com/uk/feed.xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Математичні парадокси">
+<meta property="og:title" content="Двоє з тисячі завели далеких знайомих. Чи став світ меншим?">
+<meta property="og:description" content="Тисяча людей навколо озера, кожен знає 10 сусідів, лист до випадкової людини йде 50 кроків. Двоє завели по 10 далеких знайомих. Скільки кроків тепер?">
+<meta property="og:url" content="https://mathparadoxes.com/uk/small-world/">
+<meta property="og:locale" content="uk_UA">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:image" content="https://mathparadoxes.com/small-world/og-uk.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Озеро, навколо якого живе тисяча людей. Двоє завели далеких знайомих. Скільки кроків тепер між випадковими людьми?">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Двоє з тисячі завели далеких знайомих. Чи став світ меншим?">
+<meta name="twitter:description" content="Тисяча людей навколо озера, кожен знає 10 сусідів, лист до випадкової людини йде 50 кроків. Двоє завели по 10 далеких знайомих. Скільки кроків тепер?">
+<meta name="twitter:image" content="https://mathparadoxes.com/small-world/og-uk.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": ["WebPage", "LearningResource"], "@id": "https://mathparadoxes.com/uk/small-world/#page", "url": "https://mathparadoxes.com/uk/small-world/", "name": "Парадокс тісного світу: чому до будь-кого лише кілька знайомств", "description": "Тисяча людей знає лише сусідів, двоє заводять далеких знайомих, і шлях між людьми падає з 50 кроків до 11,5. Гра, симуляція і зв'язок із парадоксом дружби.", "inLanguage": "uk", "isAccessibleForFree": true, "learningResourceType": ["interactive simulation", "game", "explanation"], "educationalLevel": "intermediate", "about": {"@type": "Thing", "name": "Small-world network", "sameAs": "https://en.wikipedia.org/wiki/Small-world_network"}, "image": "https://mathparadoxes.com/small-world/og-uk.png", "datePublished": "2026-12-24", "dateModified": "2026-12-24", "isPartOf": {"@type": "WebSite", "name": "Математичні парадокси", "url": "https://mathparadoxes.com/uk/"}, "author": {"@id": "https://mathparadoxes.com/#author"}, "workTranslation": {"@id": "https://mathparadoxes.com/small-world/#page"}}, {"@type": "Person", "@id": "https://mathparadoxes.com/#author", "name": "Дмитро Кудренко", "alternateName": "Dmytro Kudrenko", "jobTitle": "Co-founder", "url": "https://mathparadoxes.com/uk/#author", "image": "https://mathparadoxes.com/author.jpg", "worksFor": [{"@type": "Organization", "name": "Stripo", "url": "https://stripo.email/"}, {"@type": "Organization", "name": "Claspo", "url": "https://claspo.io/"}, {"@type": "Organization", "name": "Yespo", "url": "https://yespo.io/"}, {"@type": "Organization", "name": "Reteno", "url": "https://reteno.com/"}, {"@type": "Organization", "name": "eSputnik", "url": "https://esputnik.com/"}]}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Математичні парадокси", "item": "https://mathparadoxes.com/uk/"}, {"@type": "ListItem", "position": 2, "name": "Парадокс тісного світу", "item": "https://mathparadoxes.com/uk/small-world/"}]}, {"@type": "FAQPage", "@id": "https://mathparadoxes.com/uk/small-world/#faq", "inLanguage": "uk", "mainEntity": [{"@type": "Question", "name": "Що таке парадокс тісного світу?", "acceptedAnswer": {"@type": "Answer", "text": "Ми живемо в тісних осередках, де знайомі знають одне одного, і водночас до майже будь-якої людини лише кілька знайомств. Обидві речі справджуються разом, бо кілька далеких зв'язків різко скорочують шляхи, а осередки майже не змінюють."}}, {"@type": "Question", "name": "Чи правда, що між будь-якими людьми шість рукостискань?", "acceptedAnswer": {"@type": "Answer", "text": "Приблизно, і в середньому. У досліді 1969 року листи, що дійшли, пройшли в середньому через 5,2 посередника, але дійшли лише 64 з 296. У Facebook 2011 року середня відстань між користувачами була 4,74 кроку."}}, {"@type": "Question", "name": "Скільки далеких зв'язків потрібно, щоб світ став тісним?", "acceptedAnswer": {"@type": "Answer", "text": "Дуже мало. У колі з 1000 людей, де кожен знає 10 сусідів, досить двох людей із 10 далекими знайомими кожна, і середній шлях скорочується з 50 до приблизно 11,5 кроку."}}, {"@type": "Question", "name": "Як тісний світ пов'язаний із парадоксом дружби?", "acceptedAnswer": {"@type": "Answer", "text": "Обидва тримаються на людях, у яких багато зв'язків. Вони є в багатьох списках друзів, тому друг навмання в середньому популярніший за вас, а якщо їхні знайомства ведуть в інші осередки, через них проходять найкоротші шляхи."}}]}]}</script>
+<script>
+(function () {
+  if (!window.customElements || customElements.get("mp-guess")) return;
+  var EN = document.documentElement.dataset.lang === "en";
+  // each zone is named by its middle (2.5, 20, 50, 80, 97.5 %), the value a click on it sets
+  var ODDS = EN ? ["1 in 40", "1 in 5", "1 in 2", "4 in 5", "39 in 40"] : ["1 з 40", "1 з 5", "1 з 2", "4 з 5", "39 з 40"];
+  var ZONES = { chance: ODDS, share: ODDS };
+  var EDGES = [0, 5, 35, 65, 95, 100], FIT = window.CSS && CSS.supports("field-sizing", "content");
+  // track position t (0–1) against the share of the range, for scale="p": the five zones get equal room
+  var KNOTS = [[0, 0], [0.2, 0.05], [0.8, 0.95], [1, 1]];
+  function lerp(x, a, b) {
+    for (var i = 1; i < a.length; i++) if (x <= a[i] || i === a.length - 1) return b[i - 1] + (b[i] - b[i - 1]) * (x - a[i - 1]) / (a[i] - a[i - 1]);
+  }
+  function tr(s) { s = String(s).split("|"); return s[EN && s.length > 1 ? 1 : 0]; }
+  function dec(x) {
+    var s = String(x).split("e-"), d = s[0].indexOf(".") < 0 ? 0 : s[0].length - s[0].indexOf(".") - 1;
+    return d + (+s[1] || 0);
+  }
+  function snap(v, q) { return q > 0 ? +(Math.round(v / q) * q).toFixed(dec(q)) : v; }
+  var uid = 0;
+  class Guess extends HTMLElement {
+    static get observedAttributes() { return ["min", "max", "step", "value", "disabled"]; }
+    get min() { return this.getAttribute("min") || "0"; }
+    set min(v) { this.setAttribute("min", v); }
+    get max() { return this.getAttribute("max") || "100"; }
+    set max(v) { this.setAttribute("max", v); }
+    get value() { return String(this._v); }
+    set value(v) { this._set(+v, false); }
+    get disabled() { return this.hasAttribute("disabled"); }
+    set disabled(v) { this.toggleAttribute("disabled", !!v); }
+    attributeChangedCallback(name) {
+      if (!this._r) return;
+      if (name === "value") this._set(+this.getAttribute("value"), false);
+      else if (name === "disabled") this._dis();
+      else { this._lim(); this._marks(); this._set(this._v, false); }
+    }
+    connectedCallback() {
+      if (this._r) return;
+      var me = this, id = this.id || "mp-guess-" + (++uid);
+      var unit = tr(this.getAttribute("unit") || ""), lab = this.id && document.querySelector('label[for="' + this.id + '"]');
+      this.innerHTML = '<div class="mp-g-top"><span class="mp-g-val"><input class="mp-g-num" type="text" inputmode="decimal" autocomplete="off" spellcheck="false">' +
+        (unit ? '<span class="mp-g-unit' + (/^\s/.test(unit) ? " mp-g-word" : "") + '" aria-hidden="true">' + unit.trim() + "</span>" : "") + '</span>' +
+        '<span class="mp-g-steps"><button type="button" class="mp-g-btn" data-d="-1">−</button><button type="button" class="mp-g-btn" data-d="1">+</button></span></div>' +
+        '<div class="mp-g-slide"><i class="mp-g-bar"></i><i class="mp-g-bar mp-g-fill"></i><input class="mp-g-range" type="range"></div>' +
+        '<div class="mp-g-marks" aria-hidden="true"></div><div class="mp-g-zones" role="group"></div>';
+      var num = this._num = this.querySelector(".mp-g-num"), rng = this._rng = this.querySelector(".mp-g-range");
+      num.id = id + "-num";
+      this._lim();
+      if (lab) { if (!lab.id) lab.id = id + "-label"; lab.htmlFor = num.id; rng.setAttribute("aria-labelledby", lab.id); }
+      else if (this.getAttribute("aria-label")) { num.setAttribute("aria-label", this.getAttribute("aria-label")); rng.setAttribute("aria-label", this.getAttribute("aria-label")); }
+      var bs = this.querySelectorAll(".mp-g-btn");
+      bs[0].setAttribute("aria-label", EN ? "Less" : "Менше"); bs[1].setAttribute("aria-label", EN ? "More" : "Більше");
+      this._r = true;
+      this._marks();
+      this._set(+(this.getAttribute("value") || this._lo), false);
+      this._dis();
+      // inner fields keep their own events; the element fires one "input" of its own after its value changed
+      rng.addEventListener("input", function (e) { e.stopPropagation(); me._set(me._fromT(+rng.value), true, rng); });
+      rng.addEventListener("change", function (e) { e.stopPropagation(); me._fire("change"); });
+      rng.addEventListener("keydown", function (e) {
+        if (me._sc === "lin") return;
+        var d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+        if (d) { e.preventDefault(); me._step(d, true); me._fire("change"); }
+      });
+      num.addEventListener("input", function (e) {
+        e.stopPropagation();
+        var v = me._parse(num.value), ok = v !== null && v >= me._lo && v <= me._hi;
+        num.toggleAttribute("aria-invalid", !ok && num.value.trim() !== "");
+        me._size();
+        if (ok) me._set(v, true, num);
+      });
+      num.addEventListener("change", function (e) { e.stopPropagation(); });
+      num.addEventListener("focus", function () { num.value = me._raw(me._v); me._size(); num.select(); });
+      num.addEventListener("blur", function () { me._commit(); });
+      num.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") { e.preventDefault(); me._commit(); num.select(); }
+        else if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); me._step(e.key === "ArrowUp" ? 1 : -1); num.value = me._raw(me._v); me._size(); }
+      });
+      bs.forEach(function (b) { b.addEventListener("click", function () { me._step(+b.dataset.d); me._fire("change"); }); });
+      // a zone button puts the guess in the middle of its zone, to fine-tune from there
+      this.querySelector(".mp-g-zones").addEventListener("click", function (e) {
+        var b = e.target.closest(".mp-g-zone");
+        if (!b || me.disabled) return;
+        var o = me._zs[+b.dataset.i];
+        me._set(me._own ? snap((me._from(+b.dataset.i) + o.to) / 2, me._zq(o)) : (o.from + o.to) / 2, true); me._fire("change");
+      });
+    }
+    _lim() {
+      this._lo = +this.min; this._hi = +this.max;
+      this._q = +(this.getAttribute("step") || 1);
+      this._fine = +(this.getAttribute("fine") || this._q);
+      this._sc = this.getAttribute("scale") || "lin";
+      if (this._sc === "log" && this._lo <= 0) this._sc = "lin";
+      var z = this.getAttribute("zones") || "", me = this;
+      this._zs = null; this._own = false;
+      if (ZONES[z]) this._zs = EDGES.slice(1).map(function (e, i) { return { to: me._lo + (me._hi - me._lo) * e / 100, name: ZONES[z][i] }; });
+      else if (z) {
+        this._own = true; this._sc = "z";
+        this._zs = z.split(";").map(function (r) { var k = r.indexOf(":"); return { to: +r.slice(0, k), name: tr(r.slice(k + 1).trim()) }; });
+      }
+      if (this._zs) this._zs.forEach(function (o, i, a) { o.from = i ? a[i - 1].to : me._lo; });
+      if (this._rng) {
+        var lin = this._sc === "lin";
+        this._rng.min = lin ? this._lo : 0; this._rng.max = lin ? this._hi : 1000; this._rng.step = lin ? this._q : 1;
+      }
+    }
+    _f(v) { return (v - this._lo) / (this._hi - this._lo); }
+    // own zones: zone i takes the share [i/n, (i+1)/n] of the track; the slider snaps to a round step that gives
+    // about a hundred positions in the zone, never finer than `fine`
+    _zq(o) {
+      var r = (o.to - o.from) / 100, e = Math.pow(10, Math.floor(Math.log10(r))), m = r / e;
+      if (!(r > 0)) return Math.min(this._fine, this._q);
+      return Math.max(Math.min(this._fine, this._q), (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * e);
+    }
+    _toT(v) {
+      if (this._sc === "z") { var z = this._zone(v), o = this._zs[z.i]; return (z.i + (o.to > o.from ? (v - o.from) / (o.to - o.from) : 0.5)) / this._zs.length; }
+      if (this._sc === "log") return Math.log(v / this._lo) / Math.log(this._hi / this._lo);
+      var f = this._f(v);
+      return this._sc === "p" ? lerp(f, KNOTS.map(function (k) { return k[1]; }), KNOTS.map(function (k) { return k[0]; })) : f;
+    }
+    _fromT(t) {
+      if (this._sc === "lin") return t;
+      t /= 1000;
+      if (this._sc === "z") {
+        var n = this._zs.length, i = Math.min(n - 1, Math.floor(t * n)), o = this._zs[i];
+        return snap(o.from + (o.to - o.from) * (t * n - i), this._zq(o));
+      }
+      if (this._sc === "log") {
+        var v = this._lo * Math.pow(this._hi / this._lo, t), e = Math.pow(10, Math.floor(Math.log10(v)) - 1);
+        return Math.max(this._q, snap(v, e));
+      }
+      var f = lerp(t, KNOTS.map(function (k) { return k[0]; }), KNOTS.map(function (k) { return k[1]; }));
+      var w = f < 0.05 || f > 0.95 ? this._fine : this._q;
+      return this._lo + snap(f * (this._hi - this._lo), w);
+    }
+    _parse(s) {
+      s = String(s).replace(/[\s\u00a0\u202f%]/g, "").replace(",", ".");
+      return s === "" || isNaN(+s) ? null : +s;
+    }
+    _raw(v) { return String(v).replace(".", EN ? "." : ","); }
+    _show(v) {
+      return v.toLocaleString(EN ? "en-US" : "uk-UA", { maximumFractionDigits: Math.max(dec(this._fine), dec(this._q)) });
+    }
+    _clean(v) {
+      if (isNaN(v)) v = this._lo;
+      return snap(Math.min(this._hi, Math.max(this._lo, v)), Math.min(this._fine, this._q));
+    }
+    // from: the field the visitor is using, which is left as typed
+    _set(v, user, from) {
+      var old = this._v;
+      v = this._clean(v);
+      this._v = v;
+      if (!this._r) return;
+      if (from !== this._num && document.activeElement !== this._num) this._num.value = this._show(v);
+      else if (from !== this._num) this._num.value = this._raw(v);
+      if (from !== this._rng) this._rng.value = this._sc === "lin" ? v : Math.round(1000 * this._toT(v));
+      this._num.removeAttribute("aria-invalid");
+      this._size();
+      var z = this._zone(v), unit = tr(this.getAttribute("unit") || "");
+      this._rng.setAttribute("aria-valuetext", this._show(v) + unit.trim());
+      this.querySelectorAll(".mp-g-zone").forEach(function (el, i) { el.setAttribute("aria-pressed", !!z && i === z.i); });
+      this.style.setProperty("--t", (100 * this._toT(v)).toFixed(2) + "%");
+      if (user && v !== old) this._fire("input");
+    }
+    _commit() {
+      var v = this._parse(this._num.value);
+      this._set(v === null ? this._v : v, true);
+      this._num.value = document.activeElement === this._num ? this._raw(this._v) : this._show(this._v);
+      this._size();
+      this._fire("change");
+    }
+    // slider keys inside own zones move by the zone's own step, so 0–0.1 % is not skipped
+    _step(d, slide) {
+      var v = this._v, q = this._q;
+      if (slide && this._sc === "z") q = this._zq(this._zs[this._zone(d < 0 ? v - 1e-9 : v + 1e-9).i]);
+      if (this._sc === "log") q = Math.max(q, Math.pow(10, Math.floor(Math.log10(Math.max(v, 1e-9) * (d < 0 ? 0.999 : 1))) - 1));
+      var n = d > 0 ? Math.floor(v / q + 1e-9) * q + q : Math.ceil(v / q - 1e-9) * q - q;
+      this._set(+n.toFixed(dec(q)), true);
+    }
+    _zone(v) {
+      var zs = this._zs;
+      if (!zs) return null;
+      for (var i = 0; i < zs.length; i++) if (v <= zs[i].to + 1e-9 || i === zs.length - 1) return { i: i, name: zs[i].name };
+    }
+    // the first value a zone shows: whole-number scales start the next zone one step after the edge (2–15, 16–40)
+    _from(i) {
+      var o = this._zs[i], q = Math.min(this._fine, this._q);
+      return i && q >= 1 && o.from % q === 0 ? o.from + q : o.from;
+    }
+    _size() { if (!FIT) this._num.style.width = Math.max(1, this._num.value.length) + 0.2 + "ch"; }
+    _dis() {
+      var d = this.disabled;
+      this.querySelectorAll("input, button").forEach(function (el) { el.disabled = d; });
+    }
+    _fire(type) { this.dispatchEvent(new Event(type, { bubbles: true })); }
+    // zones: gaps in the bar at the zone edges and a row of buttons, one per zone, each naming its range;
+    // without zones: numbers under the bar
+    _marks() {
+      var me = this, box = this.querySelector(".mp-g-marks"), zb = this.querySelector(".mp-g-zones"), zs = this._zs, html = "";
+      if (!box) return;
+      var at = function (v) { return (100 * me._toT(v)).toFixed(2) + "%"; };
+      var span = this._hi - this._lo, ticks, unit = tr(this.getAttribute("unit") || ""), sp = /^\s/.test(unit) ? "\u00a0" : "";
+      unit = unit.trim();
+      zb.hidden = !zs; box.hidden = !!zs;
+      if (zs) {
+        var mask = "linear-gradient(90deg, #000 0", cols = [], n = zs.length;
+        for (var i = 0; i < n; i++) {
+          var o = zs[i], t0 = this._own ? i / n : this._toT(o.from), t1 = this._own ? (i + 1) / n : this._toT(o.to);
+          html += '<button type="button" class="mp-g-zone" data-i="' + i + '" aria-pressed="false">' + (this._own ? "<span>" + o.name + "</span>" : o.name) +
+            "<small>" + (this._own && this._from(i) === o.to ? "" : this._show(this._own ? this._from(i) : o.from) + "–") + this._show(o.to) + sp + unit + "</small></button>";
+          cols.push((100 * (t1 - t0)).toFixed(2) + "fr");
+          if (i) mask += ", transparent 0 calc(" + (100 * t0).toFixed(2) + "% + 2px), #000 0";
+          mask += " calc(" + (100 * t1).toFixed(2) + "% - 2px)";
+        }
+        mask += ")";
+        zb.innerHTML = html; zb.classList.toggle("mp-g-list", this._own);
+        zb.style.gridTemplateColumns = this._own ? "" : cols.join(" ");
+        zb.setAttribute("aria-label", EN ? "Zones" : "Зони");
+        this.querySelectorAll(".mp-g-bar").forEach(function (b) { b.style.webkitMaskImage = b.style.maskImage = mask; });
+        this._dis();
+        return;
+      }
+      if (this.getAttribute("ticks")) ticks = this.getAttribute("ticks").split(",");
+      else ticks = [0, 1, 2, 3, 4].map(function (k) { return snap(me._lo + span * k / 4, me._q); });
+      box.innerHTML = ticks.map(function (t, i) {
+        var p = String(t).split(":"), v = +p[0];
+        return '<span style="left:' + at(v) + '">' + (p[1] ? tr(p[1]) : me._show(v) + (i === ticks.length - 1 ? unit : "")) + "</span>";
+      }).join("");
+    }
+  }
+  customElements.define("mp-guess", Guess);
+})();
+</script>
+<style>
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; }
+img { max-width: 100%; }
+[hidden] { display: none !important; }
+</style>
+<style>
+/* Layout: same running order as the other pages. A round lake with people on the shore and ties across the water is this problem's signature object. */
+:root {
+  --tint: #D5E4F0;
+  --paper: #EDEFF5;
+  --surface: #FFFFFF;
+  --ink: #141A30;
+  --muted: #586079;
+  --line: #D3D8E5;
+  --day: #2A3DD1;
+  --day-ink: #F2F4FF;
+  --hit: #DB9500;
+  --hit-soft: #FFF1CF;
+  --path: #DB7A00;
+  --hub: #7A3FC2;
+  --lake: #E8F1F8;
+  --shore: #AEB9CC;
+  --win: #157F51;
+  --loss: #BF3E28;
+  --f-display: "Unbounded", "Arial Black", system-ui, sans-serif;
+  --f-body: "Onest", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --r: 14px;
+}
+:root:not([data-lang="en"]) .en, :root[data-lang="en"] .uk { display: none !important; }
+
+* { box-sizing: border-box; }
+body {
+  background: var(--paper); color: var(--ink);
+  font-family: var(--f-body); font-size: 16px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1080px; margin: 0 auto; }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; line-height: 1.12; letter-spacing: -0.01em; }
+h1 { font-size: clamp(2.1rem, 6vw, 4rem); font-weight: 800; }
+h2 { font-size: clamp(1.45rem, 3.4vw, 2.1rem); font-weight: 800; }
+h3 { font-size: 1.05rem; font-weight: 600; }
+p { margin: 0; }
+.lead { color: var(--muted); max-width: 62ch; font-size: 1.05rem; }
+.mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+a { color: var(--day); }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--hit); outline-offset: 3px; border-radius: 6px; }
+
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-block: 18px 0; }
+.brand { font-family: var(--f-mono); font-size: .78rem; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); }
+.seg button, .seg a { border: 0; background: none; padding: 8px 12px; cursor: pointer; font-size: .88rem; color: var(--ink); text-decoration: none; font-weight: 500; }
+.seg button[aria-pressed="true"], .seg a[aria-current="true"] { background: var(--ink); color: var(--paper); }
+.lang a { padding: 6px 12px; font-weight: 600; font-size: .82rem; }
+
+/* ---------- hero ---------- */
+.hero { padding-block: 48px 40px; display: grid; grid-template-columns: 1.15fr 1fr; gap: 40px; align-items: center; }
+.hero > div { min-width: 0; }
+.hero h1 .q { color: var(--day); }
+.hero h1 .kw { display: block; font-family: var(--f-mono); font-size: .8rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--hit); margin-bottom: 14px; }
+.hero .lead { margin-top: 20px; }
+.odds { display: flex; gap: 12px; margin-top: 24px; flex-wrap: wrap; }
+.odd { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 16px; }
+.odd b { font-family: var(--f-display); font-size: 1.5rem; display: block; line-height: 1.1; color: var(--c, var(--ink)); }
+.odd.sig b { color: var(--signal, #D9318F); }
+.odd > span { font-size: .82rem; color: var(--muted); }
+.hero-cal { display: grid; gap: 10px; }
+.hero-cal .cap { font-family: var(--f-mono); font-size: .76rem; color: var(--muted); min-height: 3.9em; }
+#hero-cv { height: 300px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+
+/* ---------- sections ---------- */
+section.round { padding-block: 56px; border-top: 1px solid var(--line); }
+.round-head { display: grid; gap: 12px; margin-bottom: 28px; }
+.eyebrow { font-family: var(--f-mono); font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--hit); font-weight: 600; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 22px; min-width: 0; }
+.kicker { font-family: var(--f-mono); font-size: .75rem; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+.note { font-size: .84rem; color: var(--muted); }
+.btn { border: 0; border-radius: 10px; padding: 11px 18px; font-weight: 600; cursor: pointer; background: var(--ink); color: var(--paper); font-size: .95rem; }
+.btn.pri { background: var(--day); color: var(--day-ink); }
+.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.btn:hover { filter: brightness(1.08); }
+.btn:disabled { opacity: .45; cursor: default; filter: none; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.controls { display: flex; flex-wrap: wrap; gap: 18px 24px; align-items: end; margin-bottom: 18px; }
+.ctl { display: grid; gap: 6px; font-size: .84rem; color: var(--muted); font-weight: 500; }
+.ctl input[type=range] { width: 320px; max-width: 100%; accent-color: var(--day); }
+.big { font-family: var(--f-display); font-weight: 800; font-size: clamp(2rem, 5vw, 3rem); line-height: 1.05; }
+.big.sig { color: var(--signal, #D9318F); }
+canvas { display: block; width: 100%; }
+/* a canvas's pixel width must not size the grid column it sits in */
+.stage, .why-grid .card, .esc-text, .ctl { grid-template-columns: minmax(0, 1fr); }
+.stage > * { min-width: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: .8rem; color: var(--muted); margin-top: 10px; }
+.legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.legend > span::before { content: ""; width: 10px; height: 10px; border-radius: 2px; background: var(--c); }
+.legend > span.ln::before { height: 3px; border-radius: 0; }
+.legend > span.dash::before { width: 14px; height: 3px; border-radius: 0; background: repeating-linear-gradient(90deg, var(--c) 0 4px, transparent 4px 7px); }
+.legend > span.dt::before { width: 8px; height: 8px; border-radius: 50%; }
+.legend b { font-weight: inherit; }
+
+/* ---------- puzzle ---------- */
+.setup { display: grid; grid-template-columns: 1.45fr 1fr; gap: 24px; align-items: start; }
+.setup > * { min-width: 0; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; border-top: 1px solid var(--line); }
+.steps li { display: grid; grid-template-columns: 34px 1fr; gap: 16px; padding-block: 18px; border-bottom: 1px solid var(--line); }
+.steps li > div { display: grid; gap: 6px; min-width: 0; }
+.steps .n { font-family: var(--f-display); font-weight: 800; font-size: 1.3rem; color: var(--day); line-height: 1.1; }
+.steps p { color: var(--muted); font-size: .95rem; max-width: 60ch; }
+.side { display: grid; gap: 16px; }
+.ask { background: var(--hit-soft); border-color: transparent; display: grid; gap: 10px; }
+.ask .q { font-family: var(--f-display); font-weight: 800; font-size: 1.15rem; line-height: 1.25; text-wrap: balance; }
+.ask p:not(.q) { font-size: .93rem; }
+.rules { margin: 12px 0; padding-left: 20px; display: grid; gap: 6px; font-size: .93rem; }
+
+/* ---------- guess ---------- */
+.guess { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.guess > * { min-width: 0; }
+.reveal { display: grid; gap: 12px; align-content: start; }
+.compare { display: grid; gap: 10px; }
+.crow { display: grid; grid-template-columns: 150px 1fr 64px; gap: 10px; align-items: center; font-size: .88rem; }
+.crow .bar { height: 14px; background: var(--paper); border: 1px solid var(--line); border-radius: 7px; position: relative; overflow: hidden; }
+.crow .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--c); border-radius: 7px; transition: width .6s ease; }
+
+/* ---------- play ---------- */
+.room { display: grid; grid-template-columns: 1.45fr 1fr; gap: 20px; align-items: start; }
+.room > * { min-width: 0; }
+.room .stage { display: grid; gap: 16px; }
+.lake { display: block; width: 100%; max-width: 460px; height: auto; margin-inline: auto; touch-action: manipulation; }
+.lake .water { fill: var(--lake); }
+.lake .near { stroke: var(--shore); stroke-width: 1.6; }
+.lake .far { stroke: var(--hub); stroke-width: 3; }
+.lake .hit { fill: transparent; }
+.lake .man { fill: var(--muted); stroke: #fff; stroke-width: 2; }
+.lake .who { cursor: pointer; }
+.lake .who:focus { outline: none; }
+.lake .who:focus-visible .man { stroke: var(--hit); stroke-width: 4; }
+.lake .who:hover .man { fill: var(--ink); }
+.lake .who.on .man { fill: var(--hub); }
+.lake .who.sel .man { fill: var(--path); stroke: var(--ink); stroke-width: 3; }
+.chk { display: flex; gap: 8px; align-items: baseline; font-size: .92rem; cursor: pointer; }
+#ru-cv { height: 220px; }
+.msg { min-height: 3em; font-weight: 500; }
+.tally { display: grid; gap: 0; }
+.tally div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: .92rem; align-items: baseline; }
+.tally div span { color: var(--muted); }
+.tally div b { font-family: var(--f-mono); font-weight: 600; text-align: right; font-size: 1.15rem; }
+.tally div b.sig { color: var(--signal, #D9318F); }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; }
+.presets button { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 12px; cursor: pointer; font-size: .86rem; }
+.presets button[aria-pressed="true"] { border-color: var(--day); background: var(--day); color: #fff; }
+.pgroup { display: grid; gap: 8px; }
+.pgroup > span { font-size: .8rem; color: var(--muted); font-weight: 500; }
+
+/* ---------- computation ---------- */
+#sim-chart { height: 320px; }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+.tile { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; min-width: 0; }
+.tile .k { font-size: .82rem; color: var(--muted); }
+.tile .v { font-family: var(--f-display); font-size: 1.35rem; font-weight: 800; line-height: 1.15; color: var(--c, var(--ink)); overflow-wrap: anywhere; }
+.tile .s { font-family: var(--f-mono); font-size: .78rem; color: var(--muted); overflow-wrap: anywhere; }
+
+/* ---------- explanations ---------- */
+.why-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.why-grid .card { display: grid; gap: 14px; align-content: start; }
+.why-grid .wide { grid-column: 1 / -1; }
+.why-grid .card > p { color: var(--muted); font-size: .95rem; }
+#pair-cv { height: 300px; }
+.vs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.vs > div { border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 4px; min-width: 0; }
+.vs b { font-family: var(--f-display); font-size: 1.5rem; }
+.vs .a b { color: var(--muted); }
+.vs .bb b { color: var(--hub); }
+.vs span { font-size: .84rem; color: var(--muted); }
+.mini-tbl { font-family: var(--f-mono); font-size: .86rem; }
+.mini-tbl td, .mini-tbl th { padding: 6px 8px; }
+
+/* ---------- going further ---------- */
+.esc { display: grid; gap: 20px; }
+.esc-block { display: grid; grid-template-columns: 1.1fr 1fr; gap: 20px; align-items: start; }
+.esc-block > * { min-width: 0; }
+.esc-block .stage { display: grid; gap: 14px; }
+.result-row { display: flex; gap: 22px; flex-wrap: wrap; align-items: end; }
+.result-row > div { min-width: 0; }
+.result-row .k { font-size: .8rem; color: var(--muted); display: block; }
+.result-row b { font-size: 1.45rem; }
+.esc-text { display: grid; gap: 12px; align-content: start; }
+.esc-text p { color: var(--muted); font-size: .95rem; }
+.tbl-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: .78rem; }
+td.num, th.num { font-family: var(--f-mono); text-align: right; white-space: nowrap; }
+tr.hl td { font-weight: 700; }
+
+footer { padding-block: 36px 48px; border-top: 1px solid var(--line); color: var(--muted); font-size: .86rem; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+@media (max-width: 860px) {
+  .hero, .setup, .guess, .room, .why-grid, .esc-block { grid-template-columns: 1fr; }
+  .hero { padding-block: 32px 28px; gap: 28px; }
+  section.round { padding-block: 40px; }
+  #hero-cv { height: 260px; }
+}
+@media (max-width: 480px) {
+  .card { padding: 16px; }
+  .crow { grid-template-columns: 104px 1fr 56px; }
+  td, th { padding: 8px 6px; }
+  .tiles { grid-template-columns: 1fr; }
+  .tile .v { font-size: 1.15rem; }
+  .vs { grid-template-columns: 1fr; }
+  #pair-cv { height: 200px; }
+  #sim-chart { height: 280px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+</style>
+<link rel="stylesheet" href="https://mathparadoxes.com/site.css?v=79cf45b0">
+</head>
+<body>
+<div class="wrap">
+
+<div class="topbar">
+  <a class="brand" href="https://mathparadoxes.com/uk/" style="text-decoration:none"><svg class="brand-mark" viewBox="0 0 114 90" aria-hidden="true"><path d="M3 84V31A14 14 0 0 1 31 31V84" fill="none" stroke="currentColor" stroke-width="8"/><path d="M43 84V31A14 14 0 0 1 71 31V84" fill="none" stroke="currentColor" stroke-width="8"/><path d="M83 84V31A14 14 0 0 1 111 31V84Z" fill="var(--signal)" stroke="var(--signal)" stroke-width="8" stroke-linejoin="round"/><path d="M0 87H114" stroke="currentColor" stroke-width="8"/></svg>Математичні парадокси</a>
+  <nav class="mp-nav" aria-label="Розділи" data-t="{&quot;cont&quot;: &quot;Продовжити&quot;, &quot;course&quot;: &quot;Продовжити курс&quot;}" data-slug="small-world" data-me="{&quot;s&quot;: &quot;small-world&quot;, &quot;n&quot;: {&quot;uk&quot;: &quot;Парадокс тісного світу&quot;, &quot;en&quot;: &quot;The small-world paradox&quot;}, &quot;u&quot;: {&quot;uk&quot;: &quot;https://mathparadoxes.com/uk/small-world/&quot;, &quot;en&quot;: &quot;https://mathparadoxes.com/small-world/&quot;}}"><button type="button" class="mp-burger" aria-expanded="false" aria-label="Меню"><i></i><i></i><i></i></button><div class="mp-nav-list"><a class="mp-cont" href="#" hidden>Продовжити: <b></b></a><a href="https://mathparadoxes.com/uk/#all" aria-current="page">Задачі</a><a href="https://mathparadoxes.com/uk/courses/">Курси</a><a href="https://mathparadoxes.com/uk/glossary/">Словник</a><a href="https://mathparadoxes.com/uk/blog/">Блог</a></div><button type="button" class="mp-sx-btn" aria-haspopup="dialog" aria-label="Пошук" data-src="https://mathparadoxes.com/uk/search.json" data-t="{&quot;btn&quot;: &quot;Пошук&quot;, &quot;ph&quot;: &quot;Задача, курс або термін&quot;, &quot;all&quot;: &quot;Усе&quot;, &quot;p&quot;: &quot;Задачі&quot;, &quot;c&quot;: &quot;Курси&quot;, &quot;g&quot;: &quot;Словник&quot;, &quot;recent&quot;: &quot;Нещодавно відкриті&quot;, &quot;try&quot;: &quot;Спробуйте&quot;, &quot;none&quot;: &quot;Нічого не знайшлося. Спробуйте інше слово або&quot;, &quot;every&quot;: &quot;подивіться всі задачі&quot;, &quot;keys&quot;: &quot;↑↓ вибрати · Enter відкрити · Esc закрити&quot;, &quot;solved&quot;: &quot;розв&#x27;язано&quot;, &quot;load&quot;: &quot;Завантаження…&quot;, &quot;fail&quot;: &quot;Не вдалося завантажити пошук. Перевірте з&#x27;єднання.&quot;, &quot;close&quot;: &quot;Закрити&quot;, &quot;course&quot;: &quot;Курс&quot;, &quot;chapter&quot;: &quot;розділ %d з %d&quot;, &quot;glossary&quot;: &quot;Словник&quot;, &quot;ideas&quot;: [&quot;ймовірність&quot;, &quot;A/B-тест&quot;, &quot;Монті Голл&quot;, &quot;медіана&quot;, &quot;співбесіда&quot;, &quot;аукціон&quot;]}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="mp-sx-lbl">Пошук</span><kbd>/</kbd></button></nav>
+  <nav class="seg lang" id="lang" aria-label="Мова / Language">
+    <a href="https://mathparadoxes.com/uk/small-world/" hreflang="uk" lang="uk" data-l="uk">UA</a>
+    <a href="https://mathparadoxes.com/small-world/" hreflang="en" lang="en" data-l="en">EN</a>
+  </nav>
+</div>
+
+<header class="hero">
+  <div>
+    <div class="mp-meta"><span class="mp-level"><button type="button" class="mp-level-btn" aria-expanded="false"><span class="mp-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></span>Шкільна математика</button><span class="mp-level-hint" hidden>Дроби, відсотки, проста ймовірність, степені<a href="https://mathparadoxes.com/uk/?l=2#all">Усі задачі цього рівня →</a></span></span></div>
+    <h1 class="uk"><span class="kw">Парадокс тісного світу</span> Двоє завели далеких друзів. <span class="q sp-before">Чи став світ меншим?</span><span class="q sp-after">Світ стиснувся вчетверо.</span></h1>
+    
+    <p class="lead uk sp-before">Навколо великого озера живе тисяча людей, і кожен знає лише десятьох найближчих сусідів. Щоб передати листа через знайомих випадковій людині, потрібно в середньому 50 кроків. Якось двоє мешканців з'їздили на ярмарок і завели там по 10 знайомих з усього узбережжя. Решта 998 нічого не робили. Скільки кроків потрібно тепер?</p>
+    
+    <p class="lead uk sp-after">Тисяча людей навколо озера, кожен знає десятьох сусідів, і лист до випадкової людини йде в середньому 50 кроків. Двоє завели по 10 далеких знайомих, тобто знайомств побільшало на 0,4&nbsp;%. Тепер листові досить приблизно 11,5 кроку. А якщо спитати мешканців, майже ніхто не помітить, що щось змінилося.</p>
+    
+    <div class="hero-go sp-before">
+      <a class="btn pri" href="#guess"><span class="uk">Вгадати відповідь</span></a>
+      <button type="button" class="sp-skip" data-solve><span class="uk">Одразу показати відповідь</span></button>
+    </div>
+    <div class="odds sp-after">
+      <div class="odd sig"><b><span class="uk">≈ 11,5</span></b><span><span class="uk">кроку в середньому замість 50</span></span></div>
+      <div class="odd" style="--c:var(--hub)"><b><span class="uk">2 з 1000</span></b><span><span class="uk">завели далеких знайомих</span></span></div>
+      <div class="odd" style="--c:var(--day)"><b><span class="uk">+0,4%</span></b><span><span class="uk">знайомств: 5000 → 5020</span></span></div>
+    </div>
+  </div>
+  <div class="hero-cal" aria-hidden="true">
+    <canvas id="hero-cv"></canvas>
+    <p class="cap" id="hero-cap"></p>
+  </div>
+</header>
+
+<!-- THE PUZZLE -->
+<section class="round" id="puzzle">
+  <div class="round-head">
+    <span class="eyebrow"><span class="uk">Умова задачі</span></span>
+    <h2><span class="uk">Тисяча людей навколо озера</span></h2>
+    <p class="lead uk">Усі чули, що світ тісний. Тут можна порахувати, скільки людей потрібно, щоб він таким став.</p>
+    
+  </div>
+  <div class="setup">
+    <ol class="steps">
+      <li><span class="n">1</span><div><h3><span class="uk">Сусіди</span></h3>
+        <p class="uk">Будинки стоять колом навколо озера, в кожному живе одна людина. Вона знає п'ятьох сусідів ліворуч і п'ятьох праворуч. Разом це 5000 знайомств, і всі взаємні.</p>
+        </div></li>
+      <li><span class="n">2</span><div><h3><span class="uk">Лист</span></h3>
+        <p class="uk">Листа можна віддати лише тому, кого знаєш особисто. Одна передача&nbsp;— один крок. Через озеро напряму не можна, тож лист іде берегом, щонайбільше на п'ять будинків за крок. До протилежного берега це 100 кроків, а до випадкової людини в середньому 50.</p>
+        </div></li>
+      <li><span class="n">3</span><div><h3><span class="uk">Ярмарок</span></h3>
+        <p class="uk">Двоє випадкових мешканців поїхали на ярмарок. Кожен познайомився там із 10 випадковими людьми з усього узбережжя. Старі знайомства в усіх лишилися. Було 5000 знайомств, стало 5020.</p>
+        </div></li>
+      <li><span class="n">4</span><div><h3><span class="uk">Питання</span></h3>
+        <p class="uk">Скільки кроків тепер у середньому потрібно листові між двома випадковими людьми, якщо він іде найкоротшим шляхом?</p>
+        </div></li>
+    </ol>
+    <div class="side">
+      <div class="card ask sp-after">
+        <span class="kicker"><span class="uk">Інтуїція каже</span></span>
+        <p class="q"><span class="uk">«Двадцять знайомств на п'ять тисяч&nbsp;— крапля в морі»</span></p>
+        <p class="uk">Знайомств справді додалося лише 0,4&nbsp;%. Але ними користуються всі: щоб перелетіти озеро, досить дістатися до когось із цих двох або до їхніх нових знайомих.</p>
+        
+      </div>
+      <div class="card">
+        <h3><span class="uk">Що ми припускаємо</span></h3>
+        <ul class="rules uk">
+          <li>Кожен передає листа далі й нікому не відмовляє.</li>
+          <li>Лист іде найкоротшим із можливих шляхів, ніби хтось бачить усю мережу згори.</li>
+          <li>Щоразу ярмарок зводить інших людей, тому відповідь&nbsp;— середнє за багатьма ярмарками.</li>
+        </ul>
+        
+        <p class="note uk" style="margin-top:12px">Селище вигадане, а ідея справжня: у 1998 році Дункан Воттс і Стівен Строґац описали тісний світ на такому самому колі з тисячі точок.</p>
+        
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ROUND 1: guess -->
+<section class="round" id="guess">
+  <div class="round-head">
+    <span class="eyebrow"><span class="uk">Раунд 1 · Вгадайте</span></span>
+    <h2><span class="uk">Скільки кроків потрібно листові після ярмарку?</span></h2>
+    <p class="lead uk">До ярмарку було 50 у середньому. Оберіть відповідь рядком під повзунком, а потім уточніть її або введіть число.</p>
+    
+  </div>
+  <div class="guess">
+    <div class="card" style="display:grid;gap:16px;align-content:start">
+      <label for="guess-n" class="note"><span class="uk">Кроків у середньому між двома випадковими людьми</span></label>
+      <mp-guess id="guess-n" min="1" max="50" step="1" value="40" zones="9:Менше десяти|Under ten;14:Учетверо менше|A quarter;29:Удвічі менше|About half;44:Трохи менше|A little less;50:Майже без змін|Almost no change"></mp-guess>
+      <div class="actions"><button class="btn pri" id="guess-go"><span class="uk">Перевірити</span></button></div>
+    </div>
+    <div class="card reveal" id="guess-out">
+      <p class="note uk">Тут з'явиться порівняння вашої відповіді з правильною.</p>
+      
+    </div>
+  </div>
+  <div class="mp-hints sp-before">
+    <span class="kicker">Підказки</span>
+    <p class="mp-hints-intro">Важко вирішити? Відкривайте підказки по одній: спочатку легка, далі сильніша.</p>
+    <ol class="mp-hints-list">
+    <li class="mp-hint" tabindex="-1" hidden><span class="mp-hint-n">1</span><p>Не діліть нові знайомства на всіх. Спитайте, хто зможе ними скористатися.</p></li>
+    <li class="mp-hint" tabindex="-1" hidden><span class="mp-hint-n">2</span><p>Листові не треба починати з цих двох. Досить дійти берегом до когось із них або до їхнього нового знайомого.</p></li>
+    <li class="mp-hint" tabindex="-1" hidden><span class="mp-hint-n">3</span><p>Тепер на березі 22 особливі точки. Скільки кроків до найближчої, якщо між ними в середньому 45 будинків, а за крок лист минає п'ять?</p></li>
+    </ol>
+    <button type="button" class="btn ghost mp-hint-next" data-labels="[&quot;Показати підказку 1 з 3 · легка&quot;, &quot;Показати підказку 2 з 3 · середня&quot;, &quot;Показати підказку 3 з 3 · сильна&quot;]">Показати підказку 1 з 3 · легка</button>
+  </div>
+<script>
+(function () {
+  var box = document.querySelector(".mp-hints"), KEY = "mp-hints:" + "small-world";
+  if (!box) return;
+  var items = [].slice.call(box.querySelectorAll(".mp-hint")), btn = box.querySelector(".mp-hint-next");
+  var labels = JSON.parse(btn.getAttribute("data-labels")), open = 0;
+  try { open = Math.min(items.length, +localStorage.getItem(KEY) || 0); } catch (e) {}
+  function show() {
+    items.forEach(function (li, i) { li.hidden = i >= open; });
+    btn.hidden = open >= items.length;
+    if (!btn.hidden) btn.textContent = labels[open];
+  }
+  btn.addEventListener("click", function () {
+    open++; show();
+    try { localStorage.setItem(KEY, open); } catch (e) {}
+    items[open - 1].focus();
+  });
+  show();
+})();
+</script>
+  <div class="mp-poll sp-after" aria-live="polite" hidden></div>
+<script>
+(function () {
+  var API = "https://mathparadoxes-stats.dmitry-kudrenko.workers.dev/", SLUG = "small-world", RULE = {"right": [[10, 14]]}, MIN = 30, T = {"kicker": "Як відповідають інші", "all": "Відповідей: {n}. Правильних серед них {p}.", "yes": "Ви серед тих, хто впорався.", "no": "Не засмучуйтеся: інтуїція підводить більшість.", "bar": "правильно", "note": "Рахуємо лише першу відповідь з кожного браузера, до того як він побачив розв'язок. Анонімно."}, KEY = "mp-voted:" + SLUG;
+  var box = document.querySelector(".mp-poll"), d = document.documentElement, en = d.dataset.lang === "en";
+  if (!box || !window.fetch) return;
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function key(g) {
+    if (Array.isArray(g)) return g.map(key).join("|");
+    return typeof g === "number" && isFinite(g) ? String(+g.toPrecision(4)) : String(g);
+  }
+  function inRange(r, k) { var x = +k; return Array.isArray(r) ? x >= r[0] && x <= r[1] : r === k; }
+  function right(k) {
+    if (RULE.each) { var p = k.split("|"); return p.length === RULE.each.length && RULE.each.every(function (r, i) { return inRange(r, p[i]); }); }
+    return RULE.right.some(function (r) { return inRange(r, k); });
+  }
+  function fmt(x) { return x.toLocaleString(en ? "en-US" : "uk-UA"); }
+  function show(data, mine) {
+    // "crowd" pages have no right answer: they get the raw counts and draw their own block
+    if (RULE.crowd) { document.dispatchEvent(new CustomEvent("mp-crowd", { detail: { k: data.k || {}, mine: mine } })); return; }
+    var n = 0, ok = 0;
+    Object.keys(data.k || {}).forEach(function (k) { n += data.k[k]; if (right(k)) ok += data.k[k]; });
+    if (n < MIN) return;
+    var p = Math.round(100 * ok / n), html = '<span class="kicker">' + T.kicker + '</span>';
+    html += "<p>" + T.all.replace("{n}", fmt(n)).replace("{p}", '<b class="mp-poll-p">' + p + "%</b>") +
+        (mine ? " " + (right(mine) ? T.yes : T.no) : "") + "</p>" +
+        '<div class="mp-poll-bar" role="img" aria-label="' + p + "% " + T.bar + '"><i style="width:' + p + '%"></i></div>';
+    box.innerHTML = html + '<p class="mp-poll-note">' + T.note + "</p>";
+    box.hidden = false;
+  }
+  function load(mine) {
+    fetch(API + "?s=" + encodeURIComponent(SLUG)).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (j) show(j, mine); }).catch(function () {});
+  }
+  // a browser that already saw the answer (before this feature, or via "show the answer") only reads the stats
+  if (d.classList.contains("solved") && !get(KEY)) set(KEY, "seen");
+  document.addEventListener("solved", function (e) {
+    var g = e.detail && e.detail.guess;
+    if (get(KEY) || g === undefined || g === null || window.mpNoTrack || d.classList.contains("rounds-open")) { if (!get(KEY)) set(KEY, "seen"); load(); return; }
+    var k = key(g), h = Math.min(9, Math.max(0, parseInt(get("mp-hints:" + SLUG), 10) || 0));
+    set(KEY, "1");
+    fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ s: SLUG, k: k, h: h }) })
+      .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j) show(j, k); }).catch(function () {});
+  });
+  if (d.classList.contains("solved")) load();
+})();
+</script>
+</section>
+
+<section class="round sp-gate" id="next">
+  <div class="card gate">
+    <span class="kicker"><span class="uk">Далі розв'язок</span></span>
+    <h3><span class="uk">Далі пояснення, і в ньому спойлери</span></h3>
+    <p class="uk">У наступних раундах ви самі познайомите людей через озеро, комп'ютер збудує сотні мереж, а потім буде пояснення. Спершу відповісти в раунді 1 чи йти далі?</p>
+        
+    <div class="actions"><a class="btn pri" href="#guess"><span class="uk">Відповісти в раунді 1</span></a><button type="button" class="btn ghost" data-solve><span class="uk">Йти далі</span></button></div>
+    <button type="button" class="sp-skip" data-rounds="open"><span class="uk">Завжди показувати всі раунди, я не боюся спойлерів</span></button>
+  </div>
+</section>
+
+<div class="sp-rounds">
+<p class="note rounds-on"><span class="uk">Ви обрали завжди показувати всі раунди.</span> <button type="button" class="sp-skip" data-rounds="gate"><span class="uk">Ховати їх до відповіді</span></button></p>
+
+<!-- ROUND 2: play -->
+<section class="round" id="game">
+  <div class="round-head">
+    <span class="eyebrow"><span class="uk">Раунд 2 · Спробуйте самі</span></span>
+    <h2><span class="uk">Три знайомства, щоб стиснути світ</span></h2>
+    <p class="lead uk">Маленьке озеро: 40 людей, кожен знає двох сусідів ліворуч і двох праворуч. Натисніть на одну людину, потім на іншу, і вони познайомляться. Маєте три знайомства. Мета&nbsp;— щоб середній шлях став коротшим за 3,6 кроку.</p>
+    
+  </div>
+  <div class="room">
+    <div class="card stage">
+      <svg class="lake" id="play-svg" viewBox="0 0 420 420" role="group"></svg>
+      <p class="msg" id="play-msg" aria-live="polite"></p>
+      <div class="actions">
+        <button type="button" class="btn ghost" id="play-undo"><span class="uk">Забрати останнє</span></button>
+        <button type="button" class="btn ghost" id="play-rnd"><span class="uk">Три навмання</span></button>
+        <button type="button" class="btn ghost" id="play-best"><span class="uk">Показати найкраще</span></button>
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="margin-bottom:10px"><span class="uk">Що змінилося</span></h3>
+      <div class="tally" id="play-tally"></div>
+      <p class="note" style="margin-top:12px"><span class="uk">«Знайомі знають одне одного»&nbsp;— частка пар ваших знайомих, які знайомі й між собою, у середньому по всіх людях. Що вона більша, то тісніші осередки.</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- ROUND 3: simulation -->
+<section class="round" id="sim">
+  <div class="round-head">
+    <span class="eyebrow"><span class="uk">Раунд 3 · Симуляція</span></span>
+    <h2><span class="uk">Шлях падає, осередки стоять</span></h2>
+    <p class="lead uk">Тепер без ярмарку: комп'ютер бере тисячу людей і знайомить випадкові пари, від однієї до п'ятисот. Щоразу він рахує дві речі: наскільки скоротився шлях і чи далі знайомі людини знають одне одного. Замість кола можна взяти сто окремих компаній по 10 людей, де кожен знає кожного, а сусідні компанії з'єднує одне знайомство.</p>
+    
+  </div>
+  <div class="card">
+    <div class="controls">
+      <div class="ctl"><span><span class="uk">Як люди живуть</span></span><div class="presets" id="sim-e"></div></div>
+      <button class="btn pri" id="sim-run"><span class="uk">Нові випадкові пари</span></button>
+    </div>
+    <canvas id="sim-chart" role="img" aria-label="Шлях і згуртованість"></canvas>
+    <div class="legend">
+      <span class="dt" style="--c:var(--path)"><b class="uk">середній шлях</b></span>
+      <span class="dt" style="--c:var(--day)"><b class="uk">знайомі знають одне одного</b></span>
+      <span><b class="uk">100&nbsp;%&nbsp;— як було на старті</b></span>
+    </div>
+    <div class="tiles">
+      <div class="tile" style="--c:var(--path)"><div class="k"><span class="uk">20 нових знайомств: шлях</span></div><div class="v mono" id="t-l">–</div><div class="s" id="t-l-s"></div></div>
+      <div class="tile" style="--c:var(--day)"><div class="k"><span class="uk">Знайомі знають одне одного</span></div><div class="v mono" id="t-c">–</div><div class="s" id="t-c-s"></div></div>
+      <div class="tile"><div class="k"><span class="uk">Знайомств побільшало на</span></div><div class="v mono" id="t-e">–</div><div class="s" id="t-e-s"></div></div>
+    </div>
+    <h3 style="margin:24px 0 12px"><span class="uk">Ті самі мережі в числах</span></h3>
+    <div class="tbl-wrap"><table class="mini-tbl" id="sim-tbl"></table></div>
+    <p class="note" style="margin-top:12px"><span class="uk">Кожен рядок&nbsp;— середнє за кількома випадковими мережами на 1000 людей: 16 для перших рядків, 4 для останніх. Нульовий рахується точно.</span></p>
+  </div>
+  <p class="note mp-code-wait sp-before">Після вашої відповіді тут з'явиться код симуляції, який можна запустити в себе.</p>
+  <details class="card mp-code sp-after">
+    <summary><b>Перевірте самі в коді</b></summary>
+    <p class="note">Та сама симуляція коротко і без бібліотек. JavaScript запускається в консолі браузера (F12) або в Node, Python потребує лише стандартної бібліотеки.</p>
+    <div class="mp-code-file"><div class="mp-code-head"><span>JavaScript</span><button type="button" class="btn ghost mp-code-copy" data-k="js" data-done="Скопійовано">Копіювати</button></div><pre><code>// 1000 людей по колу, кожен знає 5 сусідів з кожного боку. H людей заводять ще по 10 випадкових знайомих.
+const N = 1000, RUNS = 20;
+const rnd = () =&gt; Math.floor(Math.random() * N);
+function steps(H) {
+  const g = Array.from({ length: N }, () =&gt; new Set());
+  const tie = (a, b) =&gt; { g[a].add(b); g[b].add(a); };
+  for (let i = 0; i &lt; N; i++) for (let j = 1; j &lt;= 5; j++) tie(i, (i + j) % N);
+  for (let h = 0; h &lt; H; h++) {
+    const u = rnd(), want = g[u].size + 10;
+    while (g[u].size &lt; want) { const v = rnd(); if (v !== u) tie(u, v); }
+  }
+  let sum = 0;
+  for (let s = 0; s &lt; N; s++) {                       // найкоротші шляхи від кожної людини до всіх
+    const d = new Array(N).fill(-1), queue = [s]; d[s] = 0;
+    for (const u of queue) for (const v of g[u]) if (d[v] &lt; 0) { d[v] = d[u] + 1; sum += d[v]; queue.push(v); }
+  }
+  return sum / (N * (N - 1));
+}
+for (const H of [0, 1, 2, 5, 10]) {
+  let s = 0;
+  for (let r = 0; r &lt; RUNS; r++) s += steps(H);
+  console.log(&#x27;містків: &#x27; + H + &#x27;, кроків у середньому: &#x27; + (s / RUNS).toFixed(1));
+}
+</code></pre></div>
+    <div class="mp-code-file"><div class="mp-code-head"><span>Python</span><button type="button" class="btn ghost mp-code-copy" data-k="py" data-done="Скопійовано">Копіювати</button></div><pre><code># 1000 людей по колу, кожен знає 5 сусідів з кожного боку. H людей заводять ще по 10 випадкових знайомих.
+import random
+
+N, RUNS, STARTS = 1000, 10, 100
+
+def steps(H):
+    g = [set() for _ in range(N)]
+
+    def tie(a, b):
+        g[a].add(b)
+        g[b].add(a)
+
+    for i in range(N):
+        for j in range(1, 6):
+            tie(i, (i + j) % N)
+    for _ in range(H):
+        u = random.randrange(N)
+        want = len(g[u]) + 10
+        while len(g[u]) &lt; want:
+            v = random.randrange(N)
+            if v != u:
+                tie(u, v)
+    total = 0
+    for s in random.sample(range(N), STARTS):        # найкоротші шляхи від 100 випадкових людей до всіх
+        d, queue = {s: 0}, [s]
+        for u in queue:
+            for v in g[u]:
+                if v not in d:
+                    d[v] = d[u] + 1
+                    queue.append(v)
+        total += sum(d.values())
+    return total / (STARTS * (N - 1))
+
+for H in [0, 1, 2, 5, 10]:
+    avg = sum(steps(H) for _ in range(RUNS)) / RUNS
+    print(f&quot;містків: {H}, кроків у середньому: {avg:.1f}&quot;)
+</code></pre></div>
+  </details>
+<script>
+(function () {
+  var API = "https://mathparadoxes-stats.dmitry-kudrenko.workers.dev/", SLUG = "small-world", d = document.querySelector(".mp-code");
+  if (!d) return;
+  function count(k) {
+    var off = !!window.mpNoTrack;
+    if (!API || off || !window.fetch) return;
+    fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ s: "mp-code", k: SLUG + "." + k, h: 0 }) }).catch(function () {});
+  }
+  d.addEventListener("toggle", function () { if (d.open) count("open"); });
+  [].forEach.call(d.querySelectorAll(".mp-code-copy"), function (b) {
+    var label = b.textContent;
+    b.addEventListener("click", function () {
+      var el = b.closest(".mp-code-file").querySelector("code");
+      // without clipboard access the code gets selected, ready for Ctrl+C
+      function select() { var r = document.createRange(), s = getSelection(); r.selectNodeContents(el); s.removeAllRanges(); s.addRange(r); }
+      if (navigator.clipboard) navigator.clipboard.writeText(el.textContent).then(function () {
+        b.textContent = b.dataset.done; setTimeout(function () { b.textContent = label; }, 1500);
+      }, select);
+      else select();
+      count("copy." + b.dataset.k);
+    });
+  });
+})();
+</script>
+</section>
+
+<!-- ROUND 4: explanations -->
+<section class="round" id="why">
+  <div class="round-head">
+    <span class="eyebrow"><span class="uk">Раунд 4 · Пояснення</span></span>
+    <h2><span class="uk">Чужим знайомством користуються всі</span></h2>
+    <p class="lead uk">Інтуїція ділить двадцять нових знайомств на тисячу людей і отримує майже нуль. Але найкоротший шлях не ділиться порівну: він проходить там, де є місток.</p>
+    
+  </div>
+  <div class="mp-layer" data-layer="easy">
+    <div class="mp-layer-head"><span class="mp-layer-name">На пальцях</span><span class="mp-layer-desc">картинки, аналогії, маленькі числа</span><button type="button" class="mp-layer-hide">Сховати на всіх задачах</button></div>
+    <p class="mp-layer-stub">Шар «На пальцях» приховано на всіх задачах. <button type="button" class="mp-layer-show">Показати</button></p>
+  <div class="why-grid">
+
+    <div class="card wide">
+      <span class="kicker"><span class="uk">Один місток на всіх</span></span>
+      <h3><span class="uk">Та сама пара людей до і після ярмарку</span></h3>
+      <canvas id="pair-cv" role="img" aria-label="Два кола"></canvas>
+      <div class="actions"><button type="button" class="btn ghost" id="pair-go"><span class="uk">Інша пара</span></button> <span class="note" id="pair-txt" style="align-self:center"></span></div>
+      <p class="uk">Щоб скористатися далеким знайомством, не обов'язково мати його самому. Досить, що воно є в когось неподалік: пройшли кілька сусідів, перелетіли озеро, ще кілька сусідів, і лист на місці. Приблизно для 9 із 10 пар найкоротший шлях проходить через когось із тих двох, що були на ярмарку.</p>
+        
+      <p class="note"><span class="uk">Це суть парадоксу. Чому ніхто цього не помічає і до чого тут популярні друзі, далі.</span></p>
+    </div>
+
+    <div class="card">
+      <span class="kicker"><span class="uk">Чому це непомітно</span></span>
+      <h3><span class="uk">Світ стиснувся, а вулиця та сама</span></h3>
+      <div class="tbl-wrap"><table class="mini-tbl"><thead><tr><th></th><th class="num"><span class="uk">було</span></th><th class="num"><span class="uk">стало</span></th></tr></thead><tbody>
+        <tr><td><span class="uk">знайомств у селищі</span></td><td class="num">5000</td><td class="num">5020</td></tr>
+        <tr><td><span class="uk">людей без жодного нового знайомого</span></td><td class="num">1000</td><td class="num">≈ 978</td></tr>
+        <tr><td><span class="uk">знайомі знають одне одного</span></td><td class="num"><span class="uk">66,7%</span></td><td class="num"><span class="uk">66,3%</span></td></tr>
+        <tr class="hl"><td><span class="uk">середній шлях, кроків</span></td><td class="num"><span class="uk">50,5</span></td><td class="num" style="color:var(--signal,#D9318F)"><span class="uk">11,5</span></td></tr></tbody></table></div>
+      <p class="uk">Кожен дивиться на своїх знайомих, а там усе як було: ті самі сусіди, які знають одне одного. Коротші шляхи видно лише згори, на всій мережі. Тому ми живемо в тісному колі й щоразу дивуємося: «Ти теж його знаєш?»</p>
+        
+    </div>
+
+    <div class="card">
+      <span class="kicker"><span class="uk">Популярний і місток</span></span>
+      <h3><span class="uk">Двадцять знайомих бувають різні</span></h3>
+      <div class="vs">
+        <div class="a"><span><span class="uk">Двоє познайомилися ще з 10 сусідами</span></span><b class="mono"><span class="uk">49,7</span></b><span><span class="uk">кроку в середньому</span></span></div>
+        <div class="bb"><span><span class="uk">Двоє познайомилися з 10 далекими людьми</span></span><b class="mono"><span class="uk">11,5</span></b><span><span class="uk">кроку в середньому</span></span></div>
+      </div>
+      <p class="uk">В обох випадках двоє мають по 20 знайомих, удвічі більше за інших. Однаково популярні, а світ стиснувся лише в одному. Важить те, чи ведуть знайомства за межі свого кола.</p>
+        
+    </div>
+
+    <div class="card wide">
+      <span class="kicker"><span class="uk">Разом із парадоксом дружби</span></span>
+      <h3><span class="uk">Ваші друзі популярніші, і через них ви близько до всіх</span></h3>
+      <p class="uk">У раунді 2 найкраща відповідь&nbsp;— віддати всі три знайомства одній людині. Комп'ютер перебрав усі можливі трійки, і кращої немає. Мережі виграють від людей, у яких зв'язків набагато більше, ніж в інших.</p>
+        
+      <p class="uk">Таких людей ви зустрічаєте частіше, ніж здається. Хто має 20 знайомих, той є у 20 чужих списках, а хто має 10, лише в 10. Тому <a href="../friendship-paradox/">у ваших друзів у середньому більше друзів, ніж у вас</a>. Прикро для самолюбства, зате корисно: якщо хтось із них дружить поза вашим колом, до решти світу вам кілька кроків.</p>
+        
+    </div>
+
+  </div>
+  </div>
+  <div class="mp-layer" data-layer="strict">
+    <div class="mp-layer-head"><span class="mp-layer-name">Строго</span><span class="mp-layer-desc">таблиці, графіки, формули</span><button type="button" class="mp-layer-hide">Сховати на всіх задачах</button></div>
+    <p class="mp-layer-stub">Шар «Строго» приховано на всіх задачах. <button type="button" class="mp-layer-show">Показати</button></p>
+  <div class="why-grid">
+
+    <div class="card">
+      <span class="kicker"><span class="uk">Додавання проти множення</span></span>
+      <h3><span class="uk">Скільки нових людей приносить кожен крок</span></h3>
+      <div class="tbl-wrap"><table class="mini-tbl"><thead><tr><th class="num"><span class="uk">крок</span></th><th class="num"><span class="uk">коло сусідів</span></th><th class="num"><span class="uk">знайомі без спільних знайомих</span></th></tr></thead><tbody>
+        <tr><td class="num">1</td><td class="num">10</td><td class="num">10</td></tr><tr><td class="num">2</td><td class="num">10</td><td class="num">90</td></tr><tr><td class="num">3</td><td class="num">10</td><td class="num">810</td></tr><tr class="hl"><td><span class="uk">разом</span></td><td class="num">30</td><td class="num">910</td></tr></tbody></table></div>
+      <p class="uk">Серед сусідів друзі моїх друзів&nbsp;— це здебільшого ті самі люди, тож кожен крок додає лише десятьох. Якби спільних знайомих не було, кожен із десяти приводив би ще дев'ятьох нових, і за три кроки ви знали б дорогу майже до всіх.</p>
+        
+      <p class="uk">Місток перемикає лист із додавання на множення: після стрибка він розходиться одразу з багатьох місць.</p>
+        
+    </div>
+
+    <div class="card">
+      <span class="kicker"><span class="uk">Перші найцінніші</span></span>
+      <h3><span class="uk">Скільки «містків» досить</span></h3>
+      <div class="tbl-wrap"><table class="mini-tbl"><thead><tr><th class="num"><span class="uk">людей на ярмарку</span></th><th class="num"><span class="uk">середній шлях</span></th><th class="num"><span class="uk">виграш</span></th></tr></thead><tbody>
+        <tr><td class="num">0</td><td class="num"><span class="uk">50,5</span></td><td class="num">–</td></tr>
+        <tr><td class="num">1</td><td class="num"><span class="uk">17,0</span></td><td class="num"><span class="uk">−33,5</span></td></tr>
+        <tr class="hl"><td class="num">2</td><td class="num"><span class="uk">11,5</span></td><td class="num"><span class="uk">−5,5</span></td></tr>
+        <tr><td class="num">5</td><td class="num"><span class="uk">7,5</span></td><td class="num"><span class="uk">−4,0</span></td></tr>
+        <tr><td class="num">10</td><td class="num"><span class="uk">5,9</span></td><td class="num"><span class="uk">−1,6</span></td></tr></tbody></table></div>
+      <p class="uk">Кожен їде на ярмарок і повертається з 10 далекими знайомими. Перша людина скорочує шлях утричі, а наступні п'ятеро між п'ятьма й десятьма майже нічого не додають: довгих шляхів уже не лишилося.</p>
+        
+    </div>
+
+    <div class="card wide">
+      <span class="kicker"><span class="uk">Для тих, хто любить формули</span></span>
+      <h3><span class="uk">Два світи, між якими ми живемо</span></h3>
+      <div class="fx">
+        <div class="fx-row">
+          <p class="fx-cap"><span class="uk">Коло з n людей, кожен знає k найближчих. Середній шлях росте разом із кількістю людей. Для n = 1000, k = 10 це близько 50.</span></p>
+          <math display="block"><msub><mi>L</mi><mtext>○</mtext></msub><mo>≈</mo><mfrac><mi>n</mi><mrow><mn>2</mn><mi>k</mi></mrow></mfrac></math>
+        </div>
+        <div class="fx-row">
+          <p class="fx-cap"><span class="uk">Зовсім випадкові знайомства. Шлях росте лише як <a href="https://mathparadoxes.com/uk/glossary/logarithm/" class="mp-term" data-term="logarithm" aria-expanded="false">логарифм</a>: у тисячу разів більше людей — на кілька кроків більше. Тут це близько 3.</span></p>
+          <math display="block"><msub><mi>L</mi><mtext>rnd</mtext></msub><mo>≈</mo><mfrac><mrow><mi>ln</mi><mo>&#8289;</mo><mi>n</mi></mrow><mrow><mi>ln</mi><mo>&#8289;</mo><mi>k</mi></mrow></mfrac></math>
+        </div>
+        <div class="fx-row">
+          <p class="fx-cap"><span class="uk">Згуртованість кола: частка пар моїх знайомих, які знають одне одного. Для k = 10 це 2/3, хоч би скільки людей жило навколо озера.</span></p>
+          <math display="block"><mrow class="hl"><mi>C</mi><mo>=</mo><mfrac><mrow><mn>3</mn><mo stretchy="false">(</mo><mi>k</mi><mo>−</mo><mn>2</mn><mo stretchy="false">)</mo></mrow><mrow><mn>4</mn><mo stretchy="false">(</mo><mi>k</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></mfrac></mrow></math>
+        </div>
+      </div>
+      <p class="uk">Тісним світом називають мережу, де шлях майже такий короткий, як у випадковій, а згуртованість майже така висока, як у колі. Раунд 3 показує, що між цими двома світами є широка смуга, де справджується і те, і те.</p>
+        
+    </div>
+
+  </div>
+  </div>
+  <div class="mp-layer" data-layer="deep">
+    <div class="mp-layer-head"><span class="mp-layer-name">Глибше</span><span class="mp-layer-desc">узагальнення, теорія, історія</span><button type="button" class="mp-layer-hide">Сховати на всіх задачах</button></div>
+    <p class="mp-layer-stub">Шар «Глибше» приховано на всіх задачах. <button type="button" class="mp-layer-show">Показати</button></p>
+  <div class="why-grid">
+
+    <div class="card">
+      <span class="kicker"><span class="uk">Звідки це відомо</span></span>
+      <h3><span class="uk">Стаття на три сторінки</span></h3>
+      <p class="uk">У 1998 році Дункан Воттс і Стівен Строґац надрукували в Nature модель: коло з тисячі точок, у якому частину зв'язків навмання переспрямовують. (У нас нові зв'язки додаються до старих, результат той самий.) Потім вони перевірили три справжні мережі: акторів кіно, електромережу заходу США і нервову систему хробака. У всіх трьох шляхи були майже такі короткі, як у випадковій мережі, а згуртованість набагато вища.</p>
+        
+      <p class="uk">Цю історію добре розповідає відео Veritasium <a href="https://www.youtube.com/watch?v=CYlon2tvywA" target="_blank" rel="noopener">«Can you really reach anyone in 6 steps?»</a> (англійською, 33 хвилини). Саме воно підказало цю задачу.</p>
+      
+    </div>
+
+    <div class="card">
+      <span class="kicker"><span class="uk">Важливе застереження</span></span>
+      <h3><span class="uk">Короткий шлях є, але чи знайдете ви його</span></h3>
+      <p class="uk">Наш лист іде так, ніби хтось бачить усю мережу. Живі люди її не бачать. У досліді Джеффрі Треверса і Стенлі Мілґрема 1969 року 296 людей мали передати папку незнайомцю біля Бостона через знайомих. Дійшли 64 папки, в <a href="https://mathparadoxes.com/uk/glossary/median-vs-mean/" class="mp-term" data-term="mean" aria-expanded="false">середньому</a> через 5,2 посередника. Решта загубилася дорогою.</p>
+        
+      <p class="uk">У 2000 році Джон Клейнберґ довів, що це окрема задача: короткі шляхи можуть існувати, а люди, які знають лише своїх знайомих, їх не знайдуть. Чи вдасться пошук, залежить від того, як далекі знайомства розподілені за відстанню.</p>
+        
+    </div>
+
+    <div class="card wide">
+      <span class="kicker"><span class="uk">Зворотний бік</span></span>
+      <h3><span class="uk">Тісний світ зближує, але довіряти в ньому важче</span></h3>
+      <p class="uk">Містки мають ціну. У <a href="../axelrod-tournament/">турнірі Аксельрода</a> вигідно бути чесним, бо з тією самою людиною ви зустрінетеся ще багато разів. У своєму колі так і є. А з далеким знайомим справа може бути одна, і тоді обманути вигідніше.</p>
+        
+      <div class="tbl-wrap"><table class="mini-tbl"><thead><tr><th><span class="uk">шанс, що буде ще одна спільна справа</span></th><th class="num"><span class="uk">чесно</span></th><th class="num"><span class="uk">обманути</span></th></tr></thead><tbody>
+        <tr><td><span class="uk">90&nbsp;%, сусід</span></td><td class="num"><b>30</b></td><td class="num">14</td></tr>
+        <tr><td><span class="uk">50&nbsp;%, межа</span></td><td class="num">6</td><td class="num">6</td></tr>
+        <tr><td><span class="uk">30&nbsp;%, далекий знайомий</span></td><td class="num"><span class="uk">4,3</span></td><td class="num"><b><span class="uk">5,4</span></b></td></tr></tbody></table></div>
+      <p class="note"><span class="uk">Очки в середньому за всі спільні справи. Обидва чесні: по 3 за справу. Обманув чесного: 5. Після обману довіри немає, далі по 1.</span></p>
+      <p class="uk">У комп'ютерній моделі Воттса і Строґаца далекі зв'язки справді руйнували співпрацю. З живими людьми вийшло складніше: в онлайн-дослідах Сіддгарта Сурі й Воттса форма мережі сама по собі майже не вплинула на внески. Зате коли гравцям дозволили обирати, з ким грати далі, співпраця помітно зросла.</p>
+        
+    </div>
+
+  </div>
+  </div>
+<script>
+(function run() {
+  if (document.readyState === "loading") return document.addEventListener("DOMContentLoaded", run);
+  var API = "https://mathparadoxes-stats.dmitry-kudrenko.workers.dev/", SLUG = "small-world" + "-layer", KEY = "mp-layers-hidden";
+  var layers = [].slice.call(document.querySelectorAll(".mp-layer"));
+  if (!layers.length) return;
+  function get() { try { return (localStorage.getItem(KEY) || "").split(" ").filter(Boolean); } catch (e) { return []; } }
+  function put(a) { try { localStorage.setItem(KEY, a.join(" ")); } catch (e) {} }
+  function paint() { var h = get(); layers.forEach(function (l) { l.classList.toggle("off", h.indexOf(l.dataset.layer) >= 0); }); }
+  function count(k) {
+    var off = !!window.mpNoTrack;
+    if (!API || off || !window.fetch) return;
+    fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ s: SLUG, k: k, h: 0 }) }).catch(function () {});
+  }
+  layers.forEach(function (l) {
+    var name = l.dataset.layer;
+    l.querySelector(".mp-layer-hide").addEventListener("click", function () {
+      var h = get(); if (h.indexOf(name) < 0) { h.push(name); put(h); count("hide." + name); } paint();
+    });
+    l.querySelector(".mp-layer-show").addEventListener("click", function () {
+      put(get().filter(function (x) { return x !== name; })); count("show." + name); paint();
+      window.dispatchEvent(new Event("resize"));  // charts drawn while the layer was hidden had no width
+    });
+  });
+  paint();
+})();
+</script>
+</section>
+
+<!-- ROUND 5: going further -->
+<section class="round" id="more">
+  <div class="round-head">
+    <span class="eyebrow"><span class="uk">Раунд 5 · Ускладнюємо</span></span>
+    <h2><span class="uk">Чутка, вірус і зв'язки, які нічого не дають</span></h2>
+    <p class="lead uk">Коротким шляхом ходить не лише лист. Подивіться, як швидко розходиться новина, що буде, якщо «містки» лишаться вдома, і чому не всяке нове знайомство стискає світ.</p>
+    
+  </div>
+  <div class="esc">
+    <div class="esc-block">
+      <div class="card stage">
+        <span class="kicker"><span class="uk">Математика</span></span>
+        <h3><span class="uk">Скільки днів іде чутка</span></h3>
+        <label class="ctl" for="ru-h"><span><span class="uk">«Містків» із 10 далекими знайомими:</span> <b class="mono" id="ru-hv"></b></span><input type="range" id="ru-h" min="0" max="10" step="1" value="2"></label>
+        <label class="chk"><input type="checkbox" id="ru-home"> <span class="uk">«містки» сидять удома й нікому нічого не передають</span></label>
+        <canvas id="ru-cv" role="img" aria-label="Чутка"></canvas>
+        <div class="result-row">
+          <div><span class="k"><span class="uk">Половина знає за</span></span><b class="big mono" id="ru-a"></b></div>
+          <div><span class="k"><span class="uk">Усі знають за</span></span><b class="big mono" id="ru-b"></b></div>
+        </div>
+        <p class="note" id="ru-txt"></p>
+      </div>
+      <div class="card esc-text">
+        <span class="kicker"><span class="uk">Логіка</span></span>
+        <h3><span class="uk">Двадцять знайомств, які нічого не дали</span></h3>
+        <p class="uk">Додаймо до кола 20 знайомств двома способами. В одному знайомимо випадкових людей. У другому зводимо знайомих знайомих, тобто тих, хто ще не знайомий, але має спільних друзів.</p>
+        
+        <div class="tbl-wrap"><table class="mini-tbl"><thead><tr><th><span class="uk">20 нових знайомств</span></th><th class="num"><span class="uk">середній шлях</span></th></tr></thead><tbody>
+          <tr><td><span class="uk">немає</span></td><td class="num"><span class="uk">50,5</span></td></tr><tr><td><span class="uk">між знайомими знайомих</span></td><td class="num"><span class="uk">49,2</span></td></tr><tr class="hl"><td><span class="uk">між випадковими людьми</span></td><td class="num"><span class="uk">13,4</span></td></tr></tbody></table></div>
+        <p class="uk">Порада «познайомся з другом друга» приємна й проста, але вона ущільнює коло, в якому ви вже є. Світ стискають незручні знайомства: з інших міст, професій і компаній.</p>
+        
+      </div>
+    </div>
+
+    <div class="card">
+      <span class="kicker"><span class="uk">Практика</span></span>
+      <h3><span class="uk">Шість тісних світів навколо</span></h3>
+      <div class="tbl-wrap" style="margin-top:12px">
+        <table>
+          <thead><tr><th><span class="uk">Де</span></th><th><span class="uk">Осередок</span></th><th><span class="uk">Місток</span></th><th><span class="uk">Що з цього</span></th></tr></thead>
+          <tbody>
+            <tr><td><span class="uk">Епідемія</span></td><td><span class="uk">родина, клас, офіс</span></td><td><span class="uk">той, хто багато їздить</span></td><td><span class="uk">Кілька мандрівників переносять хворобу далеко, тому обмеження поїздок діє лише тоді, коли воно майже повне.</span></td></tr>
+            <tr><td><span class="uk">Компанія</span></td><td><span class="uk">відділ</span></td><td><span class="uk">той, хто працював у двох відділах</span></td><td><span class="uk">Якщо така людина звільняється, схема оргструктури не змінюється, а новини йдуть довше.</span></td></tr>
+            <tr><td><span class="uk">Віддалена команда</span></td><td><span class="uk">люди, з якими працюєте щодня</span></td><td><span class="uk">спільний проєкт із чужим відділом</span></td><td><span class="uk">У Microsoft після переходу на remote час на спілкування з іншими групами впав приблизно на чверть. Містки зникають тихо, тож їх доводиться призначати.</span></td></tr>
+            <tr><td><span class="uk">Чутки й фейки</span></td><td><span class="uk">родинний чи сусідський чат</span></td><td><span class="uk">той, хто сидить у десяти чатах</span></td><td><span class="uk">Щоб новина облетіла всіх, досить кількох таких людей. Переконувати варто саме їх.</span></td></tr>
+            <tr><td><span class="uk">Пошук роботи</span></td><td><span class="uk">близькі друзі</span></td><td><span class="uk">давній знайомий</span></td><td><span class="uk">Друзі знають ті самі вакансії, що й ви. Марк Ґрановеттер спитав 54 людей, які знайшли роботу через знайомих: 17&nbsp;% бачилися з цією людиною часто, решта зрідка або рідко.</span></td></tr>
+            <tr><td><span class="uk">Авіаперельоти</span></td><td><span class="uk">місцеві рейси</span></td><td><span class="uk">великий хаб</span></td><td><span class="uk">Будь-куди за дві-три пересадки, зате гроза над одним хабом затримує рейси по всій країні.</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FUN FACTS -->
+<section class="round mp-work" id="work">
+  <div class="round-head">
+    <span class="eyebrow">Бонус · У роботі</span>
+    <h2>Де це трапляється в роботі</h2>
+    <p class="lead">Реальні ситуації з маркетингу, аналітики, продукту й бізнесу, де працює та сама математика. Лише відомі дані, дослідження і прості розрахунки, які можна перевірити.</p>
+  </div>
+  <div class="mp-work-list">
+    <article class="mp-work-case"><span class="kicker">Керівник команди</span><h3>Довіра на remote: з ким вона тримається сама</h3><dl><div><dt>Ситуація</dt><dd>Компанія переходить на remote. Дослідники порівняли 61&nbsp;182 працівників Microsoft до і після: спілкування замкнулося всередині груп, містків між ними поменшало, а частка часу з іншими групами впала приблизно на чверть.</dd></div><div><dt>Де пастка</dt><dd>Здається, що довіра або є в культурі, або її немає. Але вона залежить від зв'язку. З людиною, з якою ви майже напевно працюватимете й завтра (90&nbsp;%), чесність дає 30 очок проти 14 за обман. З людиною з чужого відділу, яку ви, мабуть, більше не зустрінете (30&nbsp;% на ще одну справу), уже 4,3 проти 5,4. Люди ті самі, рівновага інша.</dd></div><div><dt>Як врахувати</dt><dd>Межа в цій моделі&nbsp;— 50&nbsp;%, тобто в середньому дві спільні справи, рахуючи нинішню. Тому міжвідділові проєкти краще робити серіями з тими самими людьми, а для разових справ одразу домовлятися про прозорий результат, а не покладатися на довіру.</dd></div></dl><p class="mp-work-src"><b>Джерело:</b> Yang та ін., «The effects of remote work on collaboration among information workers», Nature Human Behaviour, 2022. Очки&nbsp;— навчальна дилема в'язня 5 / 3 / 1 / 0.</p></article>
+    <article class="mp-work-case"><span class="kicker">Продукт і стратегія</span><h3>Де в компанії беруться добрі ідеї</h3><dl><div><dt>Ситуація</dt><dd>Соціолог Рональд Берт вивчив 673 менеджерів, які керували постачанням у великій американській компанії електроніки, і попросив їх запропонувати, що поліпшити. Ідеї оцінювали двоє керівників.</dd></div><div><dt>Де пастка</dt><dd>Команду, де всі добре знають одне одного, легко вважати найкращим джерелом ідей. Але в ній усі чули те саме. Ідеї людей, чиї знайомства з'єднували різні групи, частіше визнавали цінними й рідше відкидали.</dd></div><div><dt>Як врахувати</dt><dd>Перед мозковим штурмом перевірте, чи є в кімнаті хтось із контактами поза командою: підтримка, продажі, партнери. Одна така людина дає більше нового, ніж ще один учасник зі свого кола.</dd></div></dl><p class="mp-work-src"><b>Джерело:</b> Burt, «Structural Holes and Good Ideas», American Journal of Sociology, 2004.</p></article>
+    <article class="mp-work-case"><span class="kicker">Кар'єра і найм</span><h3>Які знайомства приводять до нової роботи</h3><dl><div><dt>Ситуація</dt><dd>LinkedIn п'ять років випадково змінював підказки «люди, яких ви можете знати» для понад 20 мільйонів користувачів. За цей час виникло 2 мільярди нових зв'язків і 600 тисяч нових робочих місць.</dd></div><div><dt>Де пастка</dt><dd>По рекомендацію йдуть до найближчих. Найменше до зміни роботи вели саме найтісніші зв'язки, а найбільше помірно слабкі: зовсім чужі люди теж допомагали гірше.</dd></div><div><dt>Як врахувати</dt><dd>Шукаєте роботу або людину в команду&nbsp;— напишіть колишнім колегам і знайомим з конференцій, а не лише друзям. У програмі рекомендацій питайте: «З ким ви працювали два місця тому?»</dd></div></dl><p class="mp-work-src"><b>Джерело:</b> Rajkumar та ін., «A causal test of the strength of weak ties», Science, 2022.</p></article>
+  </div>
+</section>
+<script>
+(function () {
+  var API = "https://mathparadoxes-stats.dmitry-kudrenko.workers.dev/", SLUG = "small-world" + "-work", s = document.querySelector(".mp-work");
+  if (!s || !API || !("IntersectionObserver" in window)) return;
+  var io = new IntersectionObserver(function (es) {
+    if (!es.some(function (x) { return x.isIntersecting; })) return;
+    io.disconnect();
+    var off = !!window.mpNoTrack;
+    if (!off && window.fetch) fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ s: SLUG, k: "seen", h: 0 }) }).catch(function () {});
+  }, { threshold: 0.3 });
+  io.observe(s);
+})();
+</script>
+
+<section class="round" id="facts">
+  <div class="round-head">
+    <span class="eyebrow"><span class="uk">Бонус · Цікаві факти</span></span>
+    <h2><span class="uk">Що розповісти друзям</span></h2>
+  </div>
+  <div class="facts">
+      <article class="fact">
+        <span class="fact-n">1929</span>
+        <h3><span class="uk">Гра з оповідання</span></h3>
+        <p class="uk">Ідею першим описав угорський письменник Фридьєш Карінті в оповіданні «Ланцюжки». Його герой б'ється об заклад, що дістанеться до будь-кого на Землі через п'ятьох знайомих. Тоді людей було півтора мільярда.</p>
+        
+      </article>
+      <article class="fact">
+        <span class="fact-n">48%</span>
+        <h3><span class="uk">Троє останніх</span></h3>
+        <p class="uk">У досліді 1969 року майже половина ланцюжків, що дійшли, прийшла до адресата через одних і тих самих трьох людей. Автори назвали таких людей соціометричними «зірками».</p>
+        
+      </article>
+      <article class="fact">
+        <span class="fact-n"><span class="uk">4,74</span></span>
+        <h3><span class="uk">Facebook тісніший за шість</span></h3>
+        <p class="uk">У 2011 році дослідники виміряли середню відстань між 721 мільйоном користувачів Facebook: 4,74 кроку, тобто менш ніж чотири посередники.</p>
+        
+      </article>
+      <article class="fact">
+        <span class="fact-n"><span class="uk">2,65</span></span>
+        <h3><span class="uk">Хробак теж тісний світ</span></h3>
+        <p class="uk">У мережі з 282 нейронів хробака <span class="vl">C</span>. elegans між двома нейронами в середньому 2,65 кроку. Якби зв'язки були зовсім випадкові, було б 2,25.</p>
+        
+      </article>
+      <article class="fact">
+        <span class="fact-n"><span class="uk">3,65</span></span>
+        <h3><span class="uk">Голлівуд за чотири кроки</span></h3>
+        <p class="uk">Воттс і Строґац з'єднали 225&nbsp;226 акторів, які знімалися разом. Середня відстань&nbsp;— 3,65 кроку, хоча кожен грав переважно зі «своїми».</p>
+        
+      </article>
+      <article class="fact">
+        <span class="fact-n">100 → 24</span>
+        <h3><span class="uk">Новина обходить озеро</span></h3>
+        <p class="uk">До ярмарку чутка доходила до останнього мешканця за 100 днів, по кроку на день. Після ярмарку вистачає приблизно 24, хоча далеких знайомих завели лише двоє.</p>
+        
+      </article>
+  </div>
+</section>
+</div>
+
+<section class="mp-related" id="related">
+  <div class="mp-related-head">
+    <span class="eyebrow">Ще задачі</span>
+    <h2>Інші парадокси</h2>
+  </div>
+  <div class="mp-related-grid">
+    <a class="mp-related-card" href="https://mathparadoxes.com/uk/friendship-paradox/"><h3>Парадокс дружби</h3><p>У кого більше друзів: у вас чи, в середньому, у ваших друзів?</p></a>
+    <a class="mp-related-card" href="https://mathparadoxes.com/uk/election-poll/"><h3>Скільки людей опитати перед виборами</h3><p>У країні 30 мільйонів виборців. Скільки випадкових людей треба опитати, щоб передбачити результат виборів з точністю ±3 пункти?</p></a>
+    <a class="mp-related-card" href="https://mathparadoxes.com/uk/small-numbers/"><h3>Найнебезпечніше рівняння</h3><p>Найменше хворіють у тихих сільських округах. Чисте повітря? Чи щось інше?</p></a>
+    <a class="mp-related-card" href="https://mathparadoxes.com/uk/will-rogers/"><h3>Феномен Вілла Роджерса</h3><p>Одна людина переходить із сильної команди в слабку. Чи може середній бал зрости в обох командах?</p></a>
+    <a class="mp-related-card" href="https://mathparadoxes.com/uk/simpson-paradox/"><h3>Парадокс Сімпсона</h3><p>Метод <span class="vl">A</span> успішно лікує камені в нирках у 78% випадків, метод <span class="vl">B</span> у 83%. Який метод ви оберете для себе?</p></a>
+    <a class="mp-related-card" href="https://mathparadoxes.com/uk/cognitive-reflection/"><h3>Тест когнітивної рефлексії</h3><p>Бита й м&#x27;яч разом коштують 1,10&nbsp;$. Бита на 1 долар дорожча за м&#x27;яч. Скільки коштує м&#x27;яч?</p></a>
+  </div>
+  <p class="mp-related-all"><a href="https://mathparadoxes.com/uk/">Усі задачі →</a> <a href="https://mathparadoxes.com/uk/glossary/">Словник →</a></p>
+</section>
+
+<section class="mp-discuss" id="discuss">
+  <div class="mp-discuss-text">
+    <span class="eyebrow">Обговорення</span>
+    <h2>Що ви думаєте?</h2>
+    <p>Поділіться своїм поясненням, запереченням чи варіантом задачі. Для коментаря потрібен акаунт GitHub.</p>
+    <div class="mp-lvote"><p>Рівень «Шкільна математика» відповідає задачі?</p><div class="mp-lvote-btns"><button type="button" data-vote="harder">Ні, складніше</button><button type="button" data-vote="right">Так</button><button type="button" data-vote="easier">Ні, простіше</button></div><p class="mp-lvote-thanks">Дякуємо! Це допоможе точніше ставити рівні.</p></div>
+<script>
+(function () {
+  var box = document.querySelector(".mp-lvote"), API = "https://mathparadoxes-stats.dmitry-kudrenko.workers.dev/", SLUG = "small-world" + "-lvl", LEVEL = 2, KEY = "mp-lvote:" + SLUG;
+  if (!box || !window.fetch) return;
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function done() { box.classList.add("done"); }
+  if (get(KEY)) return done();
+  box.addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-vote]");
+    if (!b) return;
+    try { localStorage.setItem(KEY, b.dataset.vote); } catch (err) {}
+    done();
+    if (window.mpNoTrack) return;
+    fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify({ s: SLUG, k: b.dataset.vote + "." + LEVEL, h: 0 }) }).catch(function () {});
+  });
+})();
+</script>
+  </div>
+  <div class="mp-discuss-thread">
+    <script src="https://giscus.app/client.js"
+      data-repo="dmitrykudrenko/mathproblems" data-repo-id="R_kgDOVP1Ehw"
+      data-category="Announcements" data-category-id="DIC_kwDOVP1Eh84DJCIi"
+      data-mapping="specific" data-term="small-world" data-strict="1"
+      data-reactions-enabled="1" data-emit-metadata="0" data-input-position="top"
+      data-theme="light" data-lang="uk" data-loading="lazy"
+      crossorigin="anonymous" async></script>
+  </div>
+</section>
+
+<section class="mp-subscribe" id="subscribe">
+  <div class="mp-subscribe-text">
+    <span class="eyebrow">Розсилка</span>
+    <h2>Нові задачі, пояснення й обговорення</h2>
+    <p>Я поступово додаю нові задачі, інші способи їх пояснити й розбори дискусій. Залиште email, і я напишу, коли з'явиться щось нове. Без спаму, відписатися можна в один клік.</p>
+  </div>
+  <div class="mp-subscribe-slot" id="mp-subscribe"><p class="mp-subscribe-wait">Форма підписки з'явиться тут найближчим часом.</p></div>
+</section>
+<script>
+(function () {
+  var box = document.getElementById("subscribe"), slot = document.getElementById("mp-subscribe");
+  var wait = slot.querySelector(".mp-subscribe-wait"), done = false;
+  // the form is a Claspo inline widget; drop the placeholder once it is inserted (inside the slot or next to it)
+  function check() {
+    if (done) return;
+    var inSlot = [].some.call(slot.children, function (el) { return el !== wait; });
+    var nextTo = [].some.call(box.children, function (el) { return !/mp-subscribe-(text|slot)/.test(el.className); });
+    if (inSlot || nextTo) { done = true; if (wait) wait.remove(); }
+  }
+  // no form for this visitor (script blocked by an extension, or Claspo's display rules skip them):
+  // hide the whole block instead of promising a form that will not come
+  function giveUp() {
+    if (done) return;
+    done = true; box.hidden = true;
+    if (window.console) console.info("Newsletter form did not load" + (window.claspoBlocked ? ": the Claspo script was blocked" : ""));
+  }
+  check();
+  new MutationObserver(check).observe(box, { childList: true, subtree: true });
+  if (window.claspoBlocked) giveUp();
+  window.addEventListener("claspo-blocked", giveUp);
+  setTimeout(giveUp, 10000);
+})();
+</script>
+
+<footer>
+  <span class="uk">Двоє з тисячі завели по 10 далеких знайомих, і середній шлях скоротився з 50 до приблизно 11,5 кроку. Осередки лишилися такими, як були.</span>
+  
+  <span class="mono">5000 + 20</span>
+</footer>
+
+</div>
+
+<script>
+(() => {
+const $ = (s, r = document) => r.querySelector(s);
+const tok = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const SIG = () => tok('--signal') || '#D9318F';
+const STATIC = document.documentElement.hasAttribute('data-static');
+const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- language ---------- */
+let lang = document.documentElement.dataset.lang || 'uk';
+if (!STATIC) try {
+  const saved = localStorage.getItem('mh-lang');
+  if (location.hash === '#en' || location.hash === '#uk') lang = location.hash.slice(1);
+  else if (saved === 'en' || saved === 'uk') lang = saved;
+  else if (!/^(uk|ru|be)/i.test(navigator.language || '')) lang = 'en';
+} catch (e) {}
+const L = (uk, en) => lang === 'en' ? en : uk;
+const num = (x, d = 1) => { const s = x.toFixed(d); return lang === 'en' ? s : s.replace('.', ','); };
+const plural = (k, one, few, many) => { const a = k % 10, b = k % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; };
+const stepsW = k => k + ' ' + (lang === 'en' ? (k === 1 ? 'step' : 'steps') : plural(k, 'крок', 'кроки', 'кроків'));
+const daysW = k => k + ' ' + (lang === 'en' ? (k === 1 ? 'day' : 'days') : plural(k, 'день', 'дні', 'днів'));
+
+/* ---------- networks: adjacency lists ---------- */
+const NP = 1000, rnd = n => Math.floor(Math.random() * n);
+const tie = (g, a, b) => { if (a === b || g[a].includes(b)) return false; g[a].push(b); g[b].push(a); return true; };
+// a circle: everyone knows `side` neighbours on each side
+function circle(n, side) { const g = Array.from({ length: n }, () => []); for (let i = 0; i < n; i++) for (let j = 1; j <= side; j++) tie(g, i, (i + j) % n); return g; }
+// 100 groups of 10: everyone inside knows everyone, neighbouring groups share one tie
+function groups() {
+  const g = Array.from({ length: NP }, () => []);
+  for (let a = 0; a < 100; a++) { for (let i = 0; i < 10; i++) for (let j = 0; j < i; j++) tie(g, a * 10 + i, a * 10 + j); tie(g, a * 10, ((a + 1) % 100) * 10 + 1); }
+  return g;
+}
+// each of the h connectors meets t random people
+function connect(g, h, t) {
+  const H = []; while (H.length < h) { const u = rnd(g.length); if (!H.includes(u)) H.push(u); }
+  const ties = H.map(u => { const out = []; while (out.length < t) { const v = rnd(g.length); if (tie(g, u, v)) out.push(v); } return out; });
+  return { H, ties };
+}
+const D = new Int16Array(NP), Q = new Int16Array(NP);
+// distances from s into D, visiting order into Q; returns how many people were reached
+function bfs(g, s, prev, ban) {
+  D.fill(-1); D[s] = 0; let h = 0, t = 0; Q[t++] = s;
+  while (h < t) { const u = Q[h++]; for (const v of g[u]) if (D[v] < 0 && !(ban && ban.has(v))) { D[v] = D[u] + 1; if (prev) prev[v] = u; Q[t++] = v; } }
+  return t;
+}
+// average distance between two people, over every `each`-th starting person
+function avgSteps(g, each = 1) { let tot = 0, cnt = 0; for (let s = 0; s < g.length; s += each) { const t = bfs(g, s); for (let i = 1; i < t; i++) tot += D[Q[i]]; cnt += t - 1; } return tot / cnt; }
+// share of pairs of one's acquaintances who know each other, averaged over people
+function clustering(g) { let c = 0; for (const a of g) { let m = 0; for (let i = 0; i < a.length; i++) for (let j = 0; j < i; j++) if (g[a[i]].includes(a[j])) m++; c += m / (a.length * (a.length - 1) / 2); } return c / g.length; }
+function route(g, a, b) { const p = new Int16Array(NP); bfs(g, a, p); const out = [b]; while (out[0] !== a) out.unshift(p[out[0]]); return out; }
+
+/* ---------- canvas helpers ---------- */
+function setupCanvas(c) {
+  const dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
+  if (!W || !H) return null;
+  c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+  const ctx = c.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  return { ctx, W, H };
+}
+const label = (ctx, txt, x, y, o = {}) => {
+  ctx.save(); ctx.fillStyle = o.color || tok('--muted'); ctx.font = (o.weight || '') + ' ' + (o.size || 11) + 'px ' + tok('--f-mono');
+  ctx.textAlign = o.align || 'center'; ctx.textBaseline = o.base || 'middle'; ctx.fillText(txt, x, y); ctx.restore();
+};
+// the lake: 1000 people on the shore, the distant ties across it, a letter's route (its first `upto` steps)
+function drawLake(ctx, cx, cy, r, o) {
+  const at = i => { const a = i / NP * 2 * Math.PI - Math.PI / 2; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
+  ctx.fillStyle = tok('--lake'); ctx.beginPath(); ctx.arc(cx, cy, r - 5, 0, 7); ctx.fill();
+  ctx.strokeStyle = tok('--shore'); ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.stroke();
+  if (o.fair) {
+    ctx.strokeStyle = tok('--hub'); ctx.globalAlpha = .4; ctx.lineWidth = 1.2;
+    o.fair.H.forEach((u, k) => o.fair.ties[k].forEach(v => { const [x, y] = at(u), [p, q] = at(v); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(p, q); ctx.stroke(); }));
+    ctx.globalAlpha = 1;
+  }
+  const w = o.route, upto = o.upto === undefined ? w.length - 1 : Math.min(o.upto, w.length - 1);
+  ctx.strokeStyle = tok('--path'); ctx.lineWidth = 3.5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(...at(w[0]));
+  for (let i = 1; i <= upto; i++) ctx.lineTo(...at(w[i]));
+  ctx.stroke();
+  if (o.fair) o.fair.H.forEach(u => { const [x, y] = at(u); ctx.fillStyle = tok('--hub'); ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill(); });
+  [[w[0], L('А', 'A')], [w[w.length - 1], L('Б', 'B')]].forEach(([i, t]) => {
+    const [x, y] = at(i); ctx.fillStyle = tok('--ink'); ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill();
+    label(ctx, t, x + (x - cx) / r * 15, y + (y - cy) / r * 15, { size: 13, weight: 700, color: tok('--ink') });
+  });
+  if (upto < w.length - 1) { const [x, y] = at(w[upto]); ctx.fillStyle = tok('--path'); ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill(); }
+}
+
+/* ---------- hero: before the answer the letter goes along the shore; after it, across the lake ---------- */
+// fairs differ, so the pictures use a typical one: its average route is close to the mean over all fairs
+function typical(h, lo, hi) { for (;;) { const g = circle(NP, 5), c = connect(g, h, 10), l = avgSteps(g, 20); if (l > lo && l < hi) return { g, ...c }; } }
+const plain = circle(NP, 5), fair = typical(2, 11, 12), faired = fair.g;
+const farPair = () => { const a = rnd(NP); return [a, (a + 250 + rnd(500)) % NP]; };
+const heroHide = () => window.mpSolved && !mpSolved();
+const hero = { k: 0, raf: 0, prev: 0, wait: 0, w: null };
+function heroNew() { const [a, b] = farPair(); hero.w = route(heroHide() ? plain : faired, a, b); hero.k = 0; hero.wait = 0; }
+function heroDraw() {
+  const s = setupCanvas($('#hero-cv')); if (!s) return;
+  const { ctx, W, H } = s, hide = heroHide(), r = Math.min(W, H) / 2 - 30, n = hero.w.length - 1, k = Math.min(n, Math.floor(hero.k));
+  drawLake(ctx, W / 2, H / 2, r, { fair: hide ? null : fair, route: hero.w, upto: k });
+  if (hide) label(ctx, String(k), W / 2, H / 2 - 8, { size: 40, weight: 800, color: tok('--path') });
+  else { ctx.fillStyle = 'rgba(255,255,255,.82)'; ctx.beginPath(); ctx.arc(W / 2, H / 2, 46, 0, 7); ctx.fill(); label(ctx, String(k), W / 2, H / 2 - 8, { size: 40, weight: 800, color: SIG() }); }
+  label(ctx, lang === 'en' ? (k === 1 ? 'step' : 'steps') : plural(k, 'крок', 'кроки', 'кроків'), W / 2, H / 2 + 22, { size: 12 });
+}
+function heroCap() {
+  $('#hero-cap').textContent = heroHide() ? L('Лист від А до Б іде берегом від сусіда до сусіда. Що зміниться, коли двоє з тисячі знайдуть по 10 далеких знайомих?', 'A letter from A to B goes along the shore, neighbour to neighbour. What changes when two in a thousand find 10 distant acquaintances each?')
+    : L('Фіолетові — двоє, що були на ярмарку, і їхні 20 знайомств. Лист шукає найближчий місток, перелітає озеро й іде далі берегом.', 'Purple: the two who went to the fair and their 20 ties. The letter finds the nearest bridge, hops across the lake and goes on along the shore.');
+}
+function heroFrame(ts) {
+  const dt = hero.prev ? Math.min(.1, (ts - hero.prev) / 1000) : 0, n = hero.w.length - 1; hero.prev = ts;
+  const was = Math.floor(hero.k);
+  if (hero.k < n) hero.k += dt * (heroHide() ? 14 : 4.5); else if ((hero.wait += dt) > 2.2) heroNew();
+  if (Math.floor(hero.k) !== was || !hero.k) heroDraw();
+  hero.raf = requestAnimationFrame(heroFrame);
+}
+function heroStart() {
+  cancelAnimationFrame(hero.raf); heroNew(); heroCap();
+  if (reduce()) { hero.k = 1e9; heroDraw(); return; }
+  hero.prev = 0; heroDraw(); hero.raf = requestAnimationFrame(heroFrame);
+}
+
+/* ---------- round 1: guess. 11.45 is the mean over 4,600 random fairs, each counted over all pairs ---------- */
+const guessIn = $('#guess-n'), ANSWER = 11.5;
+let guessed = null;
+$('#guess-go').addEventListener('click', () => { guessed = +guessIn.value; guessText(); window.mpSolve && mpSolve(guessed); });
+function guessText() {
+  if (guessed === null) return;
+  const g = guessed;
+  const verdict = g >= 10 && g <= 14 ? L('Влучно. Ви відчули, що чужим знайомством користуються всі.', 'Spot on. You sensed that everyone uses someone else\'s tie.')
+    : g < 10 ? L('Напрямок правильний, і навіть занадто сміливий: щоб стало менше десяти, потрібно хоча б троє таких людей.', 'The right direction, even a little too bold: getting under ten takes at least three such people.')
+    : g < 30 ? L('Ви відчули, що світ помітно стиснеться. Насправді ще сильніше.', 'You sensed that the world would shrink noticeably. In fact it shrinks even more.')
+    : L('Так підказує інтуїція: 20 нових знайомств на 5000 — це дрібниця. Але найкоротші шляхи підуть саме через них.', 'That is what intuition says: 20 new ties on top of 5000 are nothing. But the shortest routes will go exactly through them.');
+  const rows = [[L('Ваша відповідь', 'Your answer'), g, 'var(--day)', String(g)], [L('Правильно', 'Correct'), ANSWER, SIG(), '≈ ' + num(ANSWER)], [L('До ярмарку', 'Before the fair'), 50.5, 'var(--muted)', num(50.5)]];
+  $('#guess-out').innerHTML = '<span class="kicker">' + L('Результат', 'Result') + '</span><p class="big sig mono">≈ ' + num(ANSWER) + '</p><p>' + verdict + '</p><div class="compare">' +
+    rows.map(x => '<div class="crow"><span>' + x[0] + '</span><div class="bar"><i style="--c:' + x[2] + ';width:' + Math.min(100, x[1] / 50.5 * 100) + '%"></i></div><span class="mono">' + x[3] + '</span></div>').join('') + '</div>' +
+    '<p class="note">' + L('Це середнє за тисячами випадкових ярмарків. Окремий ярмарок дає трохи інше число, майже завжди від 9,5 до 14,5, тому правильними вважаємо відповіді від 10 до 14.', 'This is the average over thousands of random fairs. A single fair gives a slightly different number, nearly always between 9.5 and 14.5, so answers from 10 to 14 count as right.') + '</p>';
+}
+
+/* ---------- round 2: three introductions among 40 people. BEST comes from a full search over all trios of new ties ---------- */
+const NG = 40, BEST = [[0, 20], [0, 11], [0, 29]], BEST_L = 3.5346, GOAL = 3.6;
+const play = { ties: [], sel: null, shown: false }, svg = $('#play-svg'), NS = 'http://www.w3.org/2000/svg';
+const pos = i => { const a = i / NG * 2 * Math.PI - Math.PI / 2; return [210 + 180 * Math.cos(a), 210 + 180 * Math.sin(a)]; };
+const playNet = () => { const g = circle(NG, 2); play.ties.forEach(([a, b]) => tie(g, a, b)); return g; };
+const knows = (g, a, b) => g[a].includes(b);
+function playBuild() {
+  const el = (n, at, p = svg) => { const e = document.createElementNS(NS, n); for (const k in at) e.setAttribute(k, at[k]); p.appendChild(e); return e; };
+  svg.innerHTML = ''; el('circle', { cx: 210, cy: 210, r: 172, class: 'water' });
+  circle(NG, 2).forEach((a, i) => a.forEach(j => { if (j > i) { const [x, y] = pos(i), [p, q] = pos(j); el('line', { x1: x, y1: y, x2: p, y2: q, class: 'near' }); } }));
+  el('g', { id: 'play-ties' });
+  for (let i = 0; i < NG; i++) { const [x, y] = pos(i), g = el('g', { class: 'who', 'data-i': i, tabindex: 0, role: 'button' }); el('circle', { cx: x, cy: y, r: 15, class: 'hit' }, g); el('circle', { cx: x, cy: y, r: 9, class: 'man' }, g); }
+}
+function playDraw() {
+  $('#play-ties').innerHTML = play.ties.map(([a, b]) => { const [x, y] = pos(a), [p, q] = pos(b); return '<line class="far" x1="' + x + '" y1="' + y + '" x2="' + p + '" y2="' + q + '"/>'; }).join('');
+  svg.querySelectorAll('.who').forEach(e => {
+    const i = +e.dataset.i;
+    e.classList.toggle('sel', i === play.sel); e.classList.toggle('on', play.ties.some(t => t.includes(i)));
+    e.setAttribute('aria-label', L('Людина ', 'Person ') + (i + 1)); e.setAttribute('aria-pressed', i === play.sel);
+  });
+}
+let playNote = '';
+function playText() {
+  const g = playNet(), l = avgSteps(g), n = play.ties.length, c = clustering(g);
+  const cnt = {}; play.ties.flat().forEach(i => cnt[i] = (cnt[i] || 0) + 1);
+  const hub = Math.max(0, ...Object.values(cnt)) === 3;
+  $('#play-tally').innerHTML = [
+    [L('Нових знайомств', 'New ties'), n + ' / 3', ''],
+    [L('Середній шлях', 'Average route'), num(l, 2), l < GOAL ? 'sig' : ''],
+    [L('Було на старті', 'At the start'), num(5.3846, 2), ''],
+    [L('Знайомі знають одне одного', 'Acquaintances know each other'), num(100 * c, 0) + '%', ''],
+    [L('Було на старті', 'At the start'), '50%', '']].map(r => '<div><span>' + r[0] + '</span><b class="' + r[2] + '">' + r[1] + '</b></div>').join('');
+  $('#play-undo').disabled = !n;
+  let m = playNote;
+  if (!m) {
+    if (n < 3) m = play.sel !== null ? L('Тепер оберіть, з ким познайомити цю людину.', 'Now choose whom to introduce this person to.')
+      : n === 0 ? L('Натисніть на людину на березі, потім на іншу.', 'Tap a person on the shore, then another.')
+      : L('Середній шлях уже ' + num(l, 2) + '. Лишилося знайомств: ' + (3 - n) + '.', 'The average route is down to ' + num(l, 2) + '. Introductions left: ' + (3 - n) + '.');
+    else if (l <= BEST_L + .001) m = play.shown ? L('Усі три знайомства в однієї людини, і це найкоротший можливий результат: ' + num(l, 2) + '. Комп\'ютер перебрав усі трійки.', 'All three ties go to one person, and this is the shortest possible result: ' + num(l, 2) + '. The computer tried every trio.')
+      : L('Найкращий можливий результат: ' + num(l, 2) + '! Коротше трьома знайомствами не зробити.', 'The best possible result: ' + num(l, 2) + '! Three ties cannot do better.');
+    else if (l < GOAL) m = L('Мета досягнута: ' + num(l, 2) + '. До рекорду ' + num(BEST_L, 2) + ' зовсім трохи.', 'Goal reached: ' + num(l, 2) + '. The record, ' + num(BEST_L, 2) + ', is very close.');
+    else m = L('Вийшло ' + num(l, 2) + ' замість 5,38. ', 'You got ' + num(l, 2) + ' instead of 5.38. ') + (hub ? L('Одна людина з трьома зв\'язками — сильний хід. Рівномірніше розставте її знайомих по колу.', 'One person with three ties is a strong move. Spread their acquaintances more evenly around the circle.')
+      : l > 4.3 ? L('Знайомства закороткі: з\'єднуйте людей із протилежних берегів.', 'The ties are too short: join people from opposite shores.') : L('Спробуйте віддати більше знайомств одній людині.', 'Try giving more of the ties to one person.'));
+  }
+  $('#play-msg').textContent = m;
+}
+const playShow = () => { playDraw(); playText(); };
+function pick(i) {
+  playNote = '';
+  if (play.ties.length === 3) { playNote = L('Усі три знайомства використано. Заберіть останнє, щоб спробувати інакше.', 'All three introductions are used. Undo the last one to try something else.'); }
+  else if (play.sel === null) play.sel = i;
+  else if (play.sel === i) play.sel = null;
+  else if (knows(playNet(), play.sel, i)) { playNote = L('Ці двоє вже знайомі. Оберіть когось далі.', 'These two already know each other. Pick someone farther away.'); }
+  else { play.ties.push([play.sel, i]); play.sel = null; play.shown = false; }
+  playShow();
+}
+svg.addEventListener('click', e => { const g = e.target.closest('.who'); if (g) pick(+g.dataset.i); });
+svg.addEventListener('keydown', e => { const g = e.target.closest('.who'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(+g.dataset.i); } });
+$('#play-undo').addEventListener('click', () => { play.ties.pop(); play.sel = null; playNote = ''; playShow(); });
+$('#play-rnd').addEventListener('click', () => { play.ties = []; play.sel = null; playNote = ''; play.shown = false; while (play.ties.length < 3) { const a = rnd(NG), b = rnd(NG); if (a !== b && !knows(playNet(), a, b)) play.ties.push([a, b]); } playShow(); });
+$('#play-best').addEventListener('click', () => { const s = rnd(NG); play.ties = BEST.map(t => t.map(i => (i + s) % NG)); play.sel = null; playNote = ''; play.shown = true; playShow(); });
+
+/* ---------- round 3: random ties, one point per frame ---------- */
+const TIES = [0, 1, 2, 5, 10, 20, 50, 100, 200, 500], RUNS = 4;
+const sim = { m: 0, pts: [], raf: 0 };
+const simBase = () => sim.m ? groups() : circle(NP, 5);
+function simPoint(t) {
+  let l = 0, c = 0, e = 0; const runs = !t ? 1 : t <= 20 ? 16 : RUNS;
+  for (let r = 0; r < runs; r++) { const g = simBase(); let k = t; while (k) if (tie(g, rnd(NP), rnd(NP))) k--; l += avgSteps(g, !t ? 1 : t <= 20 ? 20 : 5); c += clustering(g); e = g.reduce((s, a) => s + a.length, 0) / 2; }
+  return { t, l: l / runs, c: c / runs, e };
+}
+function simPresets() { $('#sim-e').innerHTML = [L('колом навколо озера', 'in a circle round the lake'), L('сто компаній по 10', 'a hundred groups of 10')].map((x, i) => '<button type="button" data-i="' + i + '" aria-pressed="' + (i === sim.m) + '">' + x + '</button>').join(''); }
+function simRun() {
+  cancelAnimationFrame(sim.raf); sim.pts = [];
+  const step = () => { sim.pts.push(simPoint(TIES[sim.pts.length])); simDraw(); simText(); if (sim.pts.length < TIES.length) sim.raf = requestAnimationFrame(step); };
+  step();
+}
+$('#sim-e').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; sim.m = +b.dataset.i; simPresets(); simRun(); });
+$('#sim-run').addEventListener('click', simRun);
+function simText() {
+  const a = sim.pts[0], p = sim.pts.find(x => x.t === 20); if (!a) return;
+  if (p) {
+    $('#t-l').textContent = num(p.l); $('#t-l-s').textContent = L('було ', 'was ') + num(a.l);
+    $('#t-c').textContent = num(100 * p.c) + '%'; $('#t-c-s').textContent = L('було ', 'was ') + num(100 * a.c) + '%';
+    $('#t-e').textContent = num(2000 / a.e) + '%'; $('#t-e-s').textContent = a.e + ' → ' + p.e;
+  }
+  $('#sim-tbl').innerHTML = '<thead><tr><th class="num">' + L('нових знайомств', 'new ties') + '</th><th class="num">' + L('середній шлях', 'average route') + '</th><th class="num">' + L('знають одне одного', 'know each other') + '</th></tr></thead><tbody>' +
+    sim.pts.map(x => '<tr' + (x.t === 20 ? ' class="hl"' : '') + '><td class="num">' + x.t + '</td><td class="num">' + num(x.l) + '</td><td class="num">' + num(100 * x.c) + '%</td></tr>').join('') + '</tbody>';
+}
+function simDraw() {
+  const s = setupCanvas($('#sim-chart')); if (!s) return;
+  const { ctx, W, H } = s, l = 46, r = 16, t = 14, b = 42, x = i => l + i / (TIES.length - 1) * (W - l - r), y = v => t + (1 - v) * (H - t - b);
+  for (let v = 0; v <= 4; v++) { ctx.strokeStyle = tok('--line'); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(l, y(v / 4)); ctx.lineTo(W - r, y(v / 4)); ctx.stroke(); label(ctx, v * 25 + '%', l - 6, y(v / 4), { align: 'right' }); }
+  TIES.forEach((k, i) => label(ctx, k, x(i), H - b + 14));
+  label(ctx, L('скільки випадкових пар познайомили', 'how many random pairs were introduced'), l + (W - l - r) / 2, H - 9);
+  const a = sim.pts[0]; if (!a) return;
+  [['l', '--path'], ['c', '--day']].forEach(([k, col]) => {
+    ctx.strokeStyle = ctx.fillStyle = tok(col); ctx.lineWidth = 2.5; ctx.beginPath();
+    sim.pts.forEach((p, i) => i ? ctx.lineTo(x(i), y(p[k] / a[k])) : ctx.moveTo(x(i), y(1))); ctx.stroke();
+    sim.pts.forEach((p, i) => { ctx.beginPath(); ctx.arc(x(i), y(p[k] / a[k]), 4.5, 0, 7); ctx.fill(); });
+  });
+}
+
+/* ---------- round 4: one pair, before and after ---------- */
+let pair = farPair();
+function pairDraw() {
+  const s = setupCanvas($('#pair-cv')); if (!s) return;
+  const { ctx, W, H } = s, r = Math.min(W / 4, H / 2) - 30, a = route(plain, ...pair), b = route(faired, ...pair);
+  [[W / 4, a, null, tok('--path')], [3 * W / 4, b, fair, SIG()]].forEach(([cx, w, f, col], i) => {
+    drawLake(ctx, cx, H / 2, r, { fair: f, route: w });
+    ctx.fillStyle = 'rgba(255,255,255,.82)'; ctx.beginPath(); ctx.arc(cx, H / 2, Math.min(36, r * .5), 0, 7); ctx.fill();
+    label(ctx, String(w.length - 1), cx, H / 2, { size: Math.min(30, r * .42), weight: 800, color: col });
+  });
+  $('#pair-txt').textContent = L('До ярмарку: ', 'Before the fair: ') + stepsW(a.length - 1) + L(', після: ', ', after: ') + stepsW(b.length - 1) + '.';
+}
+$('#pair-go').addEventListener('click', () => { pair = farPair(); pairDraw(); });
+
+/* ---------- round 5: a rumour, one step a day ---------- */
+const rumourNet = h => { const g = circle(NP, 5); world.H.slice(0, h).forEach((u, k) => world.ties[k].forEach(v => tie(g, u, v))); return g; };
+let world; do { world = typical(10, 5.6, 6.2); } while (Math.abs(avgSteps(rumourNet(2), 20) - 11.5) > .6);
+const ru = $('#ru-h'), home = $('#ru-home');
+let ruCurve = [], ruBase = [], ruDays = [50, 100];     // average days until half / everyone knows
+function ruCompute(h, ban) {
+  const g = rumourNet(h), B = ban ? new Set(world.H.slice(0, h)) : null, sum = new Float64Array(102); let m = 0, half = 0, all = 0;
+  for (let s = 0; s < NP; s += 5) { if (B && B.has(s)) continue; const t = bfs(g, s, null, B); for (let i = 0; i < t; i++) sum[D[Q[i]]] += 1 / t; half += D[Q[(t >> 1) - 1]]; all += D[Q[t - 1]]; m++; }
+  ruDays = [Math.round(half / m), Math.round(all / m)];
+  let c = 0; return Array.from(sum, v => c += v / m);
+}
+function ruText() {
+  const h = +ru.value, off = home.checked;
+  const [a, b] = ruDays;
+  $('#ru-hv').textContent = h; $('#ru-a').textContent = daysW(a); $('#ru-b').textContent = daysW(b);
+  $('#ru-txt').textContent = h === 0 ? L('Без «містків» чутка йде берегом, щодня на п\'ять будинків в обидва боки.', 'With no connectors the rumour goes along the shore, five houses a day each way.')
+    : off ? L('Щойно ці люди сідають удома, світ знову великий. Уся тіснота трималася на них.', 'As soon as these people stay home, the world is big again. All the closeness rested on them.')
+    : h === 1 ? L('Вистачило однієї людини, щоб чутка перестрибувала озеро.', 'One person was enough for the rumour to jump across the lake.')
+    : L('Крива тепер схожа на справжню епідемію: повільний початок, вибух, потім лишаються найдальші куточки.', 'The curve now looks like a real epidemic: a slow start, an explosion, then only the farthest corners remain.');
+}
+function ruDraw() {
+  const s = setupCanvas($('#ru-cv')); if (!s) return;
+  const { ctx, W, H } = s, l = 40, r = 12, t = 10, b = 36, x = d => l + d / 100 * (W - l - r), y = v => t + (1 - v) * (H - t - b);
+  [0, .5, 1].forEach(v => { ctx.strokeStyle = tok('--line'); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(l, y(v)); ctx.lineTo(W - r, y(v)); ctx.stroke(); label(ctx, v * 100 + '%', l - 5, y(v), { align: 'right' }); });
+  [0, 25, 50, 75, 100].forEach(d => label(ctx, d, Math.min(x(d), W - 14), H - b + 13));
+  label(ctx, L('днів від початку', 'days since the start'), l + (W - l - r) / 2, H - 7);
+  const line = (c, col, dash) => { ctx.strokeStyle = tok(col); ctx.lineWidth = dash ? 1.8 : 3; ctx.setLineDash(dash ? [5, 5] : []); ctx.beginPath(); for (let d = 0; d <= 100; d++) d ? ctx.lineTo(x(d), y(c[d])) : ctx.moveTo(x(0), y(c[0])); ctx.stroke(); ctx.setLineDash([]); };
+  line(ruBase, '--muted', true); line(ruCurve, '--path', false);
+}
+function ruRun() { ruCurve = ruCompute(+ru.value, home.checked); ruText(); ruDraw(); }
+ru.addEventListener('input', ruRun); home.addEventListener('change', ruRun);
+
+/* ---------- language ---------- */
+function applyLang() {
+  document.documentElement.dataset.lang = lang;
+  document.documentElement.lang = lang;
+  if (!STATIC) document.title = L('Парадокс тісного світу', 'The Small-World Paradox');
+  $('#lang').querySelectorAll('a').forEach(a => a.setAttribute('aria-current', a.dataset.l === lang));
+  svg.setAttribute('aria-label', L('Озеро, навколо якого живуть 40 людей', 'A lake with 40 people living around it'));
+  $('#sim-chart').setAttribute('aria-label', L('Середній шлях і згуртованість залежно від кількості нових знайомств', 'Average route and clustering against the number of new ties'));
+  $('#pair-cv').setAttribute('aria-label', L('Шлях листа між тими самими людьми до ярмарку і після', 'A letter\'s route between the same two people before and after the fair'));
+  $('#ru-cv').setAttribute('aria-label', L('Частка людей, які вже чули чутку, за днями', 'Share of people who have heard the rumour, by day'));
+  heroCap(); heroDraw(); guessText(); playShow(); simPresets(); simText(); simDraw(); pairDraw(); ruText(); ruDraw();
+}
+$('#lang').addEventListener('click', e => {
+  const a = e.target.closest('a'); if (!a || STATIC) return;
+  e.preventDefault();
+  if (a.dataset.l === lang) return;
+  lang = a.dataset.l;
+  try { localStorage.setItem('mh-lang', lang); } catch (err) {}
+  applyLang();
+});
+document.addEventListener('langchange', () => { lang = document.documentElement.dataset.lang === 'en' ? 'en' : 'uk'; applyLang(); });
+const redraw = () => { heroDraw(); simDraw(); pairDraw(); ruDraw(); };
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(redraw, 100); });
+// the rounds are hidden until the answer, so the heavier simulation starts only when they open
+const openRounds = () => setTimeout(() => { if (!sim.pts.length) simRun(); redraw(); }, 0);
+document.addEventListener('solved', () => { setTimeout(heroStart, 0); openRounds(); });
+document.addEventListener('rounds', openRounds);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw);
+new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', heroStart);
+
+/* ---------- opening state ---------- */
+heroNew(); playBuild();
+ruBase = ruCompute(0, false); ruCurve = ruCompute(+ru.value, home.checked);
+applyLang();
+heroStart();
+if ($('#sim-chart').clientWidth) simRun();
+})();
+</script>
+
+<script type="application/json" id="mp-terms">{"logarithm": {"name": "Логарифм", "short": "Скільки разів треба помножити основу саму на себе, щоб отримати число: log₂ 8 = 3, бо 2 · 2 · 2 = 8.", "hook": "Аркуш паперу, складений навпіл 42 рази, був би товщим за відстань до Місяця.", "url": "https://mathparadoxes.com/uk/glossary/logarithm/", "link": "Спробувати на симуляції"}, "mean": {"name": "Середнє", "short": "Сума всіх значень, поділена на їхню кількість: скільки дісталося б кожному, якби поділити порівну.", "hook": "Майже кожна людина має більше ніг, ніж у середньому: середнє трохи менше за дві.", "url": "https://mathparadoxes.com/uk/glossary/median-vs-mean/", "link": "Спробувати на симуляції"}}</script>
+<script>
+(function () {
+  var data = JSON.parse(document.getElementById("mp-terms").textContent), pop = null, cur = null;
+  function close() { if (pop) { pop.remove(); pop = null; } if (cur) { cur.setAttribute("aria-expanded", "false"); cur = null; } }
+  function open(btn) {
+    var t = data[btn.dataset.term]; close(); cur = btn; btn.setAttribute("aria-expanded", "true");
+    pop = document.createElement("div"); pop.className = "mp-term-pop"; pop.setAttribute("role", "dialog");
+    var h = document.createElement("b"); h.textContent = t.name;
+    var d = document.createElement("p"); d.textContent = t.short;
+    var k = document.createElement("p"); k.className = "mp-term-hook"; k.textContent = t.hook;
+    var a = document.createElement("a"); a.href = t.url; a.textContent = t.link + " →";
+    pop.append(h, d, k, a); document.body.appendChild(pop);
+    var r = btn.getBoundingClientRect(), w = pop.offsetWidth;
+    pop.style.left = Math.max(12, Math.min(r.left + scrollX, scrollX + document.documentElement.clientWidth - w - 12)) + "px";
+    pop.style.top = (r.bottom + scrollY + 8) + "px";
+  }
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest(".mp-term");
+    if (btn) { e.preventDefault(); if (btn === cur) close(); else open(btn); return; }
+    if (pop && !pop.contains(e.target)) close();
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+})();
+</script>
+<script>
+(function () {
+  function close(b) { b.setAttribute("aria-expanded", "false"); b.nextElementSibling.hidden = true; }
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest(".mp-level-btn");
+    [].forEach.call(document.querySelectorAll('.mp-level-btn[aria-expanded="true"]'), function (b) { if (b !== btn) close(b); });
+    if (!btn) return;
+    if (btn.getAttribute("aria-expanded") === "true") return close(btn);
+    var hint = btn.nextElementSibling, box = (btn.closest(".problem") || document.documentElement).getBoundingClientRect();
+    btn.setAttribute("aria-expanded", "true"); hint.hidden = false;
+    btn.parentNode.classList.toggle("flip", btn.getBoundingClientRect().left + hint.offsetWidth > box.right - 12);
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") [].forEach.call(document.querySelectorAll('.mp-level-btn[aria-expanded="true"]'), close);
+  });
+})();
+</script>
+<script>
+    !function (t, e, c, n) {
+        var s = e.createElement(c);
+        s.async = 1, s.src = 'https://scripts.claspo.io/scripts/' + n + '.js';
+        s.onerror = function () { t.claspoBlocked = true; t.dispatchEvent(new Event('claspo-blocked')); };
+        var r = e.scripts[0];
+        r.parentNode.insertBefore(s, r);
+        var f = function () {
+            f.c(arguments);
+        };
+        f.q = [];
+        f.c = function () {
+            f.q.push(arguments);
+        };
+        t['claspo'] = t['claspo'] || f;
+    }(window, document, 'script', '3C669B8434174669B9FC04D110EE78ED');
+</script><script>claspo('addVariables', { page_lang: 'uk' }); claspo('init');</script>
+<script>(function () {
+  if (window.mpNoTrack) return;
+  var s = document.createElement('script');
+  s.defer = true; s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+  s.setAttribute('data-cf-beacon', '{"token": "adf9fd3e4773416fb45241d58aea741f"}');
+  document.body.appendChild(s);
+})();</script>
+<nav class="mp-fnav" aria-label="Розділи"><a href="https://mathparadoxes.com/uk/#all" aria-current="page">Задачі</a><a href="https://mathparadoxes.com/uk/courses/">Курси</a><a href="https://mathparadoxes.com/uk/glossary/">Словник</a><a href="https://mathparadoxes.com/uk/blog/">Блог</a><a href="https://mathparadoxes.com/uk/podcast/">Подкаст</a><span class="mp-social"><a href="https://www.youtube.com/@mathparadoxes" rel="me noopener">YouTube</a><a href="https://www.tiktok.com/@mathparadoxes" rel="me noopener">TikTok</a><a href="https://www.instagram.com/math.paradoxes/" rel="me noopener">Instagram</a><a href="https://t.me/mathparadoxes" rel="me noopener">Telegram</a></span></nav>
+<script>
+(function () {
+  var nav = document.querySelector(".mp-nav"), KEY = "mp-recent";
+  if (!nav) return;
+  var lang = document.documentElement.dataset.lang === "en" ? "en" : "uk", list = [];
+  try { list = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) {}
+  var me = nav.dataset.slug, T = JSON.parse(nav.dataset.t), old = false;
+  // items saved before 2026-11 carry the old URLs (Ukrainian at /x/, English at /x/en/): move them to /uk/x/ and /x/
+  list.forEach(function (p) {
+    if (p.u && p.u.uk && !/^https?:\/\/[^\/]+\/uk\//.test(p.u.uk)) {
+      p.u = { uk: p.u.uk.replace(/^(https?:\/\/[^\/]+\/)/, "$1uk/"), en: String(p.u.en).replace(/en\/$/, "") };
+      old = true;
+    }
+  });
+  if (old && !me) try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {}
+  // a puzzle or course page puts itself first in the list of recently opened ones
+  if (me) {
+    list = [JSON.parse(nav.dataset.me)].concat(list.filter(function (p) { return p.s !== me; })).slice(0, 20);
+    try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {}
+  }
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  // a course item carries its chapter ids: the first one not done yet is where to go back to
+  function left(p) {
+    if (!p.c) return get("mp-solved:" + p.s) ? null : p.u[lang];
+    var d = []; try { d = JSON.parse(get("mp-course:" + p.s.slice(7)) || "[]"); } catch (e) {}
+    var rest = p.c.filter(function (c) { return d.indexOf(c) === -1; });
+    return d.length && rest.length ? p.u[lang] + "#" + rest[0] : null;
+  }
+  var a = nav.querySelector(".mp-cont");
+  for (var i = 0; i < list.length; i++) {
+    var p = list[i], u = p.s !== me && left(p);
+    if (u) { a.href = u; a.firstChild.textContent = (p.c ? T.course : T.cont) + ": "; a.querySelector("b").textContent = p.n[lang]; a.hidden = false; break; }
+  }
+  var btn = nav.querySelector(".mp-burger");
+  function set(open) { nav.classList.toggle("open", open); btn.setAttribute("aria-expanded", open); }
+  btn.addEventListener("click", function (e) { e.stopPropagation(); set(!nav.classList.contains("open")); });
+  document.addEventListener("click", function (e) { if (!nav.contains(e.target)) set(false); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") set(false); });
+})();
+</script>
+<script>
+(function () {
+  var btn = document.querySelector(".mp-sx-btn");
+  if (!btn) return;
+  var T = JSON.parse(btn.dataset.t), lang = document.documentElement.dataset.lang === "en" ? "en" : "uk";
+  var data = null, loading = null, box = null, input, list, tabs, foot, tab = "", act = 0, opts = [], back = null;
+  var W = { n: 3, on: 2.5, k: 2, d: 1, x: 0.8, o: 0.8 }, GROUP = { p: "p", c: "c", h: "c", g: "g" };
+  // small words that may match nothing without dropping the result ("задача про монети")
+  var STOP = ["и", "та", "в", "у", "на", "з", "из", "до", "для", "про", "як", "що", "the", "a", "an", "of", "in", "on", "and", "to", "for", "how", "what"];
+  var mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  btn.querySelector("kbd").textContent = mac ? "⌘K" : "Ctrl K";
+
+  function norm(s) {
+    return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’'ʼ`ъ]/g, "")
+      .replace(/[іыий]/g, "и").replace(/[єэё]/g, "е").replace(/ґ/g, "г");
+  }
+  function words(s) { return norm(s).split(/[^0-9a-zа-я]+/).filter(Boolean); }
+  // one edit apart: a letter swapped, missing, extra or two letters transposed
+  function near(a, b) {
+    var la = a.length, lb = b.length, i = 0;
+    if (Math.abs(la - lb) > 1) return false;
+    while (i < la && i < lb && a[i] === b[i]) i++;
+    if (la === lb) return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+    return la > lb ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+  }
+  // how well a query word q fits a word w of the text: whole word, its start, the same stem (Ukrainian endings), a typo
+  function hit(q, w) {
+    if (w === q) return 1;
+    if (w.lastIndexOf(q, 0) === 0) return 0.85;
+    if (q.length >= 4) {
+      if (q.length >= 5 && w.lastIndexOf(q.slice(0, Math.max(4, q.length - 2)), 0) === 0) return 0.6;
+      for (var d = -1; d <= 1; d++) if (near(q, w.slice(0, q.length + d))) return 0.45;
+    }
+    return q.length >= 3 && w.indexOf(q) > 0 ? 0.35 : 0;
+  }
+  // the score of an item, and in it.low the weakest word match (a typo or a piece of a word is weak)
+  function score(it, qs, phrase) {
+    var total = 0;
+    it.low = 1;
+    for (var i = 0; i < qs.length; i++) {
+      var best = 0, bestF;
+      for (var f in W) {
+        var ws = it.w[f];
+        for (var j = 0; j < ws.length; j++) { var h = hit(qs[i], ws[j]) * W[f]; if (h > best) { best = h; bestF = f; } }
+      }
+      if (!best && STOP.indexOf(qs[i]) === -1) return 0;
+      if (best) it.low = Math.min(it.low, best / W[bestF]);
+      total += best;
+    }
+    var name = it.w.nn, alt = it.w.no;
+    if (name.lastIndexOf(phrase, 0) === 0 || alt.lastIndexOf(phrase, 0) === 0) total += 2;
+    else if (name.indexOf(phrase) !== -1 || alt.indexOf(phrase) !== -1) total += 1;
+    return total + (it.t === "p" ? 0.2 : it.t === "h" ? -0.2 : 0);
+  }
+  function load() {
+    if (!loading) loading = fetch(btn.dataset.src).then(function (r) { return r.json(); }).then(function (j) {
+      data = j.items;
+      // a chapter's line under the name is only its course and number, so "парадокси" does not find all 21 chapters
+      data.forEach(function (it) {
+        it.w = { n: words(it.n), on: words(it.on || ""), k: words(it.k || ""), d: it.t === "h" ? [] : words(it.d || ""), x: words(it.x || ""), o: words(it.o || ""),
+                 nn: words(it.n).join(" "), no: words(it.on || "").join(" ") };
+      });
+    });
+    return loading;
+  }
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function done(it) {
+    if (it.t === "p") return !!get("mp-solved:" + it.s);
+    if (it.t !== "c") return false;
+    var d = []; try { d = JSON.parse(get("mp-course:" + it.s) || "[]"); } catch (e) {}
+    return d.length > 0;
+  }
+  function el(tag, cls, text) { var x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; }
+  // the text with the words that match the query in <mark>
+  function marked(text, qs) {
+    var out = document.createDocumentFragment(), parts = String(text).split(/([0-9A-Za-zА-Яа-яЄєІіЇїҐґЁё’'ʼ]+)/);
+    parts.forEach(function (p, i) {
+      if (!p) return;
+      var w = i % 2 && words(p), on = w && qs.length && w.some(function (x) { return qs.some(function (q) { return hit(q, x) >= 0.45; }); });
+      out.appendChild(on ? el("mark", null, p) : document.createTextNode(p));
+    });
+    return out;
+  }
+  function icon(it) {
+    var s = el("span", "mp-sx-ic mp-sx-" + it.t);
+    s.style.setProperty("--tint", it.tint || "var(--soft)");  // not the page's own --tint
+    if (it.t === "p") { var b = s.appendChild(el("span", "mp-bars")); for (var i = 1; i <= 3; i++) b.appendChild(el("i", i <= it.lv ? "on" : "")); }
+    else s.textContent = it.t === "g" ? "Aa" : it.t === "c" ? "≡" : "§";
+    return s;
+  }
+  function row(it, qs) {
+    var a = el("a", "mp-sx-it"); a.href = it.u; a.setAttribute("role", "option"); a.id = "mp-sx-o" + opts.length;
+    var tx = el("span", "mp-sx-tx"), n = el("b"), d = el("span");
+    n.appendChild(marked(it.n, qs)); d.appendChild(marked(it.d || "", qs)); tx.append(n, d);
+    a.append(icon(it), tx);
+    if (done(it)) { var ok = el("span", "mp-sx-ok", "✓"); ok.title = T.solved; a.appendChild(ok); }
+    opts.push(a);
+    return a;
+  }
+  function head(text) { return el("li", "mp-sx-h", text); }
+  function wrap(a) { var li = el("li"); li.setAttribute("role", "presentation"); li.appendChild(a); return li; }
+  function render() {
+    var q = input.value.trim(), qs = words(q), phrase = qs.join(" ");
+    list.textContent = ""; opts = []; act = 0;
+    tabs.hidden = !qs.length;
+    if (!qs.length) {
+      var recent = []; try { recent = JSON.parse(get("mp-recent") || "[]"); } catch (e) {}
+      recent = recent.slice(0, 5).map(function (r) {
+        var it = data && data.filter(function (x) { return (x.t === "p" && x.s === r.s) || (x.t === "c" && "course:" + x.s === r.s); })[0];
+        return it || { t: r.c ? "c" : "p", s: r.s, n: r.n[lang], u: r.u[lang] };
+      });
+      if (recent.length) { list.appendChild(head(T.recent)); recent.forEach(function (it) { list.appendChild(wrap(row(it, []))); }); }
+      var li = el("li", "mp-sx-try"); li.appendChild(el("span", null, T.try + ": "));
+      T.ideas.forEach(function (w, i) {
+        var b = el("button", null, w); b.type = "button";
+        b.addEventListener("click", function () { input.value = w; render(); input.focus(); });
+        if (i) li.appendChild(document.createTextNode(" · "));
+        li.appendChild(b);
+      });
+      list.appendChild(li);
+      return mark();
+    }
+    if (!data) { list.appendChild(el("li", "mp-sx-msg", T.load)); return; }
+    var found = data.map(function (it) { return { it: it, s: score(it, qs, phrase) }; }).filter(function (r) { return r.s > 0; });
+    // typos and pieces of words count only when nothing matches by whole words, their starts or stems
+    if (found.some(function (r) { return r.it.low >= 0.6; })) found = found.filter(function (r) { return r.it.low >= 0.6; });
+    found.sort(function (a, b) { return b.s - a.s; });
+    var count = { "": found.length, p: 0, c: 0, g: 0 };
+    found.forEach(function (r) { count[GROUP[r.it.t]]++; });
+    [].forEach.call(tabs.children, function (b) {
+      b.lastChild.textContent = count[b.dataset.k] ? " " + count[b.dataset.k] : "";
+      b.setAttribute("aria-pressed", b.dataset.k === tab);
+      b.disabled = !count[b.dataset.k] && b.dataset.k !== tab;
+    });
+    if (tab) found = found.filter(function (r) { return GROUP[r.it.t] === tab; });
+    if (!found.length) {
+      var m = el("li", "mp-sx-msg", T.none + " "), a = el("a", null, T.every);
+      a.href = document.querySelector(".mp-nav-list a:not(.mp-cont)").href; m.appendChild(a); list.appendChild(m);
+      return mark();
+    }
+    // groups in the order of their best match; with no tab chosen each shows its first 6
+    var order = [], by = {};
+    found.forEach(function (r) { var g = GROUP[r.it.t]; if (!by[g]) { by[g] = []; order.push(g); } by[g].push(r.it); });
+    order.forEach(function (g) {
+      if (!tab) list.appendChild(head(T[g]));
+      var items = tab ? by[g] : by[g].slice(0, 6);
+      items.forEach(function (it) { list.appendChild(wrap(row(it, qs))); });
+      if (!tab && by[g].length > 6) {
+        var more = el("button", "mp-sx-more", "+" + (by[g].length - 6) + " →"); more.type = "button";
+        more.addEventListener("click", function () { tab = g; render(); input.focus(); });
+        var li = el("li"); li.appendChild(more); list.appendChild(li);
+      }
+    });
+    mark();
+  }
+  function mark() {
+    opts.forEach(function (o, i) { o.setAttribute("aria-selected", i === act); });
+    if (opts[act]) { input.setAttribute("aria-activedescendant", opts[act].id); opts[act].scrollIntoView({ block: "nearest" }); }
+    else input.removeAttribute("aria-activedescendant");
+  }
+  function build() {
+    box = el("div", "mp-sx"); box.hidden = true;
+    box.innerHTML = '<div class="mp-sx-box" role="dialog" aria-modal="true"><div class="mp-sx-head">' + btn.querySelector("svg").outerHTML +
+      '<input type="search" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="mp-sx-list" aria-autocomplete="list">' +
+      '<button type="button" class="mp-sx-x"></button></div><div class="mp-sx-tabs"></div><ul class="mp-sx-list" id="mp-sx-list" role="listbox"></ul>' +
+      '<div class="mp-sx-foot"></div></div>';
+    document.body.appendChild(box);
+    input = box.querySelector("input"); list = box.querySelector("ul"); tabs = box.querySelector(".mp-sx-tabs"); foot = box.querySelector(".mp-sx-foot");
+    box.firstChild.setAttribute("aria-label", T.btn); input.placeholder = T.ph; input.setAttribute("aria-label", T.btn);
+    var x = box.querySelector(".mp-sx-x"); x.textContent = "Esc"; x.setAttribute("aria-label", T.close);
+    foot.textContent = T.keys;
+    [["", T.all], ["p", T.p], ["c", T.c], ["g", T.g]].forEach(function (k) {
+      var b = el("button", null, k[1]); b.type = "button"; b.dataset.k = k[0]; b.appendChild(el("span"));
+      b.addEventListener("click", function () { tab = k[0]; render(); input.focus(); });
+      tabs.appendChild(b);
+    });
+    input.addEventListener("input", function () { tab = ""; render(); });
+    box.addEventListener("click", function (e) { if (e.target === box || e.target === x) close(); });
+    box.addEventListener("mousemove", function (e) {
+      var o = e.target.closest(".mp-sx-it"), i = opts.indexOf(o);
+      if (i !== -1 && i !== act) { act = i; mark(); }
+    });
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (opts.length) { act = (act + (e.key === "ArrowDown" ? 1 : opts.length - 1)) % opts.length; mark(); }
+      } else if (e.key === "Enter" && opts[act]) { e.preventDefault(); opts[act].click(); }
+    });
+  }
+  function open(q) {
+    if (!box) build();
+    if (!box.hidden) return input.focus();
+    back = document.activeElement; box.hidden = false; document.documentElement.classList.add("mp-sx-on");
+    if (q != null) input.value = q;
+    input.focus(); input.select(); render();
+    load().then(render, function () { list.textContent = ""; list.appendChild(el("li", "mp-sx-msg", T.fail)); loading = null; });
+  }
+  function close() {
+    if (!box || box.hidden) return;
+    box.hidden = true; document.documentElement.classList.remove("mp-sx-on");
+    if (back && back.focus) back.focus();
+  }
+  btn.addEventListener("click", function () { open(); });
+  btn.addEventListener("pointerenter", load, { once: true });
+  btn.addEventListener("focus", load, { once: true });
+  document.addEventListener("keydown", function (e) {
+    var t = e.target, typing = t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName);
+    if ((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey)) { e.preventDefault(); box && !box.hidden ? close() : open(); }
+    else if (e.key === "/" && !typing && !e.metaKey && !e.ctrlKey) { e.preventDefault(); open(); }
+    else if (e.key === "Escape" && box && !box.hidden) { e.preventDefault(); close(); }
+    else if (e.key === "Tab" && box && !box.hidden) {
+      // keep the focus inside the palette
+      var f = [].slice.call(box.querySelectorAll("input, button:not([disabled]), a[href]"));
+      var i = f.indexOf(document.activeElement);
+      if (e.shiftKey ? i <= 0 : i === f.length - 1) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
+    }
+  });
+  var q = new URLSearchParams(location.search).get("q");
+  if (q) open(q);
+})();
+</script>
+</body>
+</html>
