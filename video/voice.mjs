@@ -14,13 +14,14 @@ import crypto from 'crypto';
 import fs from 'fs';
 import os from 'os';
 
-const SYSTEM = { uk: 'Lesya', en: 'Samantha' };
-const MODEL = process.env.VOICE_MODEL || 'eleven_multilingual_v2';   // eleven_v3 to compare
+const SYSTEM = { uk: 'Lesya', en: 'Samantha' }, RATE = { uk: 230 };   // Lesya sped up to the pace of the real voice, so a draft dub fits like the final one
+const MODEL = process.env.VOICE_MODEL || 'eleven_v4';   // the default since 2026-12-26; shorts voiced before it: VOICE_MODEL=eleven_multilingual_v2 finds their cached takes
 // calm and even (chosen by ear on 2026-11-27 over 0.45 / 0.25); VOICE_STABILITY / VOICE_STYLE override, to compare
 const SETTINGS = { stability: +(process.env.VOICE_STABILITY ?? 0.6), similarity_boost: 0.8, style: +(process.env.VOICE_STYLE ?? 0), use_speaker_boost: true };
-const V3 = /_v3/.test(MODEL), langOf = lang => (V3 ? { language_code: lang } : {});   // v2 takes no language code
-if (V3) SETTINGS.stability = .5;
-const TAG = [SETTINGS.stability, SETTINGS.style];
+const V3 = /_v[34]/.test(MODEL), langOf = lang => (V3 ? { language_code: lang } : {});   // v2 takes no language code
+if (V3) SETTINGS.stability = +(process.env.VOICE_STABILITY ?? (/_v4/.test(MODEL) ? .35 : .5));   // v3, v4: lower is livelier
+if (/_v4/.test(MODEL)) for (const k of ['style', 'use_speaker_boost']) delete SETTINGS[k];   // v4 has stability and similarity only
+const TAG = [SETTINGS.stability, SETTINGS.style ?? 'v4'];
 
 const duration = f => Number(execFileSync('ffprobe',
   ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]).toString());
@@ -113,7 +114,10 @@ async function take(dir, name, lang, lines, key, voiceId, prev, next) {
 }
 
 // voices: { en, uk } voice ids for this video (e.g. the podcast's library voices); otherwise ELEVENLABS_VOICE_<LANG>
+// a line may carry v3 audio tags («[amused] …»): v3 and v4 act them, the other voices never see them
+const untag = s => s.replace(/\[[^\]]*\]\s*/g, '');
 export async function clips(dir, name, lang, lines, breaks = [], voices = {}) {
+  if (!V3 || process.env.VOICE === 'draft' || process.env.VOICE_TAGS === '0') lines = lines.map(untag);
   fs.mkdirSync(`${dir}/out/tts`, { recursive: true });
   const E = env(dir), key = E.ELEVENLABS_API_KEY, voiceId = voices[lang] || E[`ELEVENLABS_VOICE_${lang.toUpperCase()}`];
   if (key && voiceId && E.VOICE !== 'lines' && E.VOICE !== 'draft' && !lines.some((_, i) => ['wav', 'm4a', 'mp3', 'aiff'].some(e => fs.existsSync(`${dir}/voice/${name}-${lang}-${i}.${e}`))))
@@ -131,10 +135,10 @@ export async function clips(dir, name, lang, lines, breaks = [], voices = {}) {
     }
     if (!file) {
       // cached by text, so a long script re-reads only the lines that changed; say can stall, so it gets a timeout
-      const h = crypto.createHash('sha1').update([SYSTEM[lang], line].join('|')).digest('hex').slice(0, 10);
+      const h = crypto.createHash('sha1').update([SYSTEM[lang], ...(RATE[lang] ? [RATE[lang]] : []), line].join('|')).digest('hex').slice(0, 10);
       file = `${dir}/out/tts/${name}-${lang}-${i}-sys-${h}.aiff`;
       for (let k = 0; !fs.existsSync(file) && k < 3; k++)
-        try { execFileSync('say', ['-v', SYSTEM[lang], '-o', `${file}.tmp.aiff`, line], { timeout: 60000 }); fs.renameSync(`${file}.tmp.aiff`, file); } catch (e) { if (k === 2) throw e; }
+        try { execFileSync('say', ['-v', SYSTEM[lang], ...(RATE[lang] ? ['-r', RATE[lang]] : []), '-o', `${file}.tmp.aiff`, line.replace(/\u0301/g, '')], { timeout: 60000 }); fs.renameSync(`${file}.tmp.aiff`, file); } catch (e) { if (k === 2) throw e; }
       source = 'system';
     }
     out.push({ file, dur: duration(file), source });

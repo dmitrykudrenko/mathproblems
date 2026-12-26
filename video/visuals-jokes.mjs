@@ -22,7 +22,7 @@ const depthM = x => x <= SX0 || x >= SX1 ? 0 : SHELF + (DEEP - SHELF) * Math.exp
   if (Math.abs(m - MEAN) > .005) throw new Error(`pond: mean depth ${m}`); }
 const PAN = { hor: 58, far: 66, near: 146, feet: 186 };         // panorama rows, units from the panel top
 
-const unit = (ctx, size, w = 700, fam = F.body) => `${w} ${size}px ${fam}`;
+export const unit = (ctx, size, w = 700, fam = F.body) => `${w} ${size}px ${fam}`;
 let TINT = CT.tint;   // the canvas colour of the panel being drawn: the short's own tint
 export function grid(ctx, w = PW, h = PH) {   // the millimetre paper of the canvas
   ctx.fillStyle = TINT; ctx.fillRect(0, 0, w, h);
@@ -245,7 +245,7 @@ function pilots(ctx, v, t0, t, a, dur, C, top) {
   });
 }
 // a hero's head alone, centre (x, y): the same drawing, cut at the neck
-function head(ctx, x, y, s, o) {
+export function head(ctx, x, y, s, o) {
   ctx.save(); ctx.beginPath(); ctx.rect(x - 34 * s, y - 32 * s, 68 * s, 48.8 * s); ctx.clip();
   drawSvg(ctx, hero({ x, y: y + 82 * s, s, ...o })); ctx.restore();
 }
@@ -286,7 +286,7 @@ function teams(ctx, v, t0, t, a, dur, C, top) {
 }
 
 // ---- the cartoon panel every sketch scene sits in: 240×210 units on the short's tint with the millimetre grid
-function panel(ctx, C, top, a, draw) {
+export function panel(ctx, C, top, a, draw) {
   TINT = C.tint || CT.tint;
   ctx.save(); ctx.globalAlpha = a; ctx.translate(PX0, top); ctx.scale(4, 4);
   const frame = () => { ctx.beginPath(); ctx.roundRect(0, 0, PW, PH, 8); };
@@ -296,7 +296,7 @@ function panel(ctx, C, top, a, draw) {
 }
 export const ink = (ctx, w = 2) => { ctx.strokeStyle = CT.ink; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; };
 export const box = (ctx, x, y, w, h, r = 3, fill = CT.white, lw = 2) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); ink(ctx, lw); ctx.stroke(); };
-const floor = (ctx, y) => { ink(ctx); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(PW, y); ctx.stroke(); };
+export const floor = (ctx, y) => { ink(ctx); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(PW, y); ctx.stroke(); };
 export function bomb(ctx, x, y, k) {   // a cartoon bomb: an ink ball, a fuse, a spark that flickers
   ctx.fillStyle = CT.ink; ctx.beginPath(); ctx.arc(x, y, 11, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = CT.white; ctx.beginPath(); ctx.ellipse(x - 4, y - 4, 2.6, 1.6, -.6, 0, Math.PI * 2); ctx.fill();
@@ -315,7 +315,7 @@ export function suitcase(ctx, x, y, open) {   // bottom centre (x, y)
   ctx.fillStyle = CT.shade; ctx.fillRect(x + 15, y - 16.5, 5.5, 15);
 }
 
-function bubble(ctx, x, y, w, h, tx, ty) {   // a speech balloon, its tail from the bottom edge to (tx, ty)
+export function bubble(ctx, x, y, w, h, tx, ty) {   // a speech balloon, its tail from the bottom edge to (tx, ty)
   const bx = clamp(tx, x + 14, x + w - 14);
   box(ctx, x, y, w, h, 5);
   ctx.fillStyle = CT.white; ctx.beginPath(); ctx.moveTo(bx - 6, y + h - 1); ctx.lineTo(tx, ty); ctx.lineTo(bx + 6, y + h - 1); ctx.closePath(); ctx.fill();

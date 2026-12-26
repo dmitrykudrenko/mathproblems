@@ -13,6 +13,7 @@ import { fileURLToPath } from 'url';
 import { clips } from './voice.mjs';
 import { withIntro } from './intro.mjs';
 import { withLoop, dive } from './loop.mjs';
+import { drawHook } from './hooks.mjs';
 import { SERIES, seriesLabel } from './series.mjs';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
@@ -64,7 +65,7 @@ fs.mkdirSync(`${dir}/out`, { recursive: true });
 // a wordless short (loop.mjs): its own first picture and the hook over it, nothing else
 if (mod.LOOP) {
   for (const lang of which === 'all' ? ['uk', 'en'] : [which]) {
-    dive(ctx, mod.LOOP, .3, 0, () => {});
+    if (mod.LOOP.hook) drawHook(ctx, mod.LOOP, mod.LOOP.cover, 3); else dive(ctx, mod.LOOP, .3, 0, () => {});
     ctx.drawImage(canvas, 0, 0, W, H - 120, 0, 120, W, H - 120);   // one big square of the paper down: TikTok's profile grid keeps only the middle 3:4
     let px = 104, lines;
     for (; px > 60; px -= 4) { ctx.font = `800 ${px}px Unbounded`; lines = layout(ctx, words(cfg[lang].hook), 920); if (lines.length <= 2) break; }

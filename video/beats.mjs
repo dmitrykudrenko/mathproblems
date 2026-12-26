@@ -12,6 +12,7 @@
 //   { end: cta, play }                     the closing card with the page link (spec.url)
 //   `loop: prop` in the spec: the wordless opening and ending of loop.mjs instead of the sting, no brand line and no
 //   kicker in the frame (the glasses and Mr Average are the sign of the series)
+//   `loop: { hook, cover }`: an opening of its own from hooks.mjs (beat 0 is the hook, show: {}); cover: its second for the cover
 //   any beat: `hold: s` keeps it on screen at least s seconds after its line starts (a gag outlasting the line)
 // Each beat also takes `kicker` (default: the format's). The format sets the kicker and colours,
 // so every video of one format looks the same and the formats differ from each other.
@@ -215,16 +216,16 @@ export function makeShort(spec) {
     background(ctx, C, t);
     beats.forEach((b, i) => {
       const t0c = S.start[i], t1 = S.end[i];
-      if (t < t0c - .1 || t > t1 + .5) return;
+      if (t < t0c - .1 || t > t1 + .5 || (spec.loop?.hook && i === 0)) return;
       const last = i === beats.length - 1;
-      const a = last ? easeOut(prog(t, t0c, .4)) : life(t, t0c, t1 + .3, .35);
+      const a = last ? easeOut(prog(t, t0c, .4)) : spec.loop?.hook && i === 1 && t < t0c + 1 ? 1 : life(t, t0c, t1 + .3, .35);
       if (a <= 0) return;
       const s = b.show;
       // over footage: the clip plays first, then our picture comes in on the held frame
       C = s.clip ? DARK : LIGHT;
       if (s.clip) clip(ctx, s.clip, t0c, t, a, C);
       const t0 = s.clip && !s.clip.held ? t0c + s.clip.len : t0c, dur = t1 - t0;
-      if (!spec.loop) kicker(ctx, C, b.kicker || (lang === 'uk' ? KICKER_UK[spec.format] : fmt.kicker), a);
+      if (!spec.loop || b.kicker) kicker(ctx, C, b.kicker || (lang === 'uk' ? KICKER_UK[spec.format] : fmt.kicker), a);
       // a title sits on top; any one visual below it
       const below = s.title ? title(ctx, s, t0, t, a) : 560;
       if (s.visual) VISUALS[s.visual.kind](ctx, s.visual, t0, t, a, dur, C, spec.loop && !s.title ? 465 : Math.max(below + 30, 640));
@@ -271,7 +272,7 @@ export function makeShort(spec) {
     VOICES: spec.voices || {},
     INTRO: { tint: fmt.intro, series: spec.series || spec.format, en: { title: loc(spec.intro, 'en') }, uk: { title: loc(spec.intro, 'uk') } },
     COVER: cover,
-    ...(spec.loop && { LOOP: { kind: 'glass', prop: spec.loop, tint: fmt.tint } }),
+    ...(spec.loop && { LOOP: { ...(spec.loop.hook ? spec.loop : { kind: 'glass', prop: spec.loop }), tint: fmt.tint } }),
     get DURATION() { return DURATION; },
     setTimeline, draw, cues,
   };
