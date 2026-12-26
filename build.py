@@ -700,8 +700,8 @@ def with_work(body, lang, slug):
     for c in cases:
         rows = "".join(f'<div><dt>{p}</dt><dd>{c[k][lang]}</dd></div>' for p, k in zip(parts, ("situation", "trap", "plan")))
         source = f'<p class="mp-work-src"><b>{src}:</b> {c["source"][lang]}</p>' if "source" in c else ""
-        cards.append(f'    <article class="mp-work-case"><span class="kicker">{c["role"][lang]}</span>'
-                     f'<h3>{c["title"][lang]}</h3><dl>{rows}</dl>{source}</article>')
+        cards.append(f'    <article class="mp-work-case"><header><span class="kicker">{c["role"][lang]}</span>'
+                     f'<h3>{c["title"][lang]}</h3></header><dl>{rows}</dl>{source}</article>')
     block = (f'<section class="round mp-work" id="work">\n  <div class="round-head">\n'
              f'    <span class="eyebrow">{eyebrow}</span>\n    <h2>{title}</h2>\n    <p class="lead">{lead}</p>\n  </div>\n'
              f'  <div class="mp-work-list">\n' + "\n".join(cards) + '\n  </div>\n</section>\n'
@@ -1380,7 +1380,7 @@ def css_link(base):
 # by hand. In English a capital A before a capitalised word, or opening a text run before a lowercase word, is the article.
 VL_INLINE = ("a", "b", "i", "em", "strong")  # tags inside a sentence; any other tag starts new text
 VL_SKIP = ("script", "style", "svg", "canvas", "title", "textarea", "option", "select", "head", "code", "math", "sub", "sup")
-VL_TOKEN = re.compile(r"(?<![\w/.°(|∩∪-])([ABC])(?![\w/()|∩∪-])")
+VL_TOKEN = re.compile(r"(?<![\w/.°(|∩∪-])([ABC])(?![\w/()|∩∪-]|\.\s[a-z]{4})")
 VL_NOT = re.compile(r"\.\s+[A-Z]|\s+to\s+Z(?![A-Za-z])")  # an initial (C. R. Blake, Alan B. Krueger), "from A to Z"
 # The same pass glues numbers so a line never breaks inside one: digit groups (10 000), a number and its unit
 # (75 км, 10 $, 3 млн, 5 km) and, in Ukrainian, the space before a dash, so a line never starts with «—».
