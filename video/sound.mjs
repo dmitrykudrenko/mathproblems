@@ -32,6 +32,10 @@ export function soundtrack(cues, duration) {
     if (kind === 'beep') add(t, .5, tone(p ? 1046.5 : 659.25, p ? .18 : .1, .25));
     if (kind === 'pluck') add(t, .2, tone(1400 + 25 * p, .03, .05));
     if (kind === 'chime') [1046.5, 1318.5, 1568].forEach((f, k) => add(t + k * .03, 1.2, tone(f, .35, .12)));
+    if (kind === 'thud') {   // 0 a heavy hit, 1 an arrow in wood, 2 a step
+      const [f, d, v] = [[70, .12, .75], [170, .04, .3], [95, .05, .22]][p];
+      add(t, .5, t2 => v * Math.exp(-t2 / d) * Math.sin(2 * Math.PI * f * (1 + .8 * Math.exp(-t2 * 40)) * t2) + (p < 2 ? v * .35 * noise() * Math.exp(-t2 / .012) : 0));
+    }
     if (kind === 'whoosh') {
       let lp = 0;
       add(t, .5, t2 => { lp += .08 * (noise() - lp); return lp * .5 * Math.sin(Math.PI * t2 / .5); });

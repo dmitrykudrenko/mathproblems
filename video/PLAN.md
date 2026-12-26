@@ -123,3 +123,23 @@ No answer anywhere: the title and description ask, the site answers. No emoji. T
 | simpson-paradox | 78% or 83%: which treatment would you choose? #shorts | 78% or 83%, or not enough data? Pick one, then check: mathparadoxes.com/simpson-paradox #math #statistics #simpsonsparadox #data |
 
 YouTube description: the question in one or two sentences, "Pause, guess, and write your answer in the comments.", then "Play it, simulate it and see why: https://mathparadoxes.com/<slug>", then 4–5 hashtags.
+
+## Bomb-style shorts in the other series (reels #39–42, 27–30.12)
+
+One queue with the three scripts from another session (glass bridge, phantom jam, partner): `next-shorts.md`.
+
+`loop-*.mjs` + `visuals-loop.mjs`: the structure of «Own bomb» (an opening gag of its own from `hooks.mjs`, a complete joke, a true case, the page's question with a 4 s pause, loop ending) carried to other series, plus one new beat: after the pause a rule the viewer keeps even without visiting the site. Voiced with Eleven v4 (Lowell, Maksym). YouTube and Telegram 17:00 Lisbon, TikTok 13:00 (17:00 is taken through 12-31); YouTube has the English video with a Ukrainian audio track, title and description, Telegram the Ukrainian picture. Instagram by hand (Dmytro), caption `ig` in `captions.json`.
+
+| Reel | Date | YouTube | TikTok |
+|---|---|---|---|
+| #39 loop-bus | 12-27 | [_NakT6McNAo](https://youtube.com/shorts/_NakT6McNAo) | 7723603015998934274 |
+| #40 loop-nail | 12-28 | [WHqIcrBNjJ4](https://youtube.com/shorts/WHqIcrBNjJ4) | 7723603393691929878 |
+| #41 loop-move | 12-29 | [E9nzETQZRGI](https://youtube.com/shorts/E9nzETQZRGI) | 7723603729815063830 |
+| #42 loop-archer | 12-30 | [Xwjg3W9PDyM](https://youtube.com/shorts/Xwjg3W9PDyM) | 7723604089442979094 |
+
+| Short | Series | Joke | True case | Page |
+|---|---|---|---|---|
+| loop-archer | story | paints the target around the arrow | dead salmon in a scanner, Ig Nobel 2012 | multiple-testing |
+| loop-nail | word | a bonus per nail, then by weight | Hanoi 1902, 20,114 rat tails in a day | glossary/goodhart-law |
+| loop-move | cost | accidents happen near home, so he moves | People v. Collins, «1 in 12 million», reversed 1968 | prosecutors-fallacy |
+| loop-bus | try | the bus comes when you go for coffee | gaps of 2, 3 and 25 min average 10 | inspection-paradox |

@@ -4,6 +4,7 @@
 import { createCanvas } from '@napi-rs/canvas';
 import { W, H, clamp, easeInOut, prog } from './lib.mjs';
 import { hero, drawSvg, P } from './style/cartoon.mjs';
+import { drawHook, HOOKS } from './hooks.mjs';
 import { PROPS, paper } from './visuals-jokes.mjs';
 
 const IN = [.45, .6], OUT = [.6, .5];                 // seconds: still picture, dive; coming out, still picture
@@ -75,6 +76,7 @@ export function dive(ctx, o, t, k, scene) {
 // Wraps a scene the way withIntro (intro.mjs) does: the scene starts under the dive, the voice before it is over.
 const VOICE_AT = .35;
 export function withLoop(scene) {
+  if (scene.LOOP.hook) return withHook(scene);
   const o = scene.LOOP, { W, H } = scene, SHIFT = IN[0];
   return {
     W, H, VOICE: scene.VOICE, VOICES: scene.VOICES || {},
@@ -87,5 +89,25 @@ export function withLoop(scene) {
       dive(ctx, o, clock, k, c => scene.draw(c, clamp(t - SHIFT, 0, scene.DURATION), lang));
     },
     cues: lang => [[IN[0], 'whoosh'], ...scene.cues(lang).map(([t, k, p]) => [t + SHIFT, k, p]), [scene.DURATION + SHIFT, 'whoosh']],
+  };
+}
+
+// A hook of its own (hooks.mjs) instead of the glasses: the first beat is the hook over the whole frame, cut hard to the
+// story; the last half second is the hook's wind-up (t < 0), so the last frame runs into the first.
+const TAIL = .5, HEAD = .4;                          // the scene's own .5 s before its first word becomes .1 s
+function withHook(scene) {
+  const o = scene.LOOP, { W, H } = scene;
+  let cut = 3;
+  return {
+    W, H, VOICE: scene.VOICE, VOICES: scene.VOICES || {},
+    get DURATION() { return scene.DURATION - HEAD + TAIL; },
+    setTimeline(d) { const S = scene.setTimeline(d); cut = S.start[1] - HEAD; return { ...S, start: S.start.map(v => v - HEAD), end: S.end.map(v => v - HEAD), voice: S.voice.map(v => v - HEAD) }; },
+    draw(ctx, t, lang) {
+      const D = scene.DURATION - HEAD;
+      if (t < cut) drawHook(ctx, o, t, cut);
+      else if (t >= D) drawHook(ctx, o, t - D - TAIL, cut);
+      else scene.draw(ctx, t + HEAD, lang);
+    },
+    cues: lang => [...HOOKS[o.hook].cues(cut), ...scene.cues(lang).map(([t, k, p]) => [t - HEAD, k, p]).filter(([t]) => t > cut - .1), [scene.DURATION - HEAD, 'whoosh']],
   };
 }
