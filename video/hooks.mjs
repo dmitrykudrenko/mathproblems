@@ -113,11 +113,39 @@ function bridge(ctx, t) {
   const k3 = easeOut(clamp((t - HIT2 - .2) / .4)); if (k3 > 0) player(ctx, lerp(-50, side(0, -1), k3), row(0).y, 1.55, 3, { face: 'shock' });
 }
 
+// 6. from the driver's seat: brake lights fill the windscreen, then the road ahead is simply empty; his face in the mirror
+function rear(ctx, x, y, s, lit, van) {   // a car from behind, wheels on y
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  for (const u of [-30, 30]) box(ctx, u - 7, -14, 14, 16, 3, CT.ink, 1);
+  box(ctx, -32, van ? -104 : -76, 64, van ? 66 : 42, 9, CT.white, 2.4); box(ctx, -25, van ? -97 : -70, 50, van ? 32 : 26, 5, CT.back, 1.8);
+  box(ctx, -42, -44, 84, 36, 7, CT.white, 2.4); box(ctx, -13, -25, 26, 10, 2, CT.shade, 1.6);
+  for (const u of [-1, 1]) { if (lit) { ctx.fillStyle = CT.brk; ctx.globalAlpha = .22; ctx.beginPath(); ctx.arc(u * 31, -33, 19, 0, 7); ctx.fill(); ctx.globalAlpha = 1; } box(ctx, u * 31 - 8, -39, 16, 11, 3, lit ? CT.brk : CT.shade, 1.8); }
+  ctx.restore();
+}
+function windscreen(ctx, t) {
+  const GO = 1.75, HZ = 226, free = easeInOut(clamp((t - GO) / 1.3)), v = t < 0 ? 1 + t : t < GO ? 0 : free, road = t < GO ? Math.max(0, t) * 12 : GO * 12 + (t - GO) ** 2 * 150;
+  ctx.fillStyle = CT.shade; ctx.beginPath(); ctx.moveTo(122, HZ); ctx.lineTo(148, HZ); ctx.lineTo(420, 480); ctx.lineTo(-150, 480); ctx.closePath(); ctx.fill(); ink(ctx, 2.4); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-10, HZ); ctx.lineTo(122, HZ); ctx.moveTo(148, HZ); ctx.lineTo(280, HZ); ctx.stroke();
+  ctx.fillStyle = CT.white;
+  for (let i = 0; i < 7; i++) { const q = ((i * 34 + road) % 238) / 238, d = q ** 2.4, d2 = Math.min(1, q + .07) ** 2.4; for (const e of [-1, 1]) { const X = z => 135 + e * (4 + z * 92); ctx.beginPath(); ctx.moveTo(X(d), HZ + d * 254); ctx.lineTo(X(d) + 1 + d * 9, HZ + d * 254); ctx.lineTo(X(d2) + 1 + d2 * 9, HZ + d2 * 254); ctx.lineTo(X(d2), HZ + d2 * 254); ctx.closePath(); ctx.fill(); } }
+  const near = t < 0 ? lerp(.62, 1, easeOut(clamp((t + .5) / .5))) : lerp(1, .05, free), put = (x, z, s, van) => { const y = HZ + 168 * z * (.25 + .75 * near); rear(ctx, 135 + x * (.15 + .85 * near), y, s * near, t < GO + .1, van); };
+  if (free < .97) { put(-122, .62, 1.02, 1); put(124, .66, 1.06); put(0, .98, 1.72); }
+  // dashboard, wheel, hands
+  ctx.fillStyle = CT.ink; ctx.beginPath(); ctx.moveTo(-10, 424); ctx.quadraticCurveTo(135, 384, 280, 424); ctx.lineTo(280, 490); ctx.lineTo(-10, 490); ctx.closePath(); ctx.fill();
+  for (const [w, c] of [[17, CT.ink], [12, CT.white]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(135, 486, 74, Math.PI, 0); ctx.stroke(); }
+  for (const u of [-1, 1]) { const tap = t > 0 && t < GO ? Math.abs(Math.sin(t * 11 + (u > 0 ? 1.2 : 0))) * 3 : 0; ctx.save(); ctx.translate(135 + u * 60, 441 - tap); ctx.rotate(u * .6); box(ctx, -12, -11, 24, 24, 10, CT.white, 2.2); ink(ctx, 1.6); for (const q of [-4, 3]) { ctx.beginPath(); ctx.moveTo(q, -10); ctx.lineTo(q, -2); ctx.stroke(); } ctx.restore(); }
+  // the mirror
+  ink(ctx, 4); ctx.beginPath(); ctx.moveTo(135, 118); ctx.lineTo(135, 140); ctx.stroke();
+  box(ctx, 72, 138, 126, 54, 16, CT.back, 3); ctx.save(); ctx.beginPath(); ctx.roundRect(74, 140, 122, 50, 14); ctx.clip();
+  head(ctx, 135, 172, 1.05, { who: 'avg', dir: t > GO + .5 && Math.sin(t * 5) > 0 ? -1 : 1, face: t > GO + .35 ? 'shock' : 'think', prop: false }); ctx.restore();
+}
+
 export const HOOKS = {
   archer: { draw: archer, cues: () => [[.1, 'thud'], ...ORDER.map((_, i) => [1.08 + i * .15, 'thud', 1])] },
   nail: { draw: giantNail, cues: () => [[.12, 'thud'], [.14, 'thud'], [1.2, 'chime'], ...PAY.slice(1).map((_, i) => [1.4 + i * .2, 'pop', 4 + i])] },
   chase: { draw: chase, cues: D => Array.from({ length: Math.floor(D / .21) }, (_, i) => [i * .21, 'thud', 2]) },
   bridge: { draw: bridge, cues: () => [[.1, 'thud'], [.14, 'pluck', 6], [1.42, 'pop', 3], [2.58, 'thud'], [2.62, 'pluck', 5]] },
+  windscreen: { draw: windscreen, cues: D => [[.02, 'beep', 1], [.55, 'beep', 1], [1.1, 'beep', 1], [1.8, 'whoosh'], [2.3, 'pop', 5], [D - .05, 'pop', 2]] },
   remote: { draw: remote, cues: D => [[.02, 'whoosh'], [.14, 'beep', 1], [D * .47, 'whoosh'], [D * .93, 'beep', 1]] },
 };
 export function drawHook(ctx, o, t, D) {

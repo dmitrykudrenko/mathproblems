@@ -1,0 +1,48 @@
+// «A jam with no cause», a TRUE STORY told like «Own bomb»: the jam that just ends, then the ring of 22 cars (Sugiyama et al.,
+// 2008; the picture is the page's model) and the phantom-traffic-jam question about one calm driver.
+// A test of the full story (Dmytro, 2027-01-01): after the pause it gives the answer and the reason, and ends on
+// one concrete tip and the channel's name said aloud.
+import { makeShort, LIBRARY } from './beats.mjs';
+
+export default makeShort({
+  format: 'story', voices: LIBRARY,
+  tint: '#DDE6E9', tintSoft: '#EAF0F2', accent: '#2F6BFF',
+  intro: { en: 'Phantom jam', uk: 'Фантомна пробка' },
+  url: { en: 'mathparadoxes.com/phantom-traffic-jam', uk: 'mathparadoxes.com/uk/phantom-traffic-jam' },
+  loop: { hook: 'windscreen', cover: .9 },
+  cover: { hook: { en: 'A jam with no *cause*', uk: 'Затор без *причини*' } },
+  beats: [
+    { say: { en: '[exasperated] You crawl through a jam for ten minutes. [surprised] Then it just… ends. No crash. Nothing.',
+             uk: '[exasperated] Де́сять хвили́н повзете́ в зато́рі. [surprised] А то́ді він про́сто… закі́нчується. Ні ава́рії, нічо́го.' }, show: { hold: 3.4 } },
+    { say: { en: 'In two thousand eight, physicists in Japan put twenty-two cars on a ring. No lights, nothing in the way.',
+             uk: 'Дві ти́сячі во́сьмого фі́зики в Япо́нії пусти́ли по кільцю́ два́дцять дві маши́ни. Ні світлофо́рів, ні перешко́д.' },
+      show: { title: { en: 'Japan, 2008: a 230 m ring', uk: 'Японія, 2008: кільце 230 м' }, size: 50, visual: { kind: 'jamring', phase: 'free', label: { en: 'cars', uk: 'машини' } } } },
+    { say: { en: 'They asked everyone to drive steadily. [deadpan] Within minutes, they were stuck in a jam.',
+             uk: 'Водії́в попроси́ли ї́хати рі́вно. [deadpan] За кі́лька хвили́н вони́ стоя́ли в зато́рі.' },
+      show: { title: { en: 'Our model of that ring', uk: 'Наша модель кільця' }, size: 50, visual: { kind: 'jamring', phase: 'jam', label: { en: 'barely moving', uk: 'майже стоять' } } } },
+    { say: { en: 'Now one driver stops chasing the car ahead. He drives evenly, and nobody can overtake him.',
+             uk: 'А тепе́р оди́н воді́й не наздоганя́є маши́ну попе́реду. Ї́де рі́вно, і обігна́ти його́ не мо́жна.' },
+      show: { title: { en: 'One of 22 drives evenly', uk: 'Один із 22 їде рівно' }, size: 50, visual: { kind: 'jamring', phase: 'calm', car: 13, label: { en: 'calm driver', uk: 'спокійний водій' } } } },
+    { say: { en: '[curious] What happens to the average speed of all twenty-two?',
+             uk: '[curious] Що бу́де із сере́дньою шви́дкістю всіх двадцяти́ двох?' },
+      show: { question: { en: 'One calm driver among 22. What happens to everyone’s average speed?',
+                          uk: 'Один спокійний водій серед 22. Що буде із середньою швидкістю всіх?' },
+        options: { en: ['It falls', 'No change', 'It rises'], uk: ['Впаде', 'Не зміниться', 'Зросте'] }, countdown: true } },
+    { say: { en: '[amazed] It rises! In our model, from thirteen to twenty-nine kilometres an hour. For everyone.',
+             uk: '[amazed] Зросте́! У на́шій моде́лі з тринадцяти́ до двадцяти́ дев’яти́ кіломе́трів на годи́ну. У всіх.' },
+      show: { title: { en: 'Everyone speeds up', uk: 'Швидше їдуть усі' }, size: 56, visual: { kind: 'solve', min: { en: 'min', uk: 'хв' }, kmh: { en: 'km/h on average', uk: 'км/год у середньому' } } } },
+    { say: { en: 'Why? Each driver brakes a little harder than the one in front, until someone stops.',
+             uk: 'Чому́? Ко́жен гальму́є тро́хи сильні́ше за того́, хто попе́реду, по́ки хтось не ста́не.' },
+      show: { title: { en: 'One light tap on the brake', uk: 'Легкий дотик до гальм' }, size: 50,
+        visual: { kind: 'brake', cars: [['1', 22], ['20', 20], ['40', 16], ['60', 10], ['80', 0]], axis: { en: 'slowest speed, km/h (all drove 29)', uk: 'найменша швидкість, км/год (їхали 29)' }, x: { en: 'place in the column (model)', uk: 'місце в колоні (модель)' } } } },
+    { say: { en: '[warmly] The calm one leaves a gap. The wave runs into it, and dies.',
+             uk: '[warmly] А спокі́йний трима́є промі́жок. Хви́ля дохо́дить до ньо́го і згаса́є.' },
+      show: { title: { en: 'The gap soaks up the wave', uk: 'Проміжок гасить хвилю' }, size: 50, visual: { kind: 'gap', gap: { en: 'gap', uk: 'проміжок' }, behind: { en: 'smooth', uk: 'рівно' }, ahead: { en: 'stop and go', uk: 'ривки' } } } },
+    { say: { en: 'In Arizona, one self-driving car did this on a real ring. Fuel use fell by about forty percent.',
+             uk: 'В Аризо́ні на спра́вжньому кільці́ це зроби́ла маши́на з автопіло́том. Пально́го пішло́ прибли́зно на со́рок відсо́тків ме́нше.' },
+      show: { stat: '−40%', label: { en: 'fuel, with one calm car out of 21–22', uk: 'пального, коли одна машина з 21–22 спокійна' }, source: { en: 'Stern et al., 2018 (Tucson, 2016)', uk: 'Stern et al., 2018 (Тусон, 2016)' } } },
+    { say: { en: '[warmly] So in a jam, leave a gap and drive evenly. This is Math Paradoxes.',
+             uk: '[warmly] Тож у зато́рі трима́йте промі́жок і ї́дьте рі́вно. Це «Математи́чні парадо́кси».' },
+      show: { end: { en: 'Leave a gap,\ndrive evenly.', uk: 'Тримайте проміжок,\nїдьте рівно.' }, play: { en: 'Math Paradoxes', uk: 'Математичні парадокси' } } },
+  ],
+});
