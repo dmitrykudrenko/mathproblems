@@ -143,3 +143,9 @@ One queue with the three scripts from another session (glass bridge, phantom jam
 | loop-nail | word | a bonus per nail, then by weight | Hanoi 1902, 20,114 rat tails in a day | glossary/goodhart-law |
 | loop-move | cost | accidents happen near home, so he moves | People v. Collins, «1 in 12 million», reversed 1968 | prosecutors-fallacy |
 | loop-bus | try | the bus comes when you go for coffee | gaps of 2, 3 and 25 min average 10 | inspection-paradox |
+
+## Glass bridge (reel #43)
+
+`loop-bridge.mjs` + `visuals-bridge.mjs`, hook `bridge` in `hooks.mjs`: our own drawing of the Squid Game bridge, no footage; model and numbers of blog/squid-game-game-theory. Lowell and Maksym, Eleven v4. All scheduled for 2027-01-02, Lisbon time: TikTok 13:00 ([7725820178105224470](https://www.tiktok.com/@mathparadoxes/video/7725820178105224470)), YouTube 17:00 ([cUcEG5QdhVU](https://youtube.com/shorts/cUcEG5QdhVU), Ukrainian audio track, title and description), Telegram 17:00 (Ukrainian picture). Instagram by hand (Dmytro), caption `ig` in `captions.json`. «Partner» (also Squid Game) not before 2027-01-09.
+
+The schedulers of YouTube, TikTok and Telegram use the computer's own time zone: check it before typing a Lisbon time.
