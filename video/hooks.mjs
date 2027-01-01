@@ -4,6 +4,7 @@
 import { clamp, prog, easeOut, easeInOut } from './lib.mjs';
 import { P as CT, hero, drawSvg } from './style/cartoon.mjs';
 import { paper, ink, box, head } from './visuals-jokes.mjs';
+import { player, cracks } from './visuals-bridge.mjs';
 import { target, arrow, nail, coin, car, house, bus, cup, disc, at } from './visuals-loop.mjs';
 
 const lerp = (p, q, k) => p + (q - p) * k;
@@ -79,10 +80,44 @@ function remote(ctx, t, D) {
   if (on) cup(ctx, x + 27 * s + 3, y - 93 * s, 2.5); else cup(ctx, x + 21 * s + 4, y - 26 * s, 2.5);
 }
 
+// 5. from behind, high over a drop: a leap, the glass gives way under him, and the next in line is already on her way
+const row = r => { const s = 1 / (1 + .42 * r); return { s, y: 112 + 316 * s }; }, side = (r, d) => 135 + d * 58 * row(r).s;
+function bridge(ctx, t) {
+  const HIT = .12, NEXT = 1, LAND = 1.45, GO = 2.15, HIT2 = 2.6;
+  const broken = (r, d) => (r === 1 && d > 0 ? t - HIT : r === 2 && d < 0 ? t - HIT2 : -1);
+  shake(ctx, t - HIT, 6); shake(ctx, t - HIT2, 4);
+  const leap = (a, b, k) => { const q = easeInOut(clamp(k)), A = row(a[0]), B = row(b[0]); return [lerp(side(...a), side(...b), q), lerp(A.y, B.y, q) - Math.sin(q * Math.PI) * 52, lerp(A.s, B.s, q) * 1.55]; };
+  const fall = (p, k) => [p[0], p[1] + 420 * k * k, p[2] * (1 - .45 * clamp(k / .8))];
+  const one = t < HIT ? leap([0, -1], [1, 1], (t + .5) / (HIT + .5)) : fall(leap([0, -1], [1, 1], 1), t - HIT - .1 > 0 ? t - HIT - .1 : 0);
+  const two = t < GO ? leap([0, -1], [1, -1], (t - NEXT) / (LAND - NEXT)) : t < HIT2 ? leap([1, -1], [2, -1], (t - GO) / (HIT2 - GO)) : fall(leap([1, -1], [2, -1], 1), Math.max(0, t - HIT2 - .1));
+  const pane = (r, d) => {
+    const A = row(r + .36), B = row(r - .36), b = broken(r, d), q = (R, e) => [135 + (d * 58 + e * 50) * R.s, R.y + 6 * R.s];
+    const path = () => { ctx.beginPath(); [q(A, -1), q(A, 1), q(B, 1), q(B, -1)].forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); };
+    const m = row(r), x = side(r, d), y = m.y + 6 * m.s;
+    if (b < .1) { path(); ctx.fillStyle = r === 1 && d < 0 && t > HIT + .2 ? CT.focus : CT.back; ctx.fill(); ink(ctx, 2.4 * m.s + .4); ctx.stroke(); if (b > 0) cracks(ctx, x, y, 90 * m.s, 74 * m.s, clamp(b / .08), 2.6); return; }
+    path(); ink(ctx, 1.3); ctx.setLineDash([5, 5]); ctx.stroke(); ctx.setLineDash([]);
+    for (let j = 0; j < 12; j++) {
+      const k = b - .1, sx = x + ((j * 31) % 80 - 40) * m.s * (1 + k), sy = y + ((j * 19) % 40 - 20) * m.s - 50 * k + (330 + (j * 53) % 160) * k * k; if (sy > 500) continue;
+      ctx.save(); ctx.translate(sx, sy); ctx.rotate(j + k * 6); ctx.scale(m.s, m.s); ctx.fillStyle = CT.back; ink(ctx, 1.6); ctx.beginPath(); ctx.moveTo(-12, 8); ctx.lineTo(11, 9); ctx.lineTo(2, -12); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+    }
+  };
+  for (const e of [-1, 0, 1]) { const A = row(9), B = row(-.6); ink(ctx, 2); ctx.beginPath(); ctx.moveTo(135 + e * 112 * A.s, A.y); ctx.lineTo(135 + e * 112 * B.s, B.y + 8); ctx.stroke(); }
+  for (let r = 8; r >= 0; r--) {
+    pane(r, -1); pane(r, 1);
+    if (r === 2 && t >= GO + .25) player(ctx, ...two, 2, { arms: 'up', face: t > HIT2 ? 'shock' : 'calm' });
+    if (r === 1 && t > -.1 && one[1] < 620) player(ctx, ...one, 1, { arms: 'up', face: t > HIT ? 'shock' : 'calm' });
+    if (r === 1 && t > NEXT + .25 && t < GO + .25) player(ctx, ...two, 2, { arms: t < LAND ? 'up' : 'down', face: t < LAND ? 'calm' : 'smile' });
+  }
+  if (t <= -.1) player(ctx, ...one, 1, { arms: 'up', face: 'calm' });
+  if (t <= NEXT + .25) { const k = easeOut(clamp((t - .35) / .4)); if (k > 0) player(ctx, t < NEXT ? lerp(-50, side(0, -1), k) : two[0], two[1], two[2], 2, { face: t < NEXT ? 'shock' : 'calm', arms: t < NEXT ? 'down' : 'up' }); }
+  const k3 = easeOut(clamp((t - HIT2 - .2) / .4)); if (k3 > 0) player(ctx, lerp(-50, side(0, -1), k3), row(0).y, 1.55, 3, { face: 'shock' });
+}
+
 export const HOOKS = {
   archer: { draw: archer, cues: () => [[.1, 'thud'], ...ORDER.map((_, i) => [1.08 + i * .15, 'thud', 1])] },
   nail: { draw: giantNail, cues: () => [[.12, 'thud'], [.14, 'thud'], [1.2, 'chime'], ...PAY.slice(1).map((_, i) => [1.4 + i * .2, 'pop', 4 + i])] },
   chase: { draw: chase, cues: D => Array.from({ length: Math.floor(D / .21) }, (_, i) => [i * .21, 'thud', 2]) },
+  bridge: { draw: bridge, cues: () => [[.1, 'thud'], [.14, 'pluck', 6], [1.42, 'pop', 3], [2.58, 'thud'], [2.62, 'pluck', 5]] },
   remote: { draw: remote, cues: D => [[.02, 'whoosh'], [.14, 'beep', 1], [D * .47, 'whoosh'], [D * .93, 'beep', 1]] },
 };
 export function drawHook(ctx, o, t, D) {
